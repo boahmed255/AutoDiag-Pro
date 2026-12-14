@@ -51,7 +51,7 @@ jobs:
           retention-days: 14
 
       - name: Publish APK to GitHub Releases
-        if: github.event_name == 'workflow_dispatch'
+        if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
