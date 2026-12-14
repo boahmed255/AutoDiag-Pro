@@ -94,7 +94,7 @@ class MainActivity : Activity() {
                                     "اكتمل طلب المسح. لم يستجب الجهاز بأكواد أعطال عامة حالياً. أطفئ وشغّل المحرك ثم أعد الفحص للتأكد."
                                 } else {
                                     "تم إرسال أمر المسح، لكن ما زالت هناك أكواد ظاهرة:\n" +
-                                        remaining.joinToString("\\n") { "$it - ${describeCode(it)}" } +
+                                        remaining.joinToString("\n") { "$it - ${describeCode(it)}" } +
                                         "\\nقد تكون الأعطال نشطة أو أن وحدة التحكم لم تقبل المسح."
                                 }
                             )
@@ -164,7 +164,7 @@ class MainActivity : Activity() {
                 }
                 runOnUiThread {
                     status.text = "متصل عبر Wi-Fi"
-                    showResult("تم الاتصال بمحول OBD2 عبر Wi-Fi: \$host:\$port")
+                    showResult("تم الاتصال بمحول OBD2 عبر Wi-Fi: $host:$port")
                 }
             } catch (e: Exception) {
                 closeConnections()
