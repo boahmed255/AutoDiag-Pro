@@ -127,7 +127,7 @@ class MainActivity : Activity() {
         summaryThrottle = TextView(this).apply { text = "-- %"; textSize = 20f; gravity = Gravity.CENTER; setTextColor(Color.WHITE) }
         summaryVoltage = TextView(this).apply { text = "-- V"; textSize = 20f; gravity = Gravity.CENTER; setTextColor(Color.WHITE) }
         quickStats.addView(quickMetric("حرارة المحرك", summaryTemp!!), LinearLayout.LayoutParams(0, dp(78), 1f).apply { marginEnd = dp(5) })
-        quickStats.addView(quickMetric("دواسة الوقود", summaryThrottle!!), LinearLayout.LayoutParams(0, dp(78), 1f).apply { marginHorizontal = dp(3) })
+        quickStats.addView(quickMetric("دواسة الوقود", summaryThrottle!!), LinearLayout.LayoutParams(0, dp(78), 1f).apply { marginStart = dp(3); marginEnd = dp(3) })
         quickStats.addView(quickMetric("جهد البطارية", summaryVoltage!!), LinearLayout.LayoutParams(0, dp(78), 1f).apply { marginStart = dp(5) })
         page.addView(quickStats)
         addButton(page, "وضع القيادة المبسط  ·  SIMPLE DRIVE VIEW", Color.rgb(35, 93, 112)) { createDrivingScreen() }
