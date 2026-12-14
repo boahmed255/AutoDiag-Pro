@@ -52,62 +52,112 @@ class MainActivity : Activity() {
     }
 
     private fun createScreen() {
-        val root = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setBackgroundColor(Color.rgb(7, 17, 31)) }
+        val navy = Color.rgb(7, 15, 29)
+        val card = Color.rgb(17, 30, 49)
+        val cyan = Color.rgb(38, 190, 235)
+        val root = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setBackgroundColor(navy) }
         val scroll = ScrollView(this)
-        val page = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(16, 18, 16, 24) }
-        val title = TextView(this).apply { text = "AutoDiag Pro  |  فحص وتشخيص السيارات"; textSize = 23f; gravity = Gravity.CENTER; setTextColor(Color.WHITE); setPadding(0, 14, 0, 14) }
-        status = TextView(this).apply { text = "غير متصل | Disconnected"; textSize = 16f; gravity = Gravity.CENTER; setTextColor(Color.YELLOW); setPadding(0, 10, 0, 16) }
-        page.addView(title); page.addView(status)
-        addButton(page, "اتصال بجهاز OBD2 | Bluetooth / Wi-Fi") { chooseConnection() }
-        val gaugeRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-        rpmGauge = DashboardGauge(this, "RPM", 8000f, Color.rgb(0, 190, 255))
-        speedGauge = DashboardGauge(this, "km/h", 240f, Color.rgb(0, 220, 170))
-        gaugeRow.addView(rpmGauge, LinearLayout.LayoutParams(0, dp(220), 1f))
-        gaugeRow.addView(speedGauge, LinearLayout.LayoutParams(0, dp(220), 1f))
-        page.addView(sectionTitle("لوحة العدادات | Dashboard")); page.addView(gaugeRow)
-        page.addView(sectionTitle("تنبيهات الحالة | Health Alerts"))
+        val page = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(18), dp(20), dp(18), dp(30)) }
+        page.addView(TextView(this).apply {
+            text = "AUTODIAG PRO"; textSize = 25f; gravity = Gravity.CENTER
+            typeface = android.graphics.Typeface.create("sans-serif-black", android.graphics.Typeface.BOLD)
+            letterSpacing = 0.08f; setTextColor(Color.WHITE)
+        })
+        page.addView(TextView(this).apply {
+            text = "مركز تشخيص ومراقبة المركبة"; textSize = 14f; gravity = Gravity.CENTER
+            setTextColor(Color.rgb(145, 169, 194)); setPadding(0, dp(4), 0, dp(18))
+        })
+        val connectionCard = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER
+            setPadding(dp(16), dp(14), dp(16), dp(14))
+            background = rounded(card, dp(18), Color.rgb(38, 62, 88), dp(1))
+        }
+        status = TextView(this).apply {
+            text = "● غير متصل | DISCONNECTED"; textSize = 14f; gravity = Gravity.CENTER
+            setTextColor(Color.rgb(255, 194, 74)); setPadding(0, 0, 0, dp(10))
+        }
+        connectionCard.addView(status)
+        connectionCard.addView(Button(this).apply {
+            text = "اتصال بجهاز OBD2  ·  CONNECT"; textSize = 14f; isAllCaps = false
+            setTextColor(Color.WHITE); background = rounded(Color.rgb(20, 112, 190), dp(12))
+            setOnClickListener { chooseConnection() }
+        }, LinearLayout.LayoutParams(-1, dp(52)))
+        page.addView(connectionCard)
+        page.addView(sectionTitle("لوحة القيادة  /  LIVE DASHBOARD"))
+        val gaugeCard = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER
+            setPadding(dp(8), dp(10), dp(8), dp(10))
+            background = rounded(card, dp(18), Color.rgb(31, 53, 76), dp(1))
+        }
+        rpmGauge = DashboardGauge(this, "RPM", 8000f, Color.rgb(39, 190, 240))
+        speedGauge = DashboardGauge(this, "km/h", 240f, Color.rgb(35, 218, 174))
+        gaugeCard.addView(rpmGauge, LinearLayout.LayoutParams(0, dp(205), 1f))
+        gaugeCard.addView(speedGauge, LinearLayout.LayoutParams(0, dp(205), 1f))
+        page.addView(gaugeCard)
+        page.addView(sectionTitle("حالة المركبة  /  HEALTH STATUS"))
         alertSummary = TextView(this).apply {
-            text = "● بانتظار القراءات | Waiting for sensor data"
-            textSize = 15f; gravity = Gravity.CENTER
-            setTextColor(Color.LTGRAY); setPadding(14, 16, 14, 16)
-            setBackgroundColor(Color.rgb(25, 45, 62))
+            text = "● بانتظار بيانات الحساسات | WAITING FOR DATA"; textSize = 14f; gravity = Gravity.CENTER
+            setTextColor(Color.LTGRAY); setPadding(dp(14), dp(16), dp(14), dp(16))
+            background = rounded(Color.rgb(24, 43, 62), dp(14))
         }
         page.addView(alertSummary)
-        page.addView(sectionTitle("الحساسات والبيانات الحية | Live Sensors"))
-        sensorPanel = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        sensorPanel.addView(sensorLine("حرارة المحرك", "Engine Coolant", "-- °C"))
-        sensorPanel.addView(sensorLine("وضع دواسة الوقود", "Throttle Position", "-- %"))
-        sensorPanel.addView(sensorLine("حرارة هواء السحب", "Intake Air Temp", "-- °C"))
-        sensorPanel.addView(sensorLine("تدفق الهواء MAF", "Mass Air Flow", "-- g/s"))
-        sensorPanel.addView(sensorLine("ضغط مجمع السحب", "Intake MAP", "-- kPa"))
-        sensorPanel.addView(sensorLine("جهد البطارية", "Control Module Voltage", "-- V"))
-        sensorPanel.addView(sensorLine("تصحيح الوقود القصير", "Short Fuel Trim", "-- %"))
-        sensorPanel.addView(sensorLine("تصحيح الوقود الطويل", "Long Fuel Trim", "-- %"))
-        sensorPanel.addView(sensorLine("حساس الأكسجين O2", "O2 Sensor Voltage", "-- V"))
+        page.addView(sectionTitle("البيانات الحية  /  LIVE SENSORS"))
+        sensorPanel = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            background = rounded(card, dp(16), Color.rgb(31, 53, 76), dp(1))
+            setPadding(dp(10), dp(10), dp(10), dp(5))
+        }
+        sensorPanel.addView(sensorLine("حرارة المحرك", "ENGINE COOLANT", "-- °C"))
+        sensorPanel.addView(sensorLine("وضع دواسة الوقود", "THROTTLE", "-- %"))
+        sensorPanel.addView(sensorLine("حرارة هواء السحب", "INTAKE AIR TEMP", "-- °C"))
+        sensorPanel.addView(sensorLine("تدفق الهواء", "MASS AIR FLOW", "-- g/s"))
+        sensorPanel.addView(sensorLine("ضغط مجمع السحب", "INTAKE MAP", "-- kPa"))
+        sensorPanel.addView(sensorLine("جهد البطارية", "MODULE VOLTAGE", "-- V"))
+        sensorPanel.addView(sensorLine("تصحيح الوقود القصير", "SHORT FUEL TRIM", "-- %"))
+        sensorPanel.addView(sensorLine("تصحيح الوقود الطويل", "LONG FUEL TRIM", "-- %"))
+        sensorPanel.addView(sensorLine("حساس الأكسجين", "O2 SENSOR", "-- V"))
         page.addView(sensorPanel)
-        addButton(page, "تحديث العدادات والحساسات | Refresh Live Data") { readLiveData() }
-        addButton(page, "قراءة الأعطال | Read DTC") {
+        page.addView(sectionTitle("أدوات التشخيص  /  DIAGNOSTICS"))
+        addButton(page, "تحديث البيانات الحية  ·  REFRESH", cyan) { readLiveData() }
+        addButton(page, "قراءة أكواد الأعطال  ·  READ DTC", Color.rgb(28, 117, 190)) {
             execute("03") { response ->
                 val codes = decodeCodes(response, "43")
-                showResult(if (codes.isEmpty()) "لم يتم استلام أكواد أعطال عامة. تحقق من دعم السيارة." else codes.joinToString("\n\n") { "$it\n\${describeCode(it)}" })
+                showResult(if (codes.isEmpty()) "لم يتم استلام أكواد أعطال عامة. تحقق من دعم السيارة." else codes.joinToString("\n\n") { "$it\n${describeCode(it)}" })
             }
         }
-        addButton(page, "مسح الأعطال | Clear DTC") {
+        addButton(page, "مسح أكواد الأعطال  ·  CLEAR DTC", Color.rgb(156, 65, 55)) {
             AlertDialog.Builder(this).setTitle("مسح أكواد الأعطال")
                 .setMessage("احفظ تقرير الفحص أولاً. مسح الأكواد لا يصلح سبب العطل. هل تريد المتابعة؟")
                 .setNegativeButton("إلغاء", null)
                 .setPositiveButton("مسح") { _, _ -> execute("04") { response -> showResult("استجابة أمر المسح: $response") } }.show()
         }
-        addButton(page, "مشاركة التقرير | Share Report") { shareReport() }
-        page.addView(sectionTitle("نتائج الفحص | Diagnostic Messages"))
-        results = TextView(this).apply { text = "جاهز للفحص. اتصل بمحول OBD2 لعرض القراءات."; textSize = 15f; setTextColor(Color.WHITE); setPadding(14, 18, 14, 18); setBackgroundColor(Color.rgb(18, 34, 52)) }
+        addButton(page, "مشاركة تقرير الفحص  ·  SHARE REPORT", Color.rgb(44, 75, 105)) { shareReport() }
+        page.addView(sectionTitle("سجل الرسائل  /  DIAGNOSTIC LOG"))
+        results = TextView(this).apply {
+            text = "التطبيق جاهز. اتصل بمحول OBD2 لبدء التشخيص."; textSize = 14f
+            setTextColor(Color.rgb(220, 231, 242)); setPadding(dp(16), dp(16), dp(16), dp(16))
+            background = rounded(Color.rgb(13, 25, 41), dp(14), Color.rgb(34, 54, 75), dp(1))
+        }
         page.addView(results); scroll.addView(page); root.addView(scroll); setContentView(root)
     }
+
+    private fun rounded(color: Int, radius: Int, stroke: Int? = null, strokeWidth: Int = 0): android.graphics.drawable.GradientDrawable =
+        android.graphics.drawable.GradientDrawable().apply {
+            setColor(color); cornerRadius = radius.toFloat()
+            if (stroke != null && strokeWidth > 0) setStroke(strokeWidth, stroke)
+        }
     private fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()
-    private fun sectionTitle(label: String): TextView = TextView(this).apply { text = label; textSize = 18f; gravity = Gravity.CENTER; setTextColor(Color.rgb(55, 195, 255)); setPadding(0, 18, 0, 10) }
+    private fun sectionTitle(label: String): TextView = TextView(this).apply {
+        text = label; textSize = 15f
+        typeface = android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.BOLD)
+        gravity = Gravity.CENTER_VERTICAL; setTextColor(Color.rgb(66, 194, 235))
+        setPadding(dp(4), dp(22), dp(4), dp(10))
+    }
     private fun sensorLine(ar: String, en: String, initial: String): TextView = TextView(this).apply {
-        text = "$ar | $en     $initial"; textSize = 14f; setTextColor(Color.WHITE); setPadding(14, 14, 14, 14); setBackgroundColor(Color.rgb(17, 38, 59))
-        layoutParams = LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(5) }
+        text = "$ar  ·  $en     $initial"; textSize = 13f
+        setTextColor(Color.rgb(225, 235, 245)); setPadding(dp(12), dp(15), dp(12), dp(15))
+        background = rounded(Color.rgb(23, 43, 64), dp(11))
+        layoutParams = LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(7) }
     }
     private fun updateSensor(index: Int, value: String, state: String = "normal", alert: String? = null) {
         if (sensorPanel.childCount > index) {
@@ -156,14 +206,15 @@ class MainActivity : Activity() {
         }
     }
 
-    private fun addButton(root: LinearLayout, label: String, action: () -> Unit) {
+    private fun addButton(root: LinearLayout, label: String, color: Int = Color.rgb(24, 110, 190), action: () -> Unit) {
         val button = Button(this).apply {
-            text = label
-            setTextColor(Color.WHITE)
-            setBackgroundColor(Color.rgb(24, 110, 190))
+            text = label; textSize = 13f; isAllCaps = false
+            setTextColor(Color.WHITE); background = rounded(color, dp(12))
             setOnClickListener { action() }
         }
-        root.addView(button)
+        root.addView(button, LinearLayout.LayoutParams(-1, dp(52)).apply {
+            topMargin = dp(5); bottomMargin = dp(5)
+        })
     }
 
     private fun chooseConnection() {
