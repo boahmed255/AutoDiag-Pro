@@ -92,6 +92,42 @@ class MainActivity : Activity() {
             text = "مركز تشخيص ومراقبة المركبة"; textSize = 14f; gravity = Gravity.CENTER
             setTextColor(Color.rgb(145, 169, 194)); setPadding(0, dp(4), 0, dp(18))
         })
+        // Modern dashboard hero: a clear visual entry point before connection and live gauges.
+        val heroCard = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(18), dp(18), dp(18), dp(18))
+            background = rounded(Color.rgb(16, 43, 68), dp(20), Color.rgb(35, 112, 151), dp(1))
+        }
+        heroCard.addView(TextView(this).apply {
+            text = "SMART VEHICLE CENTER  ·  PRO"
+            textSize = 10f; letterSpacing = 0.12f
+            setTextColor(Color.rgb(76, 207, 235))
+        })
+        heroCard.addView(TextView(this).apply {
+            text = "كل تفاصيل سيارتك في شاشة واحدة"
+            textSize = 19f; gravity = Gravity.CENTER_VERTICAL
+            typeface = android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.BOLD)
+            setTextColor(Color.WHITE); setPadding(0, dp(9), 0, dp(5))
+        })
+        heroCard.addView(TextView(this).apply {
+            text = "عدادات مباشرة · حساسات · تنبيهات · تشخيص الأعطال"
+            textSize = 12f; setTextColor(Color.rgb(164, 194, 216))
+        })
+        val heroChips = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(0, dp(14), 0, 0)
+        }
+        fun heroChip(label: String): TextView = TextView(this).apply {
+            text = label; textSize = 10f; gravity = Gravity.CENTER
+            setTextColor(Color.rgb(190, 232, 244))
+            setPadding(dp(10), dp(7), dp(10), dp(7))
+            background = rounded(Color.rgb(25, 70, 96), dp(18))
+        }
+        heroChips.addView(heroChip("OBD2 LIVE"), LinearLayout.LayoutParams(-2, -2).apply { marginEnd = dp(8) })
+        heroChips.addView(heroChip("SMART ALERTS"), LinearLayout.LayoutParams(-2, -2))
+        heroCard.addView(heroChips)
+        page.addView(heroCard)
         val connectionCard = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER
             setPadding(dp(16), dp(14), dp(16), dp(14))
