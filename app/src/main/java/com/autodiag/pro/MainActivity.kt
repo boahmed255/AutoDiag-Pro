@@ -49,10 +49,16 @@ class MainActivity : Activity() {
     private var summaryVoltage: TextView? = null
     private val readInProgress = AtomicBoolean(false)
     private val refreshHandler = Handler(Looper.getMainLooper())
+    @Volatile private var autoRefreshEnabled = false
     private val autoRefreshTask = object : Runnable {
         override fun run() {
-            if (isConnected()) readLiveData()
-            refreshHandler.postDelayed(this, 3000L)
+            if (!autoRefreshEnabled) return
+            if (isConnected()) {
+                readLiveData()
+            } else {
+                lastUpdatedLabel?.text = "التحديث التلقائي: بانتظار اتصال OBD2"
+                refreshHandler.postDelayed(this, 3000L)
+            }
         }
     }
     private val sppUUID = UUID.fromString("00001101-0000-1000-8000-00805F9B34FB")
@@ -405,11 +411,16 @@ class MainActivity : Activity() {
     }
 
     private fun startAutoRefresh() {
+        autoRefreshEnabled = true
         refreshHandler.removeCallbacks(autoRefreshTask)
-        refreshHandler.postDelayed(autoRefreshTask, 700L)
+        lastUpdatedLabel?.text = "● التحديث التلقائي نشط · كل دورة بعد اكتمال القراءة"
+        refreshHandler.post(autoRefreshTask)
     }
 
-    private fun stopAutoRefresh() { refreshHandler.removeCallbacks(autoRefreshTask) }
+    private fun stopAutoRefresh() {
+        autoRefreshEnabled = false
+        refreshHandler.removeCallbacks(autoRefreshTask)
+    }
 
     private fun closeConnections() {
         stopAutoRefresh()
@@ -639,6 +650,10 @@ class MainActivity : Activity() {
                 runOnUiThread { status.text = "تعذر تحديث البيانات"; showResult(e.message ?: "Sensor read error") }
             } finally {
                 readInProgress.set(false)
+                if (autoRefreshEnabled) {
+                    refreshHandler.removeCallbacks(autoRefreshTask)
+                    refreshHandler.postDelayed(autoRefreshTask, 3000L)
+                }
             }
         }.start()
     }
