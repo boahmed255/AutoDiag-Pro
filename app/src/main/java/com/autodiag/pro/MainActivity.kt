@@ -10,6 +10,8 @@ import android.content.pm.PackageManager
 import android.content.Intent
 import android.os.Build
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.graphics.Color
 import android.graphics.Canvas
 import android.graphics.Paint
@@ -20,6 +22,7 @@ import android.widget.*
 import java.io.InputStream
 import java.io.OutputStream
 import java.util.UUID
+import java.util.concurrent.atomic.AtomicBoolean
 import java.net.InetSocketAddress
 import java.net.Socket
 
@@ -40,6 +43,15 @@ class MainActivity : Activity() {
     private var drivingRpm: TextView? = null
     private var drivingTemp: TextView? = null
     private var drivingAlert: TextView? = null
+    private var lastUpdatedLabel: TextView? = null
+    private val readInProgress = AtomicBoolean(false)
+    private val refreshHandler = Handler(Looper.getMainLooper())
+    private val autoRefreshTask = object : Runnable {
+        override fun run() {
+            if (isConnected()) readLiveData()
+            refreshHandler.postDelayed(this, 3000L)
+        }
+    }
     private val sppUUID = UUID.fromString("00001101-0000-1000-8000-00805F9B34FB")
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -98,6 +110,12 @@ class MainActivity : Activity() {
         gaugeCard.addView(rpmGauge, LinearLayout.LayoutParams(0, dp(205), 1f))
         gaugeCard.addView(speedGauge, LinearLayout.LayoutParams(0, dp(205), 1f))
         page.addView(gaugeCard)
+        lastUpdatedLabel = TextView(this).apply {
+            text = "التحديث التلقائي: ينتظر الاتصال بجهاز OBD2"
+            textSize = 12f; gravity = Gravity.CENTER
+            setTextColor(Color.rgb(145, 169, 194)); setPadding(0, dp(10), 0, dp(4))
+        }
+        page.addView(lastUpdatedLabel)
         addButton(page, "وضع القيادة المبسط  ·  SIMPLE DRIVE VIEW", Color.rgb(35, 93, 112)) { createDrivingScreen() }
         page.addView(sectionTitle("حالة المركبة  /  HEALTH STATUS"))
         alertSummary = TextView(this).apply {
@@ -164,6 +182,12 @@ class MainActivity : Activity() {
             setPadding(0, dp(18), 0, dp(12))
         }
         root.addView(status)
+        lastUpdatedLabel = TextView(this).apply {
+            text = "التحديث التلقائي: بانتظار الاتصال"
+            textSize = 12f; gravity = Gravity.CENTER
+            setTextColor(Color.rgb(130, 160, 184)); setPadding(0, dp(4), 0, dp(8))
+        }
+        root.addView(lastUpdatedLabel)
         val speedCard = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER
             setPadding(dp(12), dp(24), dp(12), dp(24))
@@ -344,7 +368,8 @@ class MainActivity : Activity() {
                     sendCommand(it); Thread.sleep(150)
                 }
                 runOnUiThread {
-                    status.text = "متصل عبر Wi-Fi"
+                    status.text = "متصل عبر Wi-Fi · تحديث تلقائي"
+                    startAutoRefresh()
                     showResult("تم الاتصال بمحول OBD2 عبر Wi-Fi: $host:$port")
                 }
             } catch (e: Exception) {
@@ -357,7 +382,15 @@ class MainActivity : Activity() {
         }.start()
     }
 
+    private fun startAutoRefresh() {
+        refreshHandler.removeCallbacks(autoRefreshTask)
+        refreshHandler.postDelayed(autoRefreshTask, 700L)
+    }
+
+    private fun stopAutoRefresh() { refreshHandler.removeCallbacks(autoRefreshTask) }
+
     private fun closeConnections() {
+        stopAutoRefresh()
         try { socket?.close() } catch (_: Exception) {}
         try { wifiSocket?.close() } catch (_: Exception) {}
         socket = null
@@ -414,8 +447,9 @@ class MainActivity : Activity() {
                     Thread.sleep(150)
                 }
                 runOnUiThread {
-                    status.text = "متصل | Connected"
-                    showResult("تم الاتصال بجهاز OBD2 بنجاح")
+                    status.text = "متصل | تحديث تلقائي"
+                    startAutoRefresh()
+                    showResult("تم الاتصال بجهاز OBD2 بنجاح. سيبدأ تحديث القراءات تلقائياً.")
                 }
             } catch (e: Exception) {
                 try { socket?.close() } catch (_: Exception) {}
@@ -514,7 +548,8 @@ class MainActivity : Activity() {
 
     private fun readLiveData() {
         if (!isConnected()) { showResult("يرجى الاتصال بجهاز OBD2 أولاً"); return }
-        status.text = "جار قراءة الحساسات..."
+        if (!readInProgress.compareAndSet(false, true)) return
+        status.text = "جار تحديث الحساسات تلقائياً..."
         Thread {
             try {
                 val rpm = sendCommand("010C"); val speed = sendCommand("010D"); val coolant = sendCommand("0105")
@@ -571,11 +606,15 @@ class MainActivity : Activity() {
                         text = critical ?: if (liveAlerts.isEmpty()) "القراءات ضمن الحدود الإرشادية" else "يوجد تنبيه يحتاج إلى فحص بعد التوقف"
                         setTextColor(if (critical != null) Color.rgb(255, 115, 105) else if (liveAlerts.isEmpty()) Color.rgb(100, 210, 160) else Color.rgb(235, 180, 95))
                     }
-                    status.text = "متصل | Connected"
-                    showResult(if (liveAlerts.isEmpty()) "اكتملت القراءة: لا توجد تنبيهات ضمن حدود المراقبة العامة." else "اكتملت القراءة مع \${liveAlerts.size} تنبيه/تنبيهات. راجع لوحة التنبيهات.")
+                    status.text = "متصل | تحديث تلقائي"
+                    val updatedAt = java.text.SimpleDateFormat("HH:mm:ss", java.util.Locale.getDefault()).format(java.util.Date())
+                    lastUpdatedLabel?.text = "● تحديث تلقائي نشط · آخر قراءة: $updatedAt"
+                    showResult(if (liveAlerts.isEmpty()) "اكتملت القراءة: لا توجد تنبيهات ضمن حدود المراقبة العامة." else "اكتملت القراءة مع ${liveAlerts.size} تنبيه/تنبيهات. راجع لوحة التنبيهات.")
                 }
             } catch (e: Exception) {
-                runOnUiThread { status.text = "خطأ في القراءة"; showResult(e.message ?: "Sensor read error") }
+                runOnUiThread { status.text = "تعذر تحديث البيانات"; showResult(e.message ?: "Sensor read error") }
+            } finally {
+                readInProgress.set(false)
             }
         }.start()
     }
@@ -610,6 +649,7 @@ class MainActivity : Activity() {
     private fun showResult(message: String) { results.text = message }
 
     override fun onDestroy() {
+        stopAutoRefresh()
         closeConnections()
         super.onDestroy()
     }
