@@ -34,6 +34,8 @@ class MainActivity : Activity() {
     private lateinit var rpmGauge: DashboardGauge
     private lateinit var speedGauge: DashboardGauge
     private lateinit var sensorPanel: LinearLayout
+    private lateinit var alertSummary: TextView
+    private val liveAlerts = mutableListOf<String>()
     private val sppUUID = UUID.fromString("00001101-0000-1000-8000-00805F9B34FB")
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -63,6 +65,14 @@ class MainActivity : Activity() {
         gaugeRow.addView(rpmGauge, LinearLayout.LayoutParams(0, dp(220), 1f))
         gaugeRow.addView(speedGauge, LinearLayout.LayoutParams(0, dp(220), 1f))
         page.addView(sectionTitle("لوحة العدادات | Dashboard")); page.addView(gaugeRow)
+        page.addView(sectionTitle("تنبيهات الحالة | Health Alerts"))
+        alertSummary = TextView(this).apply {
+            text = "● بانتظار القراءات | Waiting for sensor data"
+            textSize = 15f; gravity = Gravity.CENTER
+            setTextColor(Color.LTGRAY); setPadding(14, 16, 14, 16)
+            setBackgroundColor(Color.rgb(25, 45, 62))
+        }
+        page.addView(alertSummary)
         page.addView(sectionTitle("الحساسات والبيانات الحية | Live Sensors"))
         sensorPanel = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         sensorPanel.addView(sensorLine("حرارة المحرك", "Engine Coolant", "-- °C"))
@@ -99,11 +109,50 @@ class MainActivity : Activity() {
         text = "$ar | $en     $initial"; textSize = 14f; setTextColor(Color.WHITE); setPadding(14, 14, 14, 14); setBackgroundColor(Color.rgb(17, 38, 59))
         layoutParams = LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(5) }
     }
-    private fun updateSensor(index: Int, value: String) {
+    private fun updateSensor(index: Int, value: String, state: String = "normal", alert: String? = null) {
         if (sensorPanel.childCount > index) {
             val line = sensorPanel.getChildAt(index) as TextView
             val label = line.text.toString().substringBefore("     ")
-            line.text = "$label     $value"
+            val marker = when (state) {
+                "high" -> "🔴 مرتفع | HIGH"
+                "low" -> "🔵 منخفض | LOW"
+                "warning" -> "🟠 تحذير | CHECK"
+                "normal" -> "🟢 طبيعي | NORMAL"
+                else -> "⚪ غير متاح | N/A"
+            }
+            line.text = "$label     $value     $marker"
+            line.setTextColor(when (state) {
+                "high" -> Color.rgb(255, 90, 90)
+                "low", "warning" -> Color.rgb(255, 190, 70)
+                "normal" -> Color.rgb(100, 230, 150)
+                else -> Color.LTGRAY
+            })
+            line.setBackgroundColor(when (state) {
+                "high" -> Color.rgb(65, 25, 32)
+                "low", "warning" -> Color.rgb(65, 48, 25)
+                else -> Color.rgb(17, 38, 59)
+            })
+            if (alert != null) liveAlerts.add(alert)
+        }
+    }
+
+    private fun sensorState(value: Float?, low: Float? = null, high: Float? = null, criticalHigh: Float? = null): String {
+        if (value == null) return "unavailable"
+        if (criticalHigh != null && value >= criticalHigh) return "high"
+        if (high != null && value > high) return "warning"
+        if (low != null && value < low) return "low"
+        return "normal"
+    }
+
+    private fun refreshAlertSummary() {
+        if (liveAlerts.isEmpty()) {
+            alertSummary.text = "🟢 جميع القراءات المراقبة ضمن الحدود العامة | No active alerts"
+            alertSummary.setTextColor(Color.rgb(100, 230, 150))
+            alertSummary.setBackgroundColor(Color.rgb(18, 55, 42))
+        } else {
+            alertSummary.text = "⚠ تنبيهات تحتاج الانتباه | CHECK REQUIRED\n" + liveAlerts.distinct().joinToString("\n")
+            alertSummary.setTextColor(Color.rgb(255, 190, 100))
+            alertSummary.setBackgroundColor(Color.rgb(75, 42, 25))
         }
     }
 
@@ -348,19 +397,38 @@ class MainActivity : Activity() {
                 val ltftValue = decodeNumber(ltft, "4107")?.let { (it - 128) * 100f / 128f }
                 val o2Value = decodeNumber(o2, "4114")?.let { it / 200f }
                 runOnUiThread {
+                    liveAlerts.clear()
                     rpmValue?.let { rpmGauge.setReading(it.toFloat(), "$it") }
                     speedValue?.let { speedGauge.setReading(it.toFloat(), "$it") }
-                    updateSensor(0, coolantValue?.let { "$it °C" } ?: "غير مدعوم")
-                    updateSensor(1, throttleValue?.let { "%.1f %%".format(it) } ?: "غير مدعوم")
-                    updateSensor(2, intakeValue?.let { "$it °C" } ?: "غير مدعوم")
-                    updateSensor(3, mafValue?.let { "%.2f g/s".format(it) } ?: "غير مدعوم")
-                    updateSensor(4, mapValue?.let { "$it kPa" } ?: "غير مدعوم")
-                    updateSensor(5, voltageValue?.let { "%.2f V".format(it) } ?: "غير مدعوم")
-                    updateSensor(6, stftValue?.let { "%+.1f %%".format(it) } ?: "غير مدعوم")
-                    updateSensor(7, ltftValue?.let { "%+.1f %%".format(it) } ?: "غير مدعوم")
-                    updateSensor(8, o2Value?.let { "%.3f V".format(it) } ?: "غير مدعوم")
+
+                    val coolantState = sensorState(coolantValue?.toFloat(), high = 105f, criticalHigh = 115f)
+                    updateSensor(0, coolantValue?.let { "$it °C" } ?: "غير مدعوم", coolantState,
+                        if (coolantState == "high") "حرارة المحرك مرتفعة جداً: $coolantValue °C — أوقف السيارة بأمان." else if (coolantState == "warning") "حرارة المحرك مرتفعة: $coolantValue °C" else null)
+                    updateSensor(1, throttleValue?.let { "%.1f %%".format(it) } ?: "غير مدعوم",
+                        if (throttleValue == null) "unavailable" else "normal")
+                    val intakeState = sensorState(intakeValue?.toFloat(), high = 60f, criticalHigh = 80f)
+                    updateSensor(2, intakeValue?.let { "$it °C" } ?: "غير مدعوم", intakeState,
+                        if (intakeState == "high" || intakeState == "warning") "حرارة هواء السحب مرتفعة: $intakeValue °C" else null)
+                    updateSensor(3, mafValue?.let { "%.2f g/s".format(it) } ?: "غير مدعوم",
+                        if (mafValue == null) "unavailable" else "normal")
+                    updateSensor(4, mapValue?.let { "$it kPa" } ?: "غير مدعوم",
+                        if (mapValue == null) "unavailable" else "normal")
+
+                    val voltageState = sensorState(voltageValue, low = 11.8f, high = 15.0f)
+                    updateSensor(5, voltageValue?.let { "%.2f V".format(it) } ?: "غير مدعوم", voltageState,
+                        if (voltageState == "low") "جهد وحدة التحكم منخفض: %.2f V".format(voltageValue) else if (voltageState == "warning") "جهد وحدة التحكم مرتفع: %.2f V".format(voltageValue) else null)
+                    val stftState = sensorState(stftValue, low = -10f, high = 10f)
+                    updateSensor(6, stftValue?.let { "%+.1f %%".format(it) } ?: "غير مدعوم", stftState,
+                        if (stftState != "normal" && stftState != "unavailable") "تصحيح الوقود القصير خارج النطاق الإرشادي: %.1f %%".format(stftValue) else null)
+                    val ltftState = sensorState(ltftValue, low = -10f, high = 10f)
+                    updateSensor(7, ltftValue?.let { "%+.1f %%".format(it) } ?: "غير مدعوم", ltftState,
+                        if (ltftState != "normal" && ltftState != "unavailable") "تصحيح الوقود الطويل خارج النطاق الإرشادي: %.1f %%".format(ltftValue) else null)
+                    updateSensor(8, o2Value?.let { "%.3f V".format(it) } ?: "غير مدعوم",
+                        if (o2Value == null) "unavailable" else "normal")
+
+                    refreshAlertSummary()
                     status.text = "متصل | Connected"
-                    showResult("تم تحديث بيانات المحرك والحساسات. بعض القراءات قد لا تدعمها جميع السيارات.")
+                    showResult(if (liveAlerts.isEmpty()) "اكتملت القراءة: لا توجد تنبيهات ضمن حدود المراقبة العامة." else "اكتملت القراءة مع \${liveAlerts.size} تنبيه/تنبيهات. راجع لوحة التنبيهات.")
                 }
             } catch (e: Exception) {
                 runOnUiThread { status.text = "خطأ في القراءة"; showResult(e.message ?: "Sensor read error") }
