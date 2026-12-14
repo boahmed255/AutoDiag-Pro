@@ -179,7 +179,7 @@ class MainActivity : Activity() {
             typeface = android.graphics.Typeface.create("sans-serif-light", android.graphics.Typeface.NORMAL)
             setTextColor(Color.WHITE)
         }
-        speedCard.addView(drivingSpeed)
+        speedCard.addView(drivingSpeed!!)
         speedCard.addView(TextView(this).apply {
             text = "km/h"; textSize = 18f; gravity = Gravity.CENTER
             setTextColor(Color.rgb(90, 190, 220))
