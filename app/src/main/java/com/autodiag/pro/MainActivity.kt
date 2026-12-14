@@ -44,6 +44,9 @@ class MainActivity : Activity() {
     private var drivingTemp: TextView? = null
     private var drivingAlert: TextView? = null
     private var lastUpdatedLabel: TextView? = null
+    private var summaryTemp: TextView? = null
+    private var summaryThrottle: TextView? = null
+    private var summaryVoltage: TextView? = null
     private val readInProgress = AtomicBoolean(false)
     private val refreshHandler = Handler(Looper.getMainLooper())
     private val autoRefreshTask = object : Runnable {
@@ -116,6 +119,17 @@ class MainActivity : Activity() {
             setTextColor(Color.rgb(145, 169, 194)); setPadding(0, dp(10), 0, dp(4))
         }
         page.addView(lastUpdatedLabel)
+        val quickStats = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER
+            setPadding(0, dp(8), 0, dp(4))
+        }
+        summaryTemp = TextView(this).apply { text = "-- °C"; textSize = 20f; gravity = Gravity.CENTER; setTextColor(Color.WHITE) }
+        summaryThrottle = TextView(this).apply { text = "-- %"; textSize = 20f; gravity = Gravity.CENTER; setTextColor(Color.WHITE) }
+        summaryVoltage = TextView(this).apply { text = "-- V"; textSize = 20f; gravity = Gravity.CENTER; setTextColor(Color.WHITE) }
+        quickStats.addView(quickMetric("حرارة المحرك", summaryTemp!!), LinearLayout.LayoutParams(0, dp(78), 1f).apply { marginEnd = dp(5) })
+        quickStats.addView(quickMetric("دواسة الوقود", summaryThrottle!!), LinearLayout.LayoutParams(0, dp(78), 1f).apply { marginHorizontal = dp(3) })
+        quickStats.addView(quickMetric("جهد البطارية", summaryVoltage!!), LinearLayout.LayoutParams(0, dp(78), 1f).apply { marginStart = dp(5) })
+        page.addView(quickStats)
         addButton(page, "وضع القيادة المبسط  ·  SIMPLE DRIVE VIEW", Color.rgb(35, 93, 112)) { createDrivingScreen() }
         page.addView(sectionTitle("حالة المركبة  /  HEALTH STATUS"))
         alertSummary = TextView(this).apply {
@@ -256,6 +270,14 @@ class MainActivity : Activity() {
             if (stroke != null && strokeWidth > 0) setStroke(strokeWidth, stroke)
         }
     private fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()
+    private fun quickMetric(label: String, value: TextView): LinearLayout = LinearLayout(this).apply {
+        orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER
+        setPadding(dp(5), dp(8), dp(5), dp(8))
+        background = rounded(Color.rgb(20, 39, 59), dp(13), Color.rgb(39, 68, 92), dp(1))
+        addView(TextView(this@MainActivity).apply { text = label; textSize = 10f; gravity = Gravity.CENTER; setTextColor(Color.rgb(143, 170, 194)) })
+        addView(value)
+    }
+
     private fun sectionTitle(label: String): TextView = TextView(this).apply {
         text = label; textSize = 15f
         typeface = android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.BOLD)
@@ -573,7 +595,9 @@ class MainActivity : Activity() {
                     speedValue?.let { speedGauge.setReading(it.toFloat(), "$it") }
                     speedValue?.let { drivingSpeed?.text = it.toString() }
                     rpmValue?.let { drivingRpm?.text = "$it rpm" }
-                    coolantValue?.let { drivingTemp?.text = "$it °C" }
+                    coolantValue?.let { drivingTemp?.text = "$it °C"; summaryTemp?.text = "$it °C" }
+                    throttleValue?.let { summaryThrottle?.text = "%.1f %%".format(it) }
+                    voltageValue?.let { summaryVoltage?.text = "%.2f V".format(it) }
 
                     val coolantState = sensorState(coolantValue?.toFloat(), high = 105f, criticalHigh = 115f)
                     updateSensor(0, coolantValue?.let { "$it °C" } ?: "غير مدعوم", coolantState,
