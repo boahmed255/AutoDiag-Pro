@@ -296,7 +296,10 @@ class MainActivity : Activity() {
         val clean = response.uppercase().replace(Regex("[^0-9A-F]"), "")
         val start = clean.indexOf(marker)
         if (start < 0) return emptyList()
-        val data = clean.substring(start + marker.length)
+        val payload = clean.substring(start + marker.length)
+        if (payload.length < 2) return emptyList()
+        // Mode 03 begins with a one-byte DTC count; skip it before decoding code pairs.
+        val data = payload.substring(2)
         val codes = mutableListOf<String>()
         var i = 0
         while (i + 4 <= data.length) {
