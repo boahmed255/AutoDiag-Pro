@@ -36,6 +36,10 @@ class MainActivity : Activity() {
     private lateinit var sensorPanel: LinearLayout
     private lateinit var alertSummary: TextView
     private val liveAlerts = mutableListOf<String>()
+    private var drivingSpeed: TextView? = null
+    private var drivingRpm: TextView? = null
+    private var drivingTemp: TextView? = null
+    private var drivingAlert: TextView? = null
     private val sppUUID = UUID.fromString("00001101-0000-1000-8000-00805F9B34FB")
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -94,6 +98,7 @@ class MainActivity : Activity() {
         gaugeCard.addView(rpmGauge, LinearLayout.LayoutParams(0, dp(205), 1f))
         gaugeCard.addView(speedGauge, LinearLayout.LayoutParams(0, dp(205), 1f))
         page.addView(gaugeCard)
+        addButton(page, "وضع القيادة المبسط  ·  SIMPLE DRIVE VIEW", Color.rgb(35, 93, 112)) { createDrivingScreen() }
         page.addView(sectionTitle("حالة المركبة  /  HEALTH STATUS"))
         alertSummary = TextView(this).apply {
             text = "● بانتظار بيانات الحساسات | WAITING FOR DATA"; textSize = 14f; gravity = Gravity.CENTER
@@ -139,6 +144,86 @@ class MainActivity : Activity() {
             background = rounded(Color.rgb(13, 25, 41), dp(14), Color.rgb(34, 54, 75), dp(1))
         }
         page.addView(results); scroll.addView(page); root.addView(scroll); setContentView(root)
+    }
+
+    private fun createDrivingScreen() {
+        val root = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER
+            setPadding(dp(22), dp(24), dp(22), dp(24))
+            setBackgroundColor(Color.rgb(8, 14, 22))
+        }
+        root.addView(TextView(this).apply {
+            text = "AUTODIAG PRO  ·  DRIVE"; textSize = 13f
+            gravity = Gravity.CENTER; letterSpacing = 0.12f
+            setTextColor(Color.rgb(130, 160, 184))
+        })
+        status = TextView(this).apply {
+            text = "● غير متصل"; textSize = 14f; gravity = Gravity.CENTER
+            setTextColor(Color.rgb(190, 202, 214))
+            setPadding(0, dp(18), 0, dp(12))
+        }
+        root.addView(status)
+        val speedCard = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER
+            setPadding(dp(12), dp(24), dp(12), dp(24))
+            background = rounded(Color.rgb(17, 27, 39), dp(24))
+        }
+        speedCard.addView(TextView(this).apply {
+            text = "السرعة"; textSize = 18f; gravity = Gravity.CENTER
+            setTextColor(Color.rgb(160, 180, 198))
+        })
+        drivingSpeed = TextView(this).apply {
+            text = "—"; textSize = 82f; gravity = Gravity.CENTER
+            includeFontPadding = false
+            typeface = android.graphics.Typeface.create("sans-serif-light", android.graphics.Typeface.NORMAL)
+            setTextColor(Color.WHITE)
+        }
+        speedCard.addView(drivingSpeed)
+        speedCard.addView(TextView(this).apply {
+            text = "km/h"; textSize = 18f; gravity = Gravity.CENTER
+            setTextColor(Color.rgb(90, 190, 220))
+        })
+        root.addView(speedCard, LinearLayout.LayoutParams(-1, 0, 1.25f).apply {
+            topMargin = dp(16); bottomMargin = dp(14)
+        })
+        val metrics = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER
+        }
+        drivingRpm = TextView(this).apply {
+            text = "— rpm"; textSize = 25f; gravity = Gravity.CENTER
+            setTextColor(Color.rgb(65, 190, 225))
+        }
+        drivingTemp = TextView(this).apply {
+            text = "— °C"; textSize = 25f; gravity = Gravity.CENTER
+            setTextColor(Color.rgb(65, 210, 165))
+        }
+        fun metric(label: String, value: TextView) = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER
+            setPadding(dp(8), dp(18), dp(8), dp(18))
+            background = rounded(Color.rgb(17, 27, 39), dp(18))
+            addView(TextView(this@MainActivity).apply {
+                text = label; textSize = 13f; gravity = Gravity.CENTER
+                setTextColor(Color.rgb(145, 166, 185))
+            })
+            addView(value)
+        }
+        metrics.addView(metric("دوران المحرك", drivingRpm!!), LinearLayout.LayoutParams(0, -2, 1f).apply { marginEnd = dp(7) })
+        metrics.addView(metric("حرارة المحرك", drivingTemp!!), LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = dp(7) })
+        root.addView(metrics)
+        drivingAlert = TextView(this).apply {
+            text = "بانتظار بيانات السيارة"; textSize = 14f; gravity = Gravity.CENTER
+            setTextColor(Color.rgb(170, 185, 198))
+            setPadding(dp(10), dp(18), dp(10), dp(18))
+        }
+        root.addView(drivingAlert)
+        addButton(root, "تحديث القراءات", Color.rgb(27, 92, 125)) { readLiveData() }
+        addButton(root, "اتصال بجهاز OBD2", Color.rgb(31, 76, 104)) { chooseConnection() }
+        addButton(root, "العودة إلى لوحة الفحص", Color.rgb(47, 58, 72)) {
+            drivingSpeed = null; drivingRpm = null; drivingTemp = null; drivingAlert = null
+            createScreen()
+        }
+        setContentView(root)
     }
 
     private fun rounded(color: Int, radius: Int, stroke: Int? = null, strokeWidth: Int = 0): android.graphics.drawable.GradientDrawable =
@@ -451,6 +536,9 @@ class MainActivity : Activity() {
                     liveAlerts.clear()
                     rpmValue?.let { rpmGauge.setReading(it.toFloat(), "$it") }
                     speedValue?.let { speedGauge.setReading(it.toFloat(), "$it") }
+                    speedValue?.let { drivingSpeed?.text = it.toString() }
+                    rpmValue?.let { drivingRpm?.text = "$it rpm" }
+                    coolantValue?.let { drivingTemp?.text = "$it °C" }
 
                     val coolantState = sensorState(coolantValue?.toFloat(), high = 105f, criticalHigh = 115f)
                     updateSensor(0, coolantValue?.let { "$it °C" } ?: "غير مدعوم", coolantState,
@@ -478,6 +566,11 @@ class MainActivity : Activity() {
                         if (o2Value == null) "unavailable" else "normal")
 
                     refreshAlertSummary()
+                    drivingAlert?.apply {
+                        val critical = liveAlerts.firstOrNull { it.contains("مرتفعة جداً") }
+                        text = critical ?: if (liveAlerts.isEmpty()) "القراءات ضمن الحدود الإرشادية" else "يوجد تنبيه يحتاج إلى فحص بعد التوقف"
+                        setTextColor(if (critical != null) Color.rgb(255, 115, 105) else if (liveAlerts.isEmpty()) Color.rgb(100, 210, 160) else Color.rgb(235, 180, 95))
+                    }
                     status.text = "متصل | Connected"
                     showResult(if (liveAlerts.isEmpty()) "اكتملت القراءة: لا توجد تنبيهات ضمن حدود المراقبة العامة." else "اكتملت القراءة مع \${liveAlerts.size} تنبيه/تنبيهات. راجع لوحة التنبيهات.")
                 }
