@@ -170,7 +170,7 @@ class MainActivity : Activity() {
                 closeConnections()
                 runOnUiThread {
                     status.text = "فشل الاتصال"
-                    showResult("تعذر اتصال Wi-Fi. تأكد من شبكة المحول وIP والمنفذ.\n\${e.message ?: ""}")
+                    showResult("تعذر اتصال Wi-Fi. تأكد من شبكة المحول وIP والمنفذ.\n${e.message ?: ""}")
                 }
             }
         }.start()
@@ -329,7 +329,7 @@ class MainActivity : Activity() {
     }
 
     private fun readLiveData() {
-        if (socket?.isConnected != true) {
+        if (!isConnected()) {
             showResult("يرجى الاتصال بجهاز OBD2 أولاً")
             return
         }
