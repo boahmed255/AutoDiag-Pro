@@ -16,10 +16,13 @@ import android.widget.*
 import java.io.InputStream
 import java.io.OutputStream
 import java.util.UUID
+import java.net.InetSocketAddress
+import java.net.Socket
 
 class MainActivity : Activity() {
     private val adapter by lazy { BluetoothAdapter.getDefaultAdapter() }
     private var socket: BluetoothSocket? = null
+    private var wifiSocket: Socket? = null
     private var input: InputStream? = null
     private var output: OutputStream? = null
     private lateinit var status: TextView
@@ -67,7 +70,7 @@ class MainActivity : Activity() {
         }
         root.addView(title)
         root.addView(status)
-        addButton(root, "اتصال بجهاز OBD2 | Connect") { showDevices() }
+        addButton(root, "اتصال بجهاز OBD2 | Bluetooth / Wi-Fi") { chooseConnection() }
         addButton(root, "قراءة الأعطال | Read DTC") {
             execute("03") { response ->
                 val codes = decodeCodes(response, "43")
@@ -117,6 +120,73 @@ class MainActivity : Activity() {
         }
         root.addView(button)
     }
+
+    private fun chooseConnection() {
+        AlertDialog.Builder(this).setTitle("طريقة الاتصال")
+            .setItems(arrayOf("Bluetooth Classic", "Wi-Fi OBD2")) { _, choice ->
+                if (choice == 0) showDevices() else showWifiDialog()
+            }.show()
+    }
+
+    private fun showWifiDialog() {
+        val host = EditText(this).apply { setSingleLine(true); setText("192.168.0.10"); hint = "IP address" }
+        val port = EditText(this).apply { setSingleLine(true); inputType = android.text.InputType.TYPE_CLASS_NUMBER; setText("35000"); hint = "Port" }
+        val panel = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(40, 8, 40, 0)
+            addView(host); addView(port)
+        }
+        AlertDialog.Builder(this).setTitle("اتصال Wi-Fi")
+            .setMessage("اتصل أولاً بشبكة محول OBD2 من إعدادات الهاتف. أدخل عنوان IP والمنفذ الموجودين في دليل المحول. القيم الافتراضية قد تختلف.")
+            .setView(panel).setNegativeButton("إلغاء", null)
+            .setPositiveButton("اتصال") { _, _ ->
+                val address = host.text.toString().trim()
+                val portNumber = port.text.toString().toIntOrNull()
+                if (address.isBlank() || portNumber == null || portNumber !in 1..65535) {
+                    showResult("عنوان IP أو المنفذ غير صحيح")
+                } else connectWifi(address, portNumber)
+            }.show()
+    }
+
+    private fun connectWifi(host: String, port: Int) {
+        status.text = "جار الاتصال عبر Wi-Fi..."
+        Thread {
+            try {
+                closeConnections()
+                val s = Socket()
+                s.connect(InetSocketAddress(host, port), 7000)
+                s.soTimeout = 5000
+                wifiSocket = s
+                input = s.getInputStream()
+                output = s.getOutputStream()
+                listOf("ATZ", "ATE0", "ATL0", "ATS0", "ATH0", "ATSP0").forEach {
+                    sendCommand(it); Thread.sleep(150)
+                }
+                runOnUiThread {
+                    status.text = "متصل عبر Wi-Fi"
+                    showResult("تم الاتصال بمحول OBD2 عبر Wi-Fi: \$host:\$port")
+                }
+            } catch (e: Exception) {
+                closeConnections()
+                runOnUiThread {
+                    status.text = "فشل الاتصال"
+                    showResult("تعذر اتصال Wi-Fi. تأكد من شبكة المحول وIP والمنفذ.\n\${e.message ?: ""}")
+                }
+            }
+        }.start()
+    }
+
+    private fun closeConnections() {
+        try { socket?.close() } catch (_: Exception) {}
+        try { wifiSocket?.close() } catch (_: Exception) {}
+        socket = null
+        wifiSocket = null
+        input = null
+        output = null
+    }
+
+    private fun isConnected(): Boolean =
+        socket?.isConnected == true || wifiSocket?.isConnected == true
 
     private fun showDevices() {
         val bt = adapter
@@ -197,11 +267,11 @@ class MainActivity : Activity() {
         }
         val text = response.toString().replace(">", "").trim()
         if (text.isEmpty()) throw java.io.IOException("No response from OBD adapter")
-        return text()
+        return text
     }
 
     private fun execute(command: String, callback: (String) -> Unit) {
-        if (socket?.isConnected != true) {
+        if (!isConnected()) {
             showResult("يرجى الاتصال بجهاز OBD2 أولاً")
             return
         }
@@ -323,7 +393,7 @@ class MainActivity : Activity() {
     private fun showResult(message: String) { results.text = message }
 
     override fun onDestroy() {
-        try { socket?.close() } catch (_: Exception) {}
+        closeConnections()
         super.onDestroy()
     }
 }
