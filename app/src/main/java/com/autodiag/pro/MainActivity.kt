@@ -7,6 +7,7 @@ import android.bluetooth.BluetoothAdapter
 import android.bluetooth.BluetoothDevice
 import android.bluetooth.BluetoothSocket
 import android.content.pm.PackageManager
+import android.content.Intent
 import android.os.Build
 import android.os.Bundle
 import android.graphics.Color
@@ -87,6 +88,7 @@ class MainActivity : Activity() {
                 }.show()
         }
         addButton(root, "البيانات الحية | Live Data") { readLiveData() }
+        addButton(root, "مشاركة التقرير | Share Report") { shareReport() }
         val scroll = ScrollView(this).apply { addView(results) }
         root.addView(scroll, LinearLayout.LayoutParams(
             LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f
@@ -170,13 +172,20 @@ class MainActivity : Activity() {
         out.flush()
         val response = StringBuilder()
         val buffer = ByteArray(256)
-        while (true) {
-            val count = stream.read(buffer)
-            if (count <= 0) break
-            response.append(String(buffer, 0, count))
-            if (response.contains(">")) break
+        val deadline = System.currentTimeMillis() + 5000
+        while (System.currentTimeMillis() < deadline) {
+            val available = stream.available()
+            if (available > 0) {
+                val count = stream.read(buffer, 0, minOf(buffer.size, available))
+                if (count > 0) response.append(String(buffer, 0, count))
+                if (response.contains(">")) break
+            } else {
+                Thread.sleep(50)
+            }
         }
-        return response.toString().replace(">", "").trim()
+        val text = response.toString().replace(">", "").trim()
+        if (text.isEmpty()) throw java.io.IOException("No response from OBD adapter")
+        return text()
     }
 
     private fun execute(command: String, callback: (String) -> Unit) {
@@ -283,6 +292,20 @@ class MainActivity : Activity() {
             }
             else -> "غير مدعوم"
         }
+    }
+
+    private fun shareReport() {
+        val report = results.text?.toString()?.trim().orEmpty()
+        if (report.isEmpty()) {
+            showResult("لا توجد نتائج لمشاركتها")
+            return
+        }
+        val shareIntent = Intent(Intent.ACTION_SEND).apply {
+            type = "text/plain"
+            putExtra(Intent.EXTRA_SUBJECT, "AutoDiag Pro - Diagnostic Report")
+            putExtra(Intent.EXTRA_TEXT, "AutoDiag Pro\nDiagnostic report\n\n$report\n\nملاحظة: تقرير أولي، ويجب تأكيد النتائج بأداة فحص معتمدة.")
+        }
+        startActivity(Intent.createChooser(shareIntent, "مشاركة تقرير الفحص"))
     }
 
     private fun showResult(message: String) { results.text = message }
