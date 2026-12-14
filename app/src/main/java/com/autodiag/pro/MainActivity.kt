@@ -83,7 +83,19 @@ class MainActivity : Activity() {
                 .setNegativeButton("إلغاء", null)
                 .setPositiveButton("مسح") { _, _ ->
                     execute("04") { response ->
-                        showResult("استجابة الجهاز:\n$response\n\nأعد قراءة الأكواد للتحقق من المسح.")
+                        showResult("استجابة أمر المسح:\n$response\n\nجارٍ التحقق بإعادة قراءة الأكواد...")
+                        execute("03") { verifyResponse ->
+                            val remaining = decodeCodes(verifyResponse, "43")
+                            showResult(
+                                if (remaining.isEmpty()) {
+                                    "اكتمل طلب المسح. لم يستجب الجهاز بأكواد أعطال عامة حالياً. أطفئ وشغّل المحرك ثم أعد الفحص للتأكد."
+                                } else {
+                                    "تم إرسال أمر المسح، لكن ما زالت هناك أكواد ظاهرة:\n" +
+                                        remaining.joinToString("\\n") { "$it - ${describeCode(it)}" } +
+                                        "\\nقد تكون الأعطال نشطة أو أن وحدة التحكم لم تقبل المسح."
+                                }
+                            )
+                        }
                     }
                 }.show()
         }
