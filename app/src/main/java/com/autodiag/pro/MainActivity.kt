@@ -11,6 +11,10 @@ import android.content.Intent
 import android.os.Build
 import android.os.Bundle
 import android.graphics.Color
+import android.graphics.Canvas
+import android.graphics.Paint
+import android.graphics.RectF
+import android.view.View
 import android.view.Gravity
 import android.widget.*
 import java.io.InputStream
@@ -27,6 +31,9 @@ class MainActivity : Activity() {
     private var output: OutputStream? = null
     private lateinit var status: TextView
     private lateinit var results: TextView
+    private lateinit var rpmGauge: DashboardGauge
+    private lateinit var speedGauge: DashboardGauge
+    private lateinit var sensorPanel: LinearLayout
     private val sppUUID = UUID.fromString("00001101-0000-1000-8000-00805F9B34FB")
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -43,72 +50,61 @@ class MainActivity : Activity() {
     }
 
     private fun createScreen() {
-        val root = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(22, 25, 22, 20)
-            setBackgroundColor(Color.rgb(15, 25, 38))
-        }
-        val title = TextView(this).apply {
-            text = "AutoDiag Pro\nفحص وتشخيص السيارات"
-            textSize = 25f
-            gravity = Gravity.CENTER
-            setTextColor(Color.WHITE)
-            setPadding(0, 15, 0, 25)
-        }
-        status = TextView(this).apply {
-            text = "غير متصل | Disconnected"
-            textSize = 17f
-            gravity = Gravity.CENTER
-            setTextColor(Color.YELLOW)
-            setPadding(0, 15, 0, 20)
-        }
-        results = TextView(this).apply {
-            text = "مرحباً بك في AutoDiag Pro\nجاهز لفحص السيارة"
-            textSize = 16f
-            setTextColor(Color.WHITE)
-            setPadding(12, 20, 12, 20)
-        }
-        root.addView(title)
-        root.addView(status)
-        addButton(root, "اتصال بجهاز OBD2 | Bluetooth / Wi-Fi") { chooseConnection() }
-        addButton(root, "قراءة الأعطال | Read DTC") {
+        val root = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setBackgroundColor(Color.rgb(7, 17, 31)) }
+        val scroll = ScrollView(this)
+        val page = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(16, 18, 16, 24) }
+        val title = TextView(this).apply { text = "AutoDiag Pro  |  فحص وتشخيص السيارات"; textSize = 23f; gravity = Gravity.CENTER; setTextColor(Color.WHITE); setPadding(0, 14, 0, 14) }
+        status = TextView(this).apply { text = "غير متصل | Disconnected"; textSize = 16f; gravity = Gravity.CENTER; setTextColor(Color.YELLOW); setPadding(0, 10, 0, 16) }
+        page.addView(title); page.addView(status)
+        addButton(page, "اتصال بجهاز OBD2 | Bluetooth / Wi-Fi") { chooseConnection() }
+        val gaugeRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        rpmGauge = DashboardGauge(this, "RPM", 8000f, Color.rgb(0, 190, 255))
+        speedGauge = DashboardGauge(this, "km/h", 240f, Color.rgb(0, 220, 170))
+        gaugeRow.addView(rpmGauge, LinearLayout.LayoutParams(0, dp(220), 1f))
+        gaugeRow.addView(speedGauge, LinearLayout.LayoutParams(0, dp(220), 1f))
+        page.addView(sectionTitle("لوحة العدادات | Dashboard")); page.addView(gaugeRow)
+        page.addView(sectionTitle("الحساسات والبيانات الحية | Live Sensors"))
+        sensorPanel = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        sensorPanel.addView(sensorLine("حرارة المحرك", "Engine Coolant", "-- °C"))
+        sensorPanel.addView(sensorLine("وضع دواسة الوقود", "Throttle Position", "-- %"))
+        sensorPanel.addView(sensorLine("حرارة هواء السحب", "Intake Air Temp", "-- °C"))
+        sensorPanel.addView(sensorLine("تدفق الهواء MAF", "Mass Air Flow", "-- g/s"))
+        sensorPanel.addView(sensorLine("ضغط مجمع السحب", "Intake MAP", "-- kPa"))
+        sensorPanel.addView(sensorLine("جهد البطارية", "Control Module Voltage", "-- V"))
+        sensorPanel.addView(sensorLine("تصحيح الوقود القصير", "Short Fuel Trim", "-- %"))
+        sensorPanel.addView(sensorLine("تصحيح الوقود الطويل", "Long Fuel Trim", "-- %"))
+        sensorPanel.addView(sensorLine("حساس الأكسجين O2", "O2 Sensor Voltage", "-- V"))
+        page.addView(sensorPanel)
+        addButton(page, "تحديث العدادات والحساسات | Refresh Live Data") { readLiveData() }
+        addButton(page, "قراءة الأعطال | Read DTC") {
             execute("03") { response ->
                 val codes = decodeCodes(response, "43")
-                showResult(if (codes.isEmpty()) {
-                    "لا توجد أكواد عامة مستلمة\nNo standard codes received"
-                } else codes.joinToString("\n\n") { "$it\n${describeCode(it)}" })
+                showResult(if (codes.isEmpty()) "لم يتم استلام أكواد أعطال عامة. تحقق من دعم السيارة." else codes.joinToString("\n\n") { "$it\n\${describeCode(it)}" })
             }
         }
-        addButton(root, "مسح الأعطال | Clear DTC") {
-            AlertDialog.Builder(this)
-                .setTitle("مسح أكواد الأعطال")
-                .setMessage("احفظ بيانات الفحص أولاً. هل تريد إرسال أمر المسح؟")
+        addButton(page, "مسح الأعطال | Clear DTC") {
+            AlertDialog.Builder(this).setTitle("مسح أكواد الأعطال")
+                .setMessage("احفظ تقرير الفحص أولاً. مسح الأكواد لا يصلح سبب العطل. هل تريد المتابعة؟")
                 .setNegativeButton("إلغاء", null)
-                .setPositiveButton("مسح") { _, _ ->
-                    execute("04") { response ->
-                        showResult("استجابة أمر المسح:\n$response\n\nجارٍ التحقق بإعادة قراءة الأكواد...")
-                        execute("03") { verifyResponse ->
-                            val remaining = decodeCodes(verifyResponse, "43")
-                            showResult(
-                                if (remaining.isEmpty()) {
-                                    "اكتمل طلب المسح. لم يستجب الجهاز بأكواد أعطال عامة حالياً. أطفئ وشغّل المحرك ثم أعد الفحص للتأكد."
-                                } else {
-                                    "تم إرسال أمر المسح، لكن ما زالت هناك أكواد ظاهرة:\n" +
-                                        remaining.joinToString("\n") { "$it - ${describeCode(it)}" } +
-                                        "\\nقد تكون الأعطال نشطة أو أن وحدة التحكم لم تقبل المسح."
-                                }
-                            )
-                        }
-                    }
-                }.show()
+                .setPositiveButton("مسح") { _, _ -> execute("04") { response -> showResult("استجابة أمر المسح: $response") } }.show()
         }
-        addButton(root, "البيانات الحية | Live Data") { readLiveData() }
-        addButton(root, "مشاركة التقرير | Share Report") { shareReport() }
-        val scroll = ScrollView(this).apply { addView(results) }
-        root.addView(scroll, LinearLayout.LayoutParams(
-            LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f
-        ))
-        setContentView(root)
+        addButton(page, "مشاركة التقرير | Share Report") { shareReport() }
+        page.addView(sectionTitle("نتائج الفحص | Diagnostic Messages"))
+        results = TextView(this).apply { text = "جاهز للفحص. اتصل بمحول OBD2 لعرض القراءات."; textSize = 15f; setTextColor(Color.WHITE); setPadding(14, 18, 14, 18); setBackgroundColor(Color.rgb(18, 34, 52)) }
+        page.addView(results); scroll.addView(page); root.addView(scroll); setContentView(root)
+    }
+    private fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()
+    private fun sectionTitle(label: String): TextView = TextView(this).apply { text = label; textSize = 18f; gravity = Gravity.CENTER; setTextColor(Color.rgb(55, 195, 255)); setPadding(0, 18, 0, 10) }
+    private fun sensorLine(ar: String, en: String, initial: String): TextView = TextView(this).apply {
+        text = "$ar | $en     $initial"; textSize = 14f; setTextColor(Color.WHITE); setPadding(14, 14, 14, 14); setBackgroundColor(Color.rgb(17, 38, 59))
+        layoutParams = LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(5) }
+    }
+    private fun updateSensor(index: Int, value: String) {
+        if (sensorPanel.childCount > index) {
+            val line = sensorPanel.getChildAt(index) as TextView
+            val label = line.text.toString().substringBefore("     ")
+            line.text = "$label     $value"
+        }
     }
 
     private fun addButton(root: LinearLayout, label: String, action: () -> Unit) {
@@ -332,50 +328,56 @@ class MainActivity : Activity() {
     }
 
     private fun readLiveData() {
-        if (!isConnected()) {
-            showResult("يرجى الاتصال بجهاز OBD2 أولاً")
-            return
-        }
+        if (!isConnected()) { showResult("يرجى الاتصال بجهاز OBD2 أولاً"); return }
+        status.text = "جار قراءة الحساسات..."
         Thread {
             try {
-                val rpm = sendCommand("010C")
-                val speed = sendCommand("010D")
-                val coolant = sendCommand("0105")
-                val report = """
-                    بيانات المحرك الحية
-
-                    RPM: ${decodePid(rpm, "410C")}
-                    السرعة: ${decodePid(speed, "410D")}
-                    حرارة المحرك: ${decodePid(coolant, "4105")}
-                """.trimIndent()
+                val rpm = sendCommand("010C"); val speed = sendCommand("010D"); val coolant = sendCommand("0105")
+                val throttle = sendCommand("0111"); val intake = sendCommand("010F"); val maf = sendCommand("0110")
+                val map = sendCommand("010B"); val voltage = sendCommand("0142"); val stft = sendCommand("0106")
+                val ltft = sendCommand("0107"); val o2 = sendCommand("0114")
+                val rpmValue = decodeNumber(rpm, "410C")?.let { it / 4 }
+                val speedValue = decodeNumber(speed, "410D")
+                val coolantValue = decodeNumber(coolant, "4105")?.minus(40)
+                val throttleValue = decodeNumber(throttle, "4111")?.let { it * 100f / 255f }
+                val intakeValue = decodeNumber(intake, "410F")?.minus(40)
+                val mafValue = decodeNumber(maf, "4110")?.let { it / 100f }
+                val mapValue = decodeNumber(map, "410B")
+                val voltageValue = decodeNumber(voltage, "4142")?.let { it / 1000f }
+                val stftValue = decodeNumber(stft, "4106")?.let { (it - 128) * 100f / 128f }
+                val ltftValue = decodeNumber(ltft, "4107")?.let { (it - 128) * 100f / 128f }
+                val o2Value = decodeNumber(o2, "4114")?.let { it / 200f }
                 runOnUiThread {
+                    rpmValue?.let { rpmGauge.setReading(it.toFloat(), "$it") }
+                    speedValue?.let { speedGauge.setReading(it.toFloat(), "$it") }
+                    updateSensor(0, coolantValue?.let { "$it °C" } ?: "غير مدعوم")
+                    updateSensor(1, throttleValue?.let { "%.1f %%".format(it) } ?: "غير مدعوم")
+                    updateSensor(2, intakeValue?.let { "$it °C" } ?: "غير مدعوم")
+                    updateSensor(3, mafValue?.let { "%.2f g/s".format(it) } ?: "غير مدعوم")
+                    updateSensor(4, mapValue?.let { "$it kPa" } ?: "غير مدعوم")
+                    updateSensor(5, voltageValue?.let { "%.2f V".format(it) } ?: "غير مدعوم")
+                    updateSensor(6, stftValue?.let { "%+.1f %%".format(it) } ?: "غير مدعوم")
+                    updateSensor(7, ltftValue?.let { "%+.1f %%".format(it) } ?: "غير مدعوم")
+                    updateSensor(8, o2Value?.let { "%.3f V".format(it) } ?: "غير مدعوم")
                     status.text = "متصل | Connected"
-                    showResult(report)
+                    showResult("تم تحديث بيانات المحرك والحساسات. بعض القراءات قد لا تدعمها جميع السيارات.")
                 }
             } catch (e: Exception) {
-                runOnUiThread { showResult(e.message ?: "Read error") }
+                runOnUiThread { status.text = "خطأ في القراءة"; showResult(e.message ?: "Sensor read error") }
             }
         }.start()
     }
-
-    private fun decodePid(response: String, marker: String): String {
+    private fun decodeNumber(response: String, marker: String): Int? {
         val clean = response.uppercase().replace(Regex("[^0-9A-F]"), "")
         val index = clean.indexOf(marker)
-        if (index < 0) return "لا توجد بيانات"
-        val start = index + marker.length
+        if (index < 0) return null
+        val hex = clean.substring(index + marker.length)
+        if (hex.length < 2) return null
+        val bytes = hex.chunked(2).takeWhile { it.length == 2 }.mapNotNull { it.toIntOrNull(16) }
+        if (bytes.isEmpty()) return null
         return when (marker) {
-            "410C" -> {
-                if (start + 4 > clean.length) return "بيانات غير مكتملة"
-                val a = clean.substring(start, start + 2).toInt(16)
-                val b = clean.substring(start + 2, start + 4).toInt(16)
-                "${(a * 256 + b) / 4} RPM"
-            }
-            "410D", "4105" -> {
-                if (start + 2 > clean.length) return "بيانات غير مكتملة"
-                val a = clean.substring(start, start + 2).toInt(16)
-                if (marker == "410D") "$a km/h" else "${a - 40} °C"
-            }
-            else -> "غير مدعوم"
+            "410C", "4110", "4142" -> if (bytes.size >= 2) bytes[0] * 256 + bytes[1] else null
+            else -> bytes[0]
         }
     }
 
@@ -398,5 +400,29 @@ class MainActivity : Activity() {
     override fun onDestroy() {
         closeConnections()
         super.onDestroy()
+    }
+}
+private class DashboardGauge(context: android.content.Context, private val unit: String, private val maximum: Float, private val accent: Int) : View(context) {
+    private val ring = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeWidth = 12f; strokeCap = Paint.Cap.ROUND }
+    private val textPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.WHITE; textAlign = Paint.Align.CENTER; textSize = 17f }
+    private val needle = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.RED; strokeWidth = 5f; strokeCap = Paint.Cap.ROUND }
+    private var value = 0f
+    private var valueLabel = "—"
+    fun setReading(next: Float, label: String) { value = next.coerceIn(0f, maximum); valueLabel = label; postInvalidate() }
+    override fun onDraw(canvas: Canvas) {
+        super.onDraw(canvas)
+        val cx = width / 2f; val cy = height * 0.56f; val radius = minOf(width * 0.39f, height * 0.39f)
+        val rect = RectF(cx-radius, cy-radius, cx+radius, cy+radius)
+        ring.color = Color.rgb(35, 60, 82); canvas.drawArc(rect, 135f, 270f, false, ring)
+        ring.color = accent; canvas.drawArc(rect, 135f, 270f * (value / maximum), false, ring)
+        val angle = Math.toRadians((135f + 270f * (value / maximum)).toDouble())
+        val nx = cx + (radius * 0.78f * kotlin.math.cos(angle)).toFloat()
+        val ny = cy + (radius * 0.78f * kotlin.math.sin(angle)).toFloat()
+        canvas.drawLine(cx, cy, nx, ny, needle); canvas.drawCircle(cx, cy, 8f, needle)
+        textPaint.textSize = 16f; canvas.drawText(unit, cx, cy - 12f, textPaint)
+        textPaint.textSize = 25f; textPaint.color = accent; canvas.drawText(valueLabel, cx, cy + 30f, textPaint)
+        textPaint.color = Color.WHITE; textPaint.textSize = 11f
+        canvas.drawText("0", cx-radius*0.72f, cy+radius*0.58f, textPaint)
+        canvas.drawText(maximum.toInt().toString(), cx+radius*0.72f, cy+radius*0.58f, textPaint)
     }
 }
