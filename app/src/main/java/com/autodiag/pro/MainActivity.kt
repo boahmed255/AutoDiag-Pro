@@ -804,59 +804,47 @@ class MainActivity : Activity() {
     }
 }
 private class DashboardGauge(context: android.content.Context, private val unit: String, private val maximum: Float, private val accent: Int) : View(context) {
-    private val ring = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeWidth = 12f; strokeCap = Paint.Cap.ROUND }
-    private val textPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.WHITE; textAlign = Paint.Align.CENTER; textSize = 17f }
-    private val tickPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeWidth = 2f; color = Color.rgb(145, 166, 185) }
-    private val needle = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.RED; strokeWidth = 5f; strokeCap = Paint.Cap.ROUND }
+    private val backgroundPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.rgb(10, 23, 38) }
+    private val trackPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.rgb(35, 57, 77); style = Paint.Style.STROKE; strokeWidth = 9f; strokeCap = Paint.Cap.ROUND }
+    private val barPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = accent; style = Paint.Style.STROKE; strokeWidth = 9f; strokeCap = Paint.Cap.ROUND }
+    private val labelPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.rgb(151, 177, 199); textAlign = Paint.Align.CENTER; textSize = 12f; typeface = android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.BOLD) }
+    private val valuePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.WHITE; textAlign = Paint.Align.CENTER; textSize = 43f; typeface = android.graphics.Typeface.create("sans-serif-light", android.graphics.Typeface.NORMAL) }
+    private val unitPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = accent; textAlign = Paint.Align.CENTER; textSize = 12f; typeface = android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.BOLD) }
+    private val scalePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.rgb(118, 143, 165); textAlign = Paint.Align.CENTER; textSize = 9f }
     private var value = 0f
     private var valueLabel = "—"
     fun setReading(next: Float, label: String) { value = next.coerceIn(0f, maximum); valueLabel = label; postInvalidate() }
     override fun onDraw(canvas: Canvas) {
         super.onDraw(canvas)
-        val cx = width / 2f
-        val cy = height * 0.56f
-        val radius = minOf(width * 0.39f, height * 0.39f)
-        val rect = RectF(cx-radius, cy-radius, cx+radius, cy+radius)
-        ring.color = Color.rgb(35, 60, 82)
-        canvas.drawArc(rect, 135f, 270f, false, ring)
-        ring.color = accent
-        canvas.drawArc(rect, 135f, 270f * (value / maximum), false, ring)
+        val w = width.toFloat()
+        val h = height.toFloat()
+        val pad = 9f
+        val card = RectF(pad, pad, w - pad, h - pad)
+        canvas.drawRoundRect(card, 18f, 18f, backgroundPaint)
+        val cx = w / 2f
+        labelPaint.textSize = 11f
+        canvas.drawText(unit.uppercase(), cx, 35f, labelPaint)
+        valuePaint.textSize = if (valueLabel.length > 5) 34f else 43f
+        canvas.drawText(valueLabel, cx, h * 0.59f, valuePaint)
+        unitPaint.textSize = 11f
+        val suffix = if (unit.equals("km/h", true)) "KM/H" else "RPM"
+        canvas.drawText(suffix, cx, h * 0.59f + 22f, unitPaint)
 
-        // Numbered scale: nine clear reference points from zero to the gauge maximum.
-        for (step in 0..8) {
-            val fraction = step / 8f
-            val angleDegrees = 135f + 270f * fraction
-            val angle = Math.toRadians(angleDegrees.toDouble())
-            val inner = radius * 0.82f
-            val outer = radius * 0.94f
-            val x1 = cx + (inner * kotlin.math.cos(angle)).toFloat()
-            val y1 = cy + (inner * kotlin.math.sin(angle)).toFloat()
-            val x2 = cx + (outer * kotlin.math.cos(angle)).toFloat()
-            val y2 = cy + (outer * kotlin.math.sin(angle)).toFloat()
-            tickPaint.color = if (fraction <= value / maximum) accent else Color.rgb(105, 128, 150)
-            canvas.drawLine(x1, y1, x2, y2, tickPaint)
-            textPaint.color = Color.rgb(190, 205, 220)
-            textPaint.textSize = 10f
-            val labelRadius = radius * 1.08f
-            val lx = cx + (labelRadius * kotlin.math.cos(angle)).toFloat()
-            val ly = cy + (labelRadius * kotlin.math.sin(angle)).toFloat() + 4f
-            val scaleValue = (maximum * fraction).toInt()
-            val scaleLabel = if (maximum >= 1000f) (scaleValue / 1000).toString() else scaleValue.toString()
-            canvas.drawText(scaleLabel, lx, ly, textPaint)
+        val left = 25f
+        val right = w - 25f
+        val y = h - 43f
+        val segments = 24
+        val gap = 3.5f
+        val segmentWidth = ((right - left) - gap * (segments - 1)) / segments
+        val active = (value / maximum * segments).toInt().coerceIn(0, segments)
+        val segmentPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeWidth = 5f; strokeCap = Paint.Cap.ROUND }
+        for (i in 0 until segments) {
+            segmentPaint.color = if (i < active) accent else Color.rgb(43, 62, 80)
+            val x = left + i * (segmentWidth + gap)
+            canvas.drawLine(x, y, x + segmentWidth, y, segmentPaint)
         }
-
-        val angle = Math.toRadians((135f + 270f * (value / maximum)).toDouble())
-        val nx = cx + (radius * 0.70f * kotlin.math.cos(angle)).toFloat()
-        val ny = cy + (radius * 0.70f * kotlin.math.sin(angle)).toFloat()
-        needle.color = accent
-        canvas.drawLine(cx, cy, nx, ny, needle)
-        canvas.drawCircle(cx, cy, 7f, needle)
-
-        textPaint.color = Color.WHITE
-        textPaint.textSize = 15f
-        canvas.drawText(unit, cx, cy - 13f, textPaint)
-        textPaint.color = accent
-        textPaint.textSize = 25f
-        canvas.drawText(valueLabel, cx, cy + 28f, textPaint)
+        scalePaint.textSize = 9f
+        canvas.drawText("0", left, h - 18f, scalePaint)
+        canvas.drawText(if (maximum >= 1000f) (maximum / 1000f).toInt().toString() + "K" else maximum.toInt().toString(), right, h - 18f, scalePaint)
     }
 }
