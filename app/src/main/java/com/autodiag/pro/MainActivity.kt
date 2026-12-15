@@ -627,7 +627,7 @@ class MainActivity : Activity() {
                 }
             } finally {
                 readInProgress.set(false)
-                if (isConnected()) startAutoRefresh()
+                runOnUiThread { if (isConnected()) startAutoRefresh() }
             }
         }.start()
     }
