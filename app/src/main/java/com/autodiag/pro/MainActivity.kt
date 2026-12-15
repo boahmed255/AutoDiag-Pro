@@ -50,6 +50,13 @@ class MainActivity : Activity() {
     private var summaryTransmissionTemp: TextView? = null
     private var drivingTransmissionTemp: TextView? = null
     private val readInProgress = AtomicBoolean(false)
+    private var tripFuelLiters = 0.0
+    private var tripDistanceKm = 0.0
+    private var lastFuelSampleMs = 0L
+    private var latestFuelRateLph: Double? = null
+    private var latestFuelInstantL100: Double? = null
+    private var latestFuelAverageL100: Double? = null
+    private var latestDiagnosticSnapshot = "لم يتم إجراء فحص بعد."
     private val refreshHandler = Handler(Looper.getMainLooper())
     @Volatile private var autoRefreshEnabled = false
     private val autoRefreshTask = object : Runnable {
@@ -201,6 +208,8 @@ class MainActivity : Activity() {
         sensorPanel.addView(sensorLine("حساس الأكسجين", "O2 SENSOR", "-- V"))
         sensorPanel.addView(sensorLine("حرارة زيت ناقل الحركة", "TRANSMISSION FLUID TEMP · PID 5C", "-- °C"))
         sensorPanel.addView(sensorLine("فحص الدينمو والشحن", "ALTERNATOR CHARGING VOLTAGE", "شغّل المحرك للفحص"))
+        sensorPanel.addView(sensorLine("استهلاك الوقود اللحظي", "ESTIMATED INSTANT FUEL · L/100 KM", "--"))
+        sensorPanel.addView(sensorLine("متوسط استهلاك الرحلة", "TRIP FUEL AVERAGE · L/100 KM", "--"))
         page.addView(sensorPanel)
         page.addView(sectionTitle("أدوات التشخيص  /  DIAGNOSTICS"))
         addButton(page, "▶ بدء الفحص الشامل OBD-II  ·  FULL SCAN", Color.rgb(17, 145, 125)) { scanAllDiagnostics() }
@@ -707,6 +716,21 @@ class MainActivity : Activity() {
                 // SAE J1979 Mode 01 PID 5C: transmission fluid temperature in °C = A - 40.
                 val transmissionTempValue = decodeNumber(transmissionTemp, "415C")?.minus(40)
                 runOnUiThread {
+                    val nowMs = android.os.SystemClock.elapsedRealtime()
+                    val mafForFuel = mafValue?.toDouble()
+                    val fuelRate = mafForFuel?.let { it * 3600.0 / (14.7 * 745.0) }
+                    val instantFuel = if (fuelRate != null && (speedValue ?: 0) > 0) fuelRate * 100.0 / speedValue!!.toDouble() else null
+                    if (lastFuelSampleMs > 0L) {
+                        val elapsedHours = ((nowMs - lastFuelSampleMs).coerceAtMost(10000L)).toDouble() / 3600000.0
+                        if (elapsedHours > 0.0 && fuelRate != null && speedValue != null && speedValue > 0) {
+                            tripFuelLiters += fuelRate * elapsedHours
+                            tripDistanceKm += speedValue.toDouble() * elapsedHours
+                        }
+                    }
+                    lastFuelSampleMs = nowMs
+                    latestFuelRateLph = fuelRate
+                    latestFuelInstantL100 = instantFuel
+                    latestFuelAverageL100 = if (tripDistanceKm >= 0.1) tripFuelLiters * 100.0 / tripDistanceKm else null
                     liveAlerts.clear()
                     rpmValue?.let { rpmGauge.setReading(it.toFloat(), "$it") }
                     speedValue?.let { speedGauge.setReading(it.toFloat(), "$it") }
@@ -765,6 +789,26 @@ class MainActivity : Activity() {
                         else -> "%.2f V".format(voltageValue)
                     }
                     updateSensor(10, alternatorDisplay, alternatorState, alternatorAlert)
+                    val fuelInstantText = instantFuel?.let { "%.1f L/100km".format(it) } ?: "غير متاح عند التوقف/غياب MAF"
+                    val fuelAverageText = latestFuelAverageL100?.let { "%.1f L/100km".format(it) } ?: "تُحسب أثناء القيادة"
+                    updateSensor(11, fuelInstantText, if (instantFuel == null) "unavailable" else "normal")
+                    updateSensor(12, fuelAverageText, if (latestFuelAverageL100 == null) "unavailable" else "normal")
+                    latestDiagnosticSnapshot = buildString {
+                        appendLine("تقرير AutoDiag Pro الشامل")
+                        appendLine("السرعة: ${speedValue?.let { "$it km/h" } ?: "غير متاح"}")
+                        appendLine("دوران المحرك: ${rpmValue?.let { "$it rpm" } ?: "غير متاح"}")
+                        appendLine("حرارة المحرك: ${coolantValue?.let { "$it °C" } ?: "غير متاح"}")
+                        appendLine("حرارة زيت الفتيس: ${transmissionTempValue?.let { "$it °C" } ?: "غير مدعوم"}")
+                        appendLine("تدفق الهواء MAF: ${mafValue?.let { "%.2f g/s".format(it) } ?: "غير مدعوم"}")
+                        appendLine("جهد البطارية/الشحن: ${voltageValue?.let { "%.2f V".format(it) } ?: "غير متاح"}")
+                        appendLine("استهلاك الوقود اللحظي التقديري: ${instantFuel?.let { "%.2f L/100km".format(it) } ?: "غير متاح"}")
+                        appendLine("متوسط استهلاك الرحلة التقديري: ${latestFuelAverageL100?.let { "%.2f L/100km".format(it) } ?: "تُجمع البيانات أثناء القيادة"}")
+                        appendLine("وقود الرحلة التقديري: %.3f L".format(tripFuelLiters))
+                        appendLine("مسافة الرحلة المحسوبة: %.2f km".format(tripDistanceKm))
+                        appendLine("التنبيهات الحالية: ${liveAlerts.size}")
+                        liveAlerts.forEach { appendLine("• $it") }
+                        appendLine("\nملاحظة: تقدير الوقود تقريبي لمحركات البنزين باستخدام MAF وافتراض نسبة هواء/وقود 14.7 وكثافة بنزين 745 g/L؛ قد تختلف الدقة ولا يمثل قياساً مباشراً من خزان الوقود.")
+                    }
                     val stftState = sensorState(stftValue, low = -10f, high = 10f)
                     updateSensor(6, stftValue?.let { "%+.1f %%".format(it) } ?: "غير مدعوم", stftState,
                         if (stftState != "normal" && stftState != "unavailable") "تصحيح الوقود القصير خارج النطاق الإرشادي: %.1f %%".format(stftValue) else null)
@@ -822,7 +866,7 @@ class MainActivity : Activity() {
         val shareIntent = Intent(Intent.ACTION_SEND).apply {
             type = "text/plain"
             putExtra(Intent.EXTRA_SUBJECT, "AutoDiag Pro - Diagnostic Report")
-            putExtra(Intent.EXTRA_TEXT, "AutoDiag Pro\nDiagnostic report\n\n$report\n\nملاحظة: تقرير أولي، ويجب تأكيد النتائج بأداة فحص معتمدة.")
+            putExtra(Intent.EXTRA_TEXT, "AutoDiag Pro\n\n$latestDiagnosticSnapshot\n\nآخر رسالة تشخيصية:\n$report\n\nملاحظة: تقرير أولي، ويجب تأكيد النتائج بأداة فحص معتمدة.")
         }
         startActivity(Intent.createChooser(shareIntent, "مشاركة تقرير الفحص"))
     }
