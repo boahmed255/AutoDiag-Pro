@@ -197,6 +197,7 @@ class MainActivity : Activity() {
         sensorPanel.addView(sensorLine("حساس الأكسجين", "O2 SENSOR", "-- V"))
         page.addView(sensorPanel)
         page.addView(sectionTitle("أدوات التشخيص  /  DIAGNOSTICS"))
+        addButton(page, "▶ بدء الفحص الشامل OBD-II  ·  FULL SCAN", Color.rgb(17, 145, 125)) { scanAllDiagnostics() }
         addButton(page, "تحديث البيانات الحية  ·  REFRESH", cyan) { readLiveData() }
         addButton(page, "قراءة أكواد الأعطال  ·  READ DTC", Color.rgb(28, 117, 190)) {
             execute("03") { response ->
@@ -572,6 +573,61 @@ class MainActivity : Activity() {
                     status.text = "خطأ في الاتصال"
                     showResult(e.message ?: "Communication error")
                 }
+            }
+        }.start()
+    }
+
+    // Generic OBD-II scan: emissions/powertrain DTC modes supported by standard ELM327 adapters.
+    // This does not claim access to manufacturer-specific ABS, airbag, body or transmission modules.
+    private fun scanAllDiagnostics() {
+        if (!isConnected()) {
+            showResult("يرجى الاتصال بمحول OBD2 أولاً قبل بدء الفحص.")
+            return
+        }
+        if (!readInProgress.compareAndSet(false, true)) {
+            showResult("هناك قراءة أخرى قيد التنفيذ. انتظر اكتمالها ثم أعد الفحص.")
+            return
+        }
+        stopAutoRefresh()
+        status.text = "جارٍ فحص أنظمة OBD-II..."
+        Thread {
+            try {
+                val readiness = runCatching { sendCommand("0101") }.getOrElse { "غير متاح: ${it.message}" }
+                val stored = runCatching { sendCommand("03") }.getOrElse { "خطأ: ${it.message}" }
+                val pending = runCatching { sendCommand("07") }.getOrElse { "خطأ: ${it.message}" }
+                val permanent = runCatching { sendCommand("0A") }.getOrElse { "خطأ: ${it.message}" }
+                val storedCodes = decodeCodes(stored, "43")
+                val pendingCodes = decodeCodes(pending, "47")
+                val permanentCodes = decodeCodes(permanent, "4A")
+                val allCodes = (storedCodes + pendingCodes + permanentCodes).distinct()
+                val report = buildString {
+                    appendLine("اكتمل فحص OBD-II العام")
+                    appendLine("حالة مراقبة الانبعاثات (Mode 01): $readiness")
+                    appendLine()
+                    appendLine("الأعطال المخزنة:")
+                    appendLine(if (storedCodes.isEmpty()) "لا توجد أكواد مستلمة أو أن الوحدة لا تدعم الطلب." else storedCodes.joinToString("\n") { "$it — ${describeCode(it)}" })
+                    appendLine()
+                    appendLine("الأعطال المعلقة:")
+                    appendLine(if (pendingCodes.isEmpty()) "لا توجد أكواد مستلمة أو أن الوحدة لا تدعم الطلب." else pendingCodes.joinToString("\n") { "$it — ${describeCode(it)}" })
+                    appendLine()
+                    appendLine("الأعطال الدائمة:")
+                    appendLine(if (permanentCodes.isEmpty()) "لا توجد أكواد مستلمة أو أن الوحدة لا تدعم الطلب." else permanentCodes.joinToString("\n") { "$it — ${describeCode(it)}" })
+                    appendLine()
+                    appendLine("إجمالي الأكواد الفريدة: ${allCodes.size}")
+                    appendLine("ملاحظة: هذا فحص OBD-II العام لوحدة مجموعة الحركة/الانبعاثات، وليس فحصاً شاملاً لكل وحدات ABS والوسائد الهوائية والقير والهيكل.")
+                }
+                runOnUiThread {
+                    status.text = "اكتمل فحص OBD-II"
+                    showResult(report)
+                }
+            } catch (e: Exception) {
+                runOnUiThread {
+                    status.text = "تعذر إكمال الفحص"
+                    showResult("حدث خطأ أثناء الفحص: ${e.message ?: "Communication error"}")
+                }
+            } finally {
+                readInProgress.set(false)
+                if (isConnected()) startAutoRefresh()
             }
         }.start()
     }
