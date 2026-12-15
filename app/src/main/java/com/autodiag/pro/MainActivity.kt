@@ -788,24 +788,57 @@ class MainActivity : Activity() {
 private class DashboardGauge(context: android.content.Context, private val unit: String, private val maximum: Float, private val accent: Int) : View(context) {
     private val ring = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeWidth = 12f; strokeCap = Paint.Cap.ROUND }
     private val textPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.WHITE; textAlign = Paint.Align.CENTER; textSize = 17f }
+    private val tickPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeWidth = 2f; color = Color.rgb(145, 166, 185) }
     private val needle = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.RED; strokeWidth = 5f; strokeCap = Paint.Cap.ROUND }
     private var value = 0f
     private var valueLabel = "—"
     fun setReading(next: Float, label: String) { value = next.coerceIn(0f, maximum); valueLabel = label; postInvalidate() }
     override fun onDraw(canvas: Canvas) {
         super.onDraw(canvas)
-        val cx = width / 2f; val cy = height * 0.56f; val radius = minOf(width * 0.39f, height * 0.39f)
+        val cx = width / 2f
+        val cy = height * 0.56f
+        val radius = minOf(width * 0.39f, height * 0.39f)
         val rect = RectF(cx-radius, cy-radius, cx+radius, cy+radius)
-        ring.color = Color.rgb(35, 60, 82); canvas.drawArc(rect, 135f, 270f, false, ring)
-        ring.color = accent; canvas.drawArc(rect, 135f, 270f * (value / maximum), false, ring)
+        ring.color = Color.rgb(35, 60, 82)
+        canvas.drawArc(rect, 135f, 270f, false, ring)
+        ring.color = accent
+        canvas.drawArc(rect, 135f, 270f * (value / maximum), false, ring)
+
+        // Numbered scale: nine clear reference points from zero to the gauge maximum.
+        for (step in 0..8) {
+            val fraction = step / 8f
+            val angleDegrees = 135f + 270f * fraction
+            val angle = Math.toRadians(angleDegrees.toDouble())
+            val inner = radius * 0.82f
+            val outer = radius * 0.94f
+            val x1 = cx + (inner * kotlin.math.cos(angle)).toFloat()
+            val y1 = cy + (inner * kotlin.math.sin(angle)).toFloat()
+            val x2 = cx + (outer * kotlin.math.cos(angle)).toFloat()
+            val y2 = cy + (outer * kotlin.math.sin(angle)).toFloat()
+            tickPaint.color = if (fraction <= value / maximum) accent else Color.rgb(105, 128, 150)
+            canvas.drawLine(x1, y1, x2, y2, tickPaint)
+            textPaint.color = Color.rgb(190, 205, 220)
+            textPaint.textSize = 10f
+            val labelRadius = radius * 1.08f
+            val lx = cx + (labelRadius * kotlin.math.cos(angle)).toFloat()
+            val ly = cy + (labelRadius * kotlin.math.sin(angle)).toFloat() + 4f
+            val scaleValue = (maximum * fraction).toInt()
+            val scaleLabel = if (maximum >= 1000f) (scaleValue / 1000).toString() else scaleValue.toString()
+            canvas.drawText(scaleLabel, lx, ly, textPaint)
+        }
+
         val angle = Math.toRadians((135f + 270f * (value / maximum)).toDouble())
-        val nx = cx + (radius * 0.78f * kotlin.math.cos(angle)).toFloat()
-        val ny = cy + (radius * 0.78f * kotlin.math.sin(angle)).toFloat()
-        canvas.drawLine(cx, cy, nx, ny, needle); canvas.drawCircle(cx, cy, 8f, needle)
-        textPaint.textSize = 16f; canvas.drawText(unit, cx, cy - 12f, textPaint)
-        textPaint.textSize = 25f; textPaint.color = accent; canvas.drawText(valueLabel, cx, cy + 30f, textPaint)
-        textPaint.color = Color.WHITE; textPaint.textSize = 11f
-        canvas.drawText("0", cx-radius*0.72f, cy+radius*0.58f, textPaint)
-        canvas.drawText(maximum.toInt().toString(), cx+radius*0.72f, cy+radius*0.58f, textPaint)
+        val nx = cx + (radius * 0.70f * kotlin.math.cos(angle)).toFloat()
+        val ny = cy + (radius * 0.70f * kotlin.math.sin(angle)).toFloat()
+        needle.color = accent
+        canvas.drawLine(cx, cy, nx, ny, needle)
+        canvas.drawCircle(cx, cy, 7f, needle)
+
+        textPaint.color = Color.WHITE
+        textPaint.textSize = 15f
+        canvas.drawText(unit, cx, cy - 13f, textPaint)
+        textPaint.color = accent
+        textPaint.textSize = 25f
+        canvas.drawText(valueLabel, cx, cy + 28f, textPaint)
     }
 }
