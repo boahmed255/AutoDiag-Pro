@@ -173,7 +173,7 @@ class MainActivity : Activity() {
         summaryTransmissionTemp = TextView(this).apply { text = "-- °C"; textSize = 18f; gravity = Gravity.CENTER; setTextColor(Color.WHITE) }
         quickStats.addView(quickMetric("حرارة المحرك", summaryTemp!!), LinearLayout.LayoutParams(0, dp(78), 1f).apply { marginEnd = dp(5) })
         quickStats.addView(quickMetric("دواسة الوقود", summaryThrottle!!), LinearLayout.LayoutParams(0, dp(78), 1f).apply { marginStart = dp(3); marginEnd = dp(3) })
-        quickStats.addView(quickMetric("جهد البطارية", summaryVoltage!!), LinearLayout.LayoutParams(0, dp(78), 1f).apply { marginStart = dp(3); marginEnd = dp(3) })
+        quickStats.addView(quickMetric("جهد البطارية / الشحن", summaryVoltage!!), LinearLayout.LayoutParams(0, dp(78), 1f).apply { marginStart = dp(3); marginEnd = dp(3) })
         quickStats.addView(quickMetric("حرارة زيت الفتيس", summaryTransmissionTemp!!), LinearLayout.LayoutParams(0, dp(78), 1f).apply { marginStart = dp(3) })
         page.addView(quickStats)
         addButton(page, "وضع القيادة المبسط  ·  SIMPLE DRIVE VIEW", Color.rgb(35, 93, 112)) { createDrivingScreen() }
@@ -200,6 +200,7 @@ class MainActivity : Activity() {
         sensorPanel.addView(sensorLine("تصحيح الوقود الطويل", "LONG FUEL TRIM", "-- %"))
         sensorPanel.addView(sensorLine("حساس الأكسجين", "O2 SENSOR", "-- V"))
         sensorPanel.addView(sensorLine("حرارة زيت ناقل الحركة", "TRANSMISSION FLUID TEMP · PID 5C", "-- °C"))
+        sensorPanel.addView(sensorLine("فحص الدينمو والشحن", "ALTERNATOR CHARGING VOLTAGE", "شغّل المحرك للفحص"))
         page.addView(sensorPanel)
         page.addView(sectionTitle("أدوات التشخيص  /  DIAGNOSTICS"))
         addButton(page, "▶ بدء الفحص الشامل OBD-II  ·  FULL SCAN", Color.rgb(17, 145, 125)) { scanAllDiagnostics() }
@@ -733,24 +734,37 @@ class MainActivity : Activity() {
                     // PID 01 42 reports control-module voltage, not a complete battery load/health test.
                     // Use different guidance with the engine running.
                     val engineRunning = (rpmValue ?: 0) > 500
-                    val voltageState = when {
+                    val batteryState = when {
                         voltageValue == null -> "unavailable"
-                        voltageValue >= 15.0f -> "high"
-                        engineRunning && voltageValue < 13.2f -> "low"
                         !engineRunning && voltageValue < 11.8f -> "low"
                         !engineRunning && voltageValue < 12.2f -> "warning"
                         else -> "normal"
                     }
-                    val batteryAlert = when (voltageState) {
-                        "high" -> "جهد الشحن مرتفع (%.2f V). افحص منظم الشحن والدينمو.".format(voltageValue)
-                        "low" -> if (engineRunning)
-                            "جهد الشحن منخفض (%.2f V) أثناء تشغيل المحرك. افحص الدينمو والتوصيلات والبطارية.".format(voltageValue)
-                        else
-                            "جهد البطارية منخفض جداً (%.2f V). اشحنها وافحصها؛ استبدلها إذا فشلت في اختبار الحمل.".format(voltageValue)
+                    val batteryAlert = when (batteryState) {
+                        "low" -> "جهد البطارية منخفض جداً (%.2f V). اشحنها وافحصها؛ استبدلها إذا فشلت في اختبار الحمل.".format(voltageValue)
                         "warning" -> "جهد البطارية منخفض (%.2f V) والمحرك متوقف. افحصها قريباً وقد تحتاج إلى استبدال.".format(voltageValue)
                         else -> null
                     }
-                    updateSensor(5, voltageValue?.let { "%.2f V".format(it) } ?: "غير مدعوم", voltageState, batteryAlert)
+                    updateSensor(5, voltageValue?.let { "%.2f V".format(it) } ?: "غير مدعوم", batteryState, batteryAlert)
+
+                    val alternatorState = when {
+                        voltageValue == null -> "unavailable"
+                        !engineRunning -> "unavailable"
+                        voltageValue < 13.2f -> "low"
+                        voltageValue >= 15.0f -> "high"
+                        else -> "normal"
+                    }
+                    val alternatorAlert = when (alternatorState) {
+                        "low" -> "جهد الشحن منخفض (%.2f V) أثناء تشغيل المحرك. افحص الدينمو ومنظم الشحن والسير والتوصيلات.".format(voltageValue)
+                        "high" -> "جهد الشحن مرتفع (%.2f V). افحص منظم شحن الدينمو فوراً.".format(voltageValue)
+                        else -> null
+                    }
+                    val alternatorDisplay = when {
+                        voltageValue == null -> "غير مدعوم"
+                        !engineRunning -> "شغّل المحرك للفحص"
+                        else -> "%.2f V".format(voltageValue)
+                    }
+                    updateSensor(10, alternatorDisplay, alternatorState, alternatorAlert)
                     val stftState = sensorState(stftValue, low = -10f, high = 10f)
                     updateSensor(6, stftValue?.let { "%+.1f %%".format(it) } ?: "غير مدعوم", stftState,
                         if (stftState != "normal" && stftState != "unavailable") "تصحيح الوقود القصير خارج النطاق الإرشادي: %.1f %%".format(stftValue) else null)
