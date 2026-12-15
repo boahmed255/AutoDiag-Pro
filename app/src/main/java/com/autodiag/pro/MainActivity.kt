@@ -150,7 +150,7 @@ class MainActivity : Activity() {
             setPadding(dp(8), dp(10), dp(8), dp(10))
             background = rounded(card, dp(18), Color.rgb(31, 53, 76), dp(1))
         }
-        rpmGauge = DashboardGauge(this, "RPM", 8000f, Color.rgb(39, 190, 240))
+        rpmGauge = DashboardGauge(this, "RPM ×1000", 8000f, Color.rgb(39, 190, 240))
         speedGauge = DashboardGauge(this, "km/h", 240f, Color.rgb(35, 218, 174))
         gaugeCard.addView(rpmGauge, LinearLayout.LayoutParams(0, dp(205), 1f))
         gaugeCard.addView(speedGauge, LinearLayout.LayoutParams(0, dp(205), 1f))
