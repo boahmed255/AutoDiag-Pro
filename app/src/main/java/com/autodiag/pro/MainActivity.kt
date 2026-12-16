@@ -240,6 +240,8 @@ class MainActivity : Activity() {
         page.addView(sectionTitle("أدوات التشخيص  /  DIAGNOSTICS"))
         addButton(page, "▶ بدء الفحص الشامل OBD-II  ·  FULL SCAN", Color.rgb(17, 145, 125)) { scanAllDiagnostics() }
         addButton(page, "تحديث البيانات الحية  ·  REFRESH", cyan) { readLiveData() }
+        addButton(page, "إدخال / تعديل رقم الشاصي VIN", Color.rgb(62, 104, 135)) { promptForVin() }
+        addButton(page, "تصفير بيانات الرحلة والاستهلاك", Color.rgb(93, 105, 119)) { resetTripData() }
         addButton(page, "قراءة أكواد الأعطال  ·  READ DTC", Color.rgb(28, 117, 190)) {
             execute("03") { response ->
                 val codes = decodeCodes(response, "43")
@@ -756,6 +758,10 @@ class MainActivity : Activity() {
                         val stored = runCatching { sendCommand("03") }.getOrElse { "خطأ: ${it.message}" }
                         val pending = runCatching { sendCommand("07") }.getOrElse { "خطأ: ${it.message}" }
                         val permanent = runCatching { sendCommand("0A") }.getOrElse { "خطأ: ${it.message}" }
+                        // Capture standard freeze-frame and onboard-monitor replies as raw ECU data.
+                        // Their availability and decoding vary by ECU; do not infer a result from unsupported replies.
+                        val freezeFrame = runCatching { sendCommand("0202") }.getOrElse { "غير مدعوم: ${it.message}" }
+                        val onboardMonitor = runCatching { sendCommand("0600") }.getOrElse { "غير مدعوم: ${it.message}" }
                         // Mode 09 PID 02: VIN. PID A6 is an optional odometer PID on supporting ECUs.
                         val vinResponse = runCatching { sendCommand("0902") }.getOrElse { "غير مدعوم: ${it.message}" }
                         val odometerResponse = runCatching { sendCommand("09A6") }.getOrElse { "غير مدعوم: ${it.message}" }
@@ -772,6 +778,9 @@ class MainActivity : Activity() {
                             appendLine("عداد المسافة: ${vehicleOdometerKm?.let { "$it km" } ?: "غير مدعوم من وحدة التحكم"}")
                             appendLine("اكتمل فحص OBD-II العام")
                             appendLine("حالة مراقبة الانبعاثات (Mode 01): $readiness")
+                            appendLine("بيانات إطار التجميد (Mode 02 PID 02): $freezeFrame")
+                            appendLine("نتائج مراقبة الأنظمة (Mode 06): $onboardMonitor")
+                            appendLine("ملاحظة: بيانات Mode 02 وMode 06 معروضة كما وردت من وحدة التحكم؛ قد لا يدعمها المحول أو السيارة، ولم تُفسّر إلى نتائج قطعية.")
                             appendLine()
                             appendLine("الأعطال المخزنة:")
                             appendLine(if (storedCodes.isEmpty()) "لا توجد أكواد مستلمة أو أن الوحدة لا تدعم الطلب." else storedCodes.joinToString("\n") { "$it — ${describeCode(it)}" })
@@ -817,6 +826,48 @@ class MainActivity : Activity() {
         val raw = hex.toLongOrNull(16) ?: return null
         // PID A6 commonly reports 0.1 km units where implemented; adapter/ECU support varies.
         return (raw / 10L).takeIf { it in 0..2_000_000L }
+    }
+
+    private fun promptForVin() {
+        val field = EditText(this).apply {
+            hint = "17-character VIN"
+            setSingleLine(true)
+            inputType = android.text.InputType.TYPE_CLASS_TEXT
+            setText(vehicleVin.orEmpty())
+            filters = arrayOf(android.text.InputFilter.AllCaps(), android.text.InputFilter.LengthFilter(17))
+        }
+        AlertDialog.Builder(this)
+            .setTitle("إدخال رقم الشاصي VIN")
+            .setMessage("أدخل رقم الشاصي المكوّن من 17 خانة. سيتم حفظه داخل تقرير الفحص.")
+            .setView(field)
+            .setNegativeButton("إلغاء", null)
+            .setPositiveButton("حفظ") { _, _ ->
+                val vin = field.text.toString().trim().uppercase()
+                if (vin.length != 17 || !vin.matches(Regex("[A-HJ-NPR-Z0-9]{17}"))) {
+                    showResult("رقم VIN غير صحيح. يجب أن يتكون من 17 خانة دون I أو O أو Q.")
+                } else {
+                    vehicleVin = vin
+                    showResult("تم حفظ رقم الشاصي: $vin")
+                }
+            }.show()
+    }
+
+    private fun resetTripData() {
+        AlertDialog.Builder(this)
+            .setTitle("تصفير بيانات الرحلة")
+            .setMessage("سيتم تصفير الوقود والمسافة ومتوسط الاستهلاك المحسوب لهذه الرحلة فقط. هل تريد المتابعة؟")
+            .setNegativeButton("إلغاء", null)
+            .setPositiveButton("تصفير") { _, _ ->
+                tripFuelLiters = 0.0
+                tripDistanceKm = 0.0
+                lastFuelSampleMs = 0L
+                latestFuelRateLph = null
+                latestFuelInstantL100 = null
+                latestFuelAverageL100 = null
+                updateSensor(11, "—", "unavailable")
+                updateSensor(12, "تبدأ بعد تجميع بيانات القيادة", "unavailable")
+                showResult("تم تصفير بيانات الرحلة. سيبدأ احتساب المتوسط من القراءات القادمة.")
+            }.show()
     }
 
     private fun exportPdfReport() {
