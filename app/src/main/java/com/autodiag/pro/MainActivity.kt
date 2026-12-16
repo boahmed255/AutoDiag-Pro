@@ -171,18 +171,18 @@ class MainActivity : Activity() {
         }
         rpmGauge = DashboardGauge(this, "RPM ×1000", 8000f, Color.rgb(27, 151, 164))
         speedGauge = DashboardGauge(this, "km/h", 240f, Color.rgb(39, 158, 126))
-        // Two compact circular digital gauges side by side: both remain visible without scrolling.
+        // Twin high-visibility digital gauges with a larger face and clear scale.
         val gaugeRow = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER
         }
-        gaugeRow.addView(rpmGauge, LinearLayout.LayoutParams(0, dp(176), 1f).apply {
+        gaugeRow.addView(rpmGauge, LinearLayout.LayoutParams(0, dp(204), 1f).apply {
             marginEnd = dp(5)
         })
-        gaugeRow.addView(speedGauge, LinearLayout.LayoutParams(0, dp(176), 1f).apply {
+        gaugeRow.addView(speedGauge, LinearLayout.LayoutParams(0, dp(204), 1f).apply {
             marginStart = dp(5)
         })
-        gaugeCard.addView(gaugeRow, LinearLayout.LayoutParams(-1, dp(176)))
+        gaugeCard.addView(gaugeRow, LinearLayout.LayoutParams(-1, dp(204)))
         page.addView(gaugeCard)
         lastUpdatedLabel = TextView(this).apply {
             text = "التحديث التلقائي: ينتظر الاتصال بجهاز OBD2"
@@ -1079,6 +1079,9 @@ private class DashboardGauge(context: android.content.Context, private val unit:
         style = Paint.Style.STROKE; strokeCap = Paint.Cap.ROUND
     }
     private val facePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.rgb(248, 251, 253) }
+    private val tickPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = Color.rgb(151, 171, 184); strokeWidth = 1.6f; strokeCap = Paint.Cap.ROUND
+    }
     private val labelPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         color = Color.rgb(75, 99, 116); textAlign = Paint.Align.CENTER
         typeface = android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL)
@@ -1136,11 +1139,22 @@ private class DashboardGauge(context: android.content.Context, private val unit:
         ringProgress.strokeWidth = stroke
         ringProgress.color = activeColor
         canvas.drawArc(bounds, 135f, 270f, false, ringTrack)
+        // Fine scale marks make the circular readout easier to interpret at a glance.
+        for (tick in 0..20) {
+            val angle = Math.toRadians((135.0 + tick * 13.5))
+            val outer = radius - stroke * 1.18f
+            val inner = radius - stroke * (if (tick % 5 == 0) 2.05f else 1.65f)
+            val x1 = cx + kotlin.math.cos(angle).toFloat() * inner
+            val y1 = cy + kotlin.math.sin(angle).toFloat() * inner
+            val x2 = cx + kotlin.math.cos(angle).toFloat() * outer
+            val y2 = cy + kotlin.math.sin(angle).toFloat() * outer
+            canvas.drawLine(x1, y1, x2, y2, tickPaint)
+        }
         val ratio = (value / maximum).coerceIn(0f, 1f)
         if (!invalidState && ratio > 0f) canvas.drawArc(bounds, 135f, 270f * ratio, false, ringProgress)
 
-        labelPaint.textSize = (side * 0.080f).coerceIn(10f, 14f)
-        valuePaint.textSize = (side * 0.265f).coerceIn(34f, 46f)
+        labelPaint.textSize = (side * 0.082f).coerceIn(11f, 15f)
+        valuePaint.textSize = (side * 0.295f).coerceIn(38f, 54f)
         valuePaint.color = if (alertState) alertColor else Color.rgb(20, 43, 62)
         unitPaint.color = activeColor
         unitPaint.textSize = (side * 0.075f).coerceIn(10f, 13f)
