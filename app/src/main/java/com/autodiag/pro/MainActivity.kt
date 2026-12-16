@@ -16,6 +16,8 @@ import android.graphics.Color
 import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.RectF
+import android.media.AudioManager
+import android.media.ToneGenerator
 import android.graphics.pdf.PdfDocument
 import android.provider.MediaStore
 import android.content.ContentValues
@@ -45,6 +47,9 @@ class MainActivity : Activity() {
     private lateinit var sensorPanel: LinearLayout
     private lateinit var alertSummary: TextView
     private val liveAlerts = mutableListOf<String>()
+    private var toneGenerator: ToneGenerator? = null
+    private var lastAlertToneAt = 0L
+    private var lastAlertToneKey = ""
     private var drivingSpeed: TextView? = null
     private var drivingRpm: TextView? = null
     private var drivingTemp: TextView? = null
@@ -475,6 +480,23 @@ class MainActivity : Activity() {
         if (high != null && value > high) return "warning"
         if (low != null && value < low) return "low"
         return "normal"
+    }
+
+    // Audible warning is rate-limited and only sounds when the alert set changes.
+    private fun playAlertToneIfNeeded() {
+        if (liveAlerts.isEmpty()) {
+            lastAlertToneKey = ""
+            return
+        }
+        val key = liveAlerts.distinct().sorted().joinToString("|")
+        val now = android.os.SystemClock.elapsedRealtime()
+        if (key == lastAlertToneKey && now - lastAlertToneAt < 15000L) return
+        lastAlertToneKey = key
+        lastAlertToneAt = now
+        try {
+            if (toneGenerator == null) toneGenerator = ToneGenerator(AudioManager.STREAM_ALARM, 75)
+            toneGenerator?.startTone(ToneGenerator.TONE_PROP_BEEP, 450)
+        } catch (_: Exception) { }
     }
 
     private fun refreshAlertSummary() {
@@ -925,8 +947,18 @@ class MainActivity : Activity() {
                     latestFuelInstantL100 = instantFuel
                     latestFuelAverageL100 = if (tripDistanceKm >= 0.1) tripFuelLiters * 100.0 / tripDistanceKm else null
                     liveAlerts.clear()
-                    rpmValue?.let { rpmGauge.setReading(it.toFloat(), "$it") }
-                    speedValue?.let { speedGauge.setReading(it.toFloat(), "$it") }
+                    val rpmValid = rpmValue != null && rpmValue in 0..8000
+                    val speedValid = speedValue != null && speedValue in 0..240
+                    if (rpmValid) rpmGauge.setReading(rpmValue!!.toFloat(), "$rpmValue")
+                    else {
+                        rpmGauge.setInvalid(rpmValue?.let { "CHECK" } ?: "N/A")
+                        if (rpmValue != null) liveAlerts.add("قراءة RPM غير منطقية ($rpmValue)؛ تحقق من اتصال محول OBD2.")
+                    }
+                    if (speedValid) speedGauge.setReading(speedValue!!.toFloat(), "$speedValue")
+                    else {
+                        speedGauge.setInvalid(speedValue?.let { "CHECK" } ?: "N/A")
+                        if (speedValue != null) liveAlerts.add("قراءة السرعة غير منطقية ($speedValue km/h)؛ تحقق من اتصال محول OBD2.")
+                    }
                     speedValue?.let { drivingSpeed?.text = it.toString() }
                     rpmValue?.let { drivingRpm?.text = "$it rpm" }
                     coolantValue?.let { drivingTemp?.text = "$it °C"; summaryTemp?.text = "$it °C" }
@@ -1019,6 +1051,7 @@ class MainActivity : Activity() {
                         if (transmissionState == "high") "درجة حرارة زيت ناقل الحركة مرتفعة جداً: $transmissionTempValue °C — أوقف السيارة بأمان وافحص النظام." else if (transmissionState == "warning") "درجة حرارة زيت ناقل الحركة مرتفعة: $transmissionTempValue °C — راجع مواصفات الشركة المصنعة." else null)
 
                     refreshAlertSummary()
+                    playAlertToneIfNeeded()
                     drivingAlert?.apply {
                         val critical = liveAlerts.firstOrNull { it.contains("مرتفعة جداً") }
                         text = critical ?: if (liveAlerts.isEmpty()) "القراءات ضمن الحدود الإرشادية" else "يوجد تنبيه يحتاج إلى فحص بعد التوقف"
@@ -1073,6 +1106,8 @@ class MainActivity : Activity() {
     override fun onDestroy() {
         stopAutoRefresh()
         closeConnections()
+        toneGenerator?.release()
+        toneGenerator = null
         super.onDestroy()
     }
 }
@@ -1082,28 +1117,41 @@ private class DashboardGauge(context: android.content.Context, private val unit:
         color = Color.rgb(220, 231, 237); style = Paint.Style.STROKE; strokeCap = Paint.Cap.ROUND
     }
     private val ringProgress = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = accent; style = Paint.Style.STROKE; strokeCap = Paint.Cap.ROUND
+        style = Paint.Style.STROKE; strokeCap = Paint.Cap.ROUND
     }
     private val facePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.rgb(248, 251, 253) }
     private val labelPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         color = Color.rgb(75, 99, 116); textAlign = Paint.Align.CENTER
-        typeface = android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.BOLD)
+        typeface = android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL)
     }
+    // Larger, clean regular-weight numerals for readability without a heavy/bold appearance.
     private val valuePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         color = Color.rgb(20, 43, 62); textAlign = Paint.Align.CENTER
-        typeface = android.graphics.Typeface.create("sans-serif-black", android.graphics.Typeface.BOLD)
+        typeface = android.graphics.Typeface.create("sans-serif", android.graphics.Typeface.NORMAL)
     }
     private val unitPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = accent; textAlign = Paint.Align.CENTER
-        typeface = android.graphics.Typeface.create("sans-serif-bold", android.graphics.Typeface.BOLD)
+        textAlign = Paint.Align.CENTER
+        typeface = android.graphics.Typeface.create("sans-serif", android.graphics.Typeface.NORMAL)
     }
     private var value = 0f
     private var valueLabel = "—"
+    private var alertState = false
+    private var invalidState = false
+    private val alertColor = Color.rgb(220, 55, 55)
 
     fun setReading(next: Float, label: String) {
         value = next.coerceIn(0f, maximum)
         valueLabel = label
-        postInvalidate()
+        alertState = false
+        invalidState = false
+        invalidate()
+    }
+
+    fun setInvalid(label: String) {
+        valueLabel = label
+        alertState = true
+        invalidState = true
+        invalidate()
     }
 
     override fun onDraw(canvas: Canvas) {
@@ -1115,21 +1163,25 @@ private class DashboardGauge(context: android.content.Context, private val unit:
         val radius = side * 0.405f
         val stroke = (side * 0.065f).coerceIn(7f, 12f)
         val bounds = RectF(cx - radius, cy - radius, cx + radius, cy + radius)
+        val activeColor = if (alertState) alertColor else accent
 
         canvas.drawCircle(cx, cy, radius - stroke * 0.55f, facePaint)
         ringTrack.strokeWidth = stroke
         ringProgress.strokeWidth = stroke
+        ringProgress.color = activeColor
         canvas.drawArc(bounds, 135f, 270f, false, ringTrack)
         val ratio = (value / maximum).coerceIn(0f, 1f)
-        if (ratio > 0f) canvas.drawArc(bounds, 135f, 270f * ratio, false, ringProgress)
+        if (!invalidState && ratio > 0f) canvas.drawArc(bounds, 135f, 270f * ratio, false, ringProgress)
 
-        labelPaint.textSize = (side * 0.085f).coerceIn(10f, 14f)
-        valuePaint.textSize = (side * 0.205f).coerceIn(25f, 36f)
-        unitPaint.textSize = (side * 0.078f).coerceIn(10f, 13f)
+        labelPaint.textSize = (side * 0.080f).coerceIn(10f, 14f)
+        valuePaint.textSize = (side * 0.265f).coerceIn(34f, 46f)
+        valuePaint.color = if (alertState) alertColor else Color.rgb(20, 43, 62)
+        unitPaint.color = activeColor
+        unitPaint.textSize = (side * 0.075f).coerceIn(10f, 13f)
         canvas.drawText(if (unit.equals("km/h", true)) "SPEED" else "ENGINE RPM", cx, cy - side * 0.19f, labelPaint)
 
-        val available = side * 0.72f
-        while (valuePaint.measureText(valueLabel) > available && valuePaint.textSize > 20f) {
+        val available = side * 0.76f
+        while (valuePaint.measureText(valueLabel) > available && valuePaint.textSize > 22f) {
             valuePaint.textSize -= 1f
         }
         canvas.drawText(valueLabel, cx, cy + side * 0.055f, valuePaint)
