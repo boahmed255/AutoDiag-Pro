@@ -24,6 +24,7 @@ android {
         create("release") {
             if (!signingStoreFile.isNullOrBlank()) {
                 storeFile = file(signingStoreFile)
+                storeType = "PKCS12"
             }
             storePassword = signingStorePassword
             keyAlias = signingKeyAlias
