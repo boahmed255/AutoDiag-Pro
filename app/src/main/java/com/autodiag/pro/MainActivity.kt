@@ -101,9 +101,9 @@ class MainActivity : Activity() {
 
     private fun createScreen() {
         // Soft blue-grey, high-contrast light dashboard palette.
-        val navy = Color.rgb(235, 242, 247)
+        val navy = Color.rgb(237, 243, 248)
         val card = Color.rgb(255, 255, 255)
-        val cyan = Color.rgb(27, 151, 164)
+        val cyan = Color.rgb(0, 132, 166)
         val root = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setBackgroundColor(navy) }
         val scroll = ScrollView(this)
         val page = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(18), dp(20), dp(18), dp(30)) }
@@ -132,7 +132,7 @@ class MainActivity : Activity() {
         }
         status = TextView(this).apply {
             text = "● غير متصل | DISCONNECTED"; textSize = 14f; gravity = Gravity.CENTER
-            setTextColor(Color.rgb(255, 194, 74)); setPadding(0, 0, 0, dp(10))
+            setTextColor(Color.rgb(190, 72, 67)); setPadding(0, 0, 0, dp(10))
         }
         connectionCard.addView(status)
         connectionCard.addView(Button(this).apply {
@@ -187,7 +187,7 @@ class MainActivity : Activity() {
         lastUpdatedLabel = TextView(this).apply {
             text = "التحديث التلقائي: ينتظر الاتصال بجهاز OBD2"
             textSize = 12f; gravity = Gravity.CENTER
-            setTextColor(Color.rgb(145, 169, 194)); setPadding(0, dp(10), 0, dp(4))
+            setTextColor(Color.rgb(75, 101, 120)); setPadding(0, dp(10), 0, dp(4))
         }
         page.addView(lastUpdatedLabel)
         val quickStats = LinearLayout(this).apply {
@@ -218,7 +218,7 @@ class MainActivity : Activity() {
         page.addView(sectionTitle("البيانات الحية  /  LIVE SENSORS"))
         sensorPanel = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            background = rounded(card, dp(16), Color.rgb(31, 53, 76), dp(1))
+            background = rounded(card, dp(16), Color.rgb(207, 220, 229), dp(1))
             setPadding(dp(10), dp(10), dp(10), dp(5))
         }
         sensorPanel.addView(sensorLine("حرارة المحرك", "ENGINE COOLANT", "-- °C"))
@@ -269,13 +269,13 @@ class MainActivity : Activity() {
         }
         diagnosticsPage.addView(TextView(this).apply {
             text = "DIAGNOSTICS CENTER"; textSize = 23f; gravity = Gravity.CENTER
-            typeface = android.graphics.Typeface.create("sans-serif-black", android.graphics.Typeface.BOLD)
-            setTextColor(Color.WHITE); setPadding(0, 0, 0, dp(8))
+            typeface = android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL)
+            setTextColor(Color.rgb(25, 48, 68)); setPadding(0, 0, 0, dp(8))
         })
         diagnosticsPage.addView(TextView(this).apply {
             text = "الفحوصات المتقدمة · أكواد الأعطال · التقارير"
             textSize = 15f; gravity = Gravity.CENTER
-            setTextColor(Color.rgb(145, 169, 194)); setPadding(0, 0, 0, dp(18))
+            setTextColor(Color.rgb(91, 112, 128)); setPadding(0, 0, 0, dp(18))
         })
         val sensorEnd = page.indexOfChild(sensorPanel) + 1
         while (page.childCount > sensorEnd) {
