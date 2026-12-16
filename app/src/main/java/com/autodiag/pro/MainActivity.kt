@@ -738,7 +738,7 @@ class MainActivity : Activity() {
             canvas.drawText("Odometer: ${vehicleOdometerKm?.let { "$it km" } ?: "Not supported"}", 36f, y, paint); y += 24f
             val body = (latestDiagnosticSnapshot + "\\n\\n" + results.text?.toString().orEmpty())
             body.split("\\n").forEach { line ->
-                val safeLine = line.replace(Regex("[^\\u0000-\\u00FF]"), "?")
+                val safeLine = line
                 if (y > 800f) return@forEach
                 canvas.drawText(safeLine.take(95), 36f, y, paint); y += 15f
             }
