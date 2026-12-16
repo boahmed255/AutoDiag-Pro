@@ -798,46 +798,12 @@ class MainActivity : Activity() {
         }.start()
     }
 
-    private fun decodeCodes(response: String, marker: String): List<String> {
-        val clean = response.uppercase().replace(Regex("[^0-9A-F]"), "")
-        val start = clean.indexOf(marker)
-        if (start < 0) return emptyList()
-        val payload = clean.substring(start + marker.length)
-        if (payload.length < 2) return emptyList()
-        // Mode 03 returns DTC bytes directly after 43; do not skip the first code byte.
-        val data = payload
-        val codes = mutableListOf<String>()
-        var i = 0
-        while (i + 4 <= data.length) {
-            val a = data.substring(i, i + 2).toIntOrNull(16) ?: break
-            val b = data.substring(i + 2, i + 4).toIntOrNull(16) ?: break
-            i += 4
-            if (a == 0 && b == 0) continue
-            val prefix = listOf("P", "C", "B", "U")[(a shr 6) and 3]
-            val digit = (a shr 4) and 3
-            codes.add(String.format("%s%d%02X%02X", prefix, digit, a and 15, b))
-        }
-        return codes.distinct()
-    }
+    private fun decodeCodes(response: String, marker: String): List<String> =
+        ObdProtocol.decodeDtc(response, marker)
 
     private fun describeCode(code: String): String = DtcDecoder.describeArabic(code)
 
-    private fun parseVin(response: String): String? {
-        val tokens = response.uppercase().split(Regex("[^0-9A-F]+")).filter { it.isNotBlank() }
-        val bytes = mutableListOf<Int>()
-        var i = 0
-        while (i + 2 < tokens.size) {
-            if (tokens[i] == "49" && tokens[i + 1] == "02") {
-                i += 3 // skip the ISO-TP frame sequence byte (01, 02, ...)
-                while (i < tokens.size && tokens[i] != "49") {
-                    tokens[i].toIntOrNull(16)?.let { bytes.add(it) }
-                    i++
-                }
-            } else i++
-        }
-        val vin = bytes.mapNotNull { it.takeIf { b -> b in 0x20..0x7E }?.toChar() }.joinToString("").filter { it.isLetterOrDigit() }
-        return vin.takeIf { it.length == 17 }
-    }
+    private fun parseVin(response: String): String? = ObdProtocol.parseVin(response)
 
     private fun parseMode09Odometer(response: String): Long? {
         val clean = response.uppercase().replace(Regex("[^0-9A-F]"), "")
@@ -1073,19 +1039,8 @@ class MainActivity : Activity() {
             }
         }.start()
     }
-    private fun decodeNumber(response: String, marker: String): Int? {
-        val clean = response.uppercase().replace(Regex("[^0-9A-F]"), "")
-        val index = clean.indexOf(marker)
-        if (index < 0) return null
-        val hex = clean.substring(index + marker.length)
-        if (hex.length < 2) return null
-        val bytes = hex.chunked(2).takeWhile { it.length == 2 }.mapNotNull { it.toIntOrNull(16) }
-        if (bytes.isEmpty()) return null
-        return when (marker) {
-            "410C", "4110", "4142" -> if (bytes.size >= 2) bytes[0] * 256 + bytes[1] else null
-            else -> bytes[0]
-        }
-    }
+    private fun decodeNumber(response: String, marker: String): Int? =
+        ObdProtocol.decodeMode01(response, marker)
 
     private fun shareReport() {
         val report = results.text?.toString()?.trim().orEmpty()
