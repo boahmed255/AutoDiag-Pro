@@ -738,7 +738,7 @@ class MainActivity : Activity() {
             paint.textSize = 11f; paint.isFakeBoldText = false; y += 28f
             canvas.drawText("VIN: ${vehicleVin ?: "Not available"}", 36f, y, paint); y += 18f
             canvas.drawText("Odometer: ${vehicleOdometerKm?.let { "$it km" } ?: "Not supported"}", 36f, y, paint); y += 24f
-            val body = (latestDiagnosticSnapshot + "\\n\\n" + results.text?.toString().orEmpty())
+            val body = (latestDiagnosticSnapshot + "\n\n" + results.text?.toString().orEmpty())
             val reportPaint = android.text.TextPaint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
                 color = Color.BLACK
                 textSize = 11f
