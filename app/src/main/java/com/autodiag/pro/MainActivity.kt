@@ -171,8 +171,18 @@ class MainActivity : Activity() {
         }
         rpmGauge = DashboardGauge(this, "RPM ×1000", 8000f, Color.rgb(27, 151, 164))
         speedGauge = DashboardGauge(this, "km/h", 240f, Color.rgb(39, 158, 126))
-        gaugeCard.addView(rpmGauge, LinearLayout.LayoutParams(-1, dp(220)))
-        gaugeCard.addView(speedGauge, LinearLayout.LayoutParams(-1, dp(220)))
+        // Two compact circular digital gauges side by side: both remain visible without scrolling.
+        val gaugeRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER
+        }
+        gaugeRow.addView(rpmGauge, LinearLayout.LayoutParams(0, dp(176), 1f).apply {
+            marginEnd = dp(5)
+        })
+        gaugeRow.addView(speedGauge, LinearLayout.LayoutParams(0, dp(176), 1f).apply {
+            marginStart = dp(5)
+        })
+        gaugeCard.addView(gaugeRow, LinearLayout.LayoutParams(-1, dp(176)))
         page.addView(gaugeCard)
         lastUpdatedLabel = TextView(this).apply {
             text = "التحديث التلقائي: ينتظر الاتصال بجهاز OBD2"
@@ -1071,24 +1081,26 @@ class MainActivity : Activity() {
         super.onDestroy()
     }
 }
+
 private class DashboardGauge(context: android.content.Context, private val unit: String, private val maximum: Float, private val accent: Int) : View(context) {
-    private val cardPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.rgb(247, 250, 252) }
+    private val ringTrack = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = Color.rgb(220, 231, 237); style = Paint.Style.STROKE; strokeCap = Paint.Cap.ROUND
+    }
+    private val ringProgress = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = accent; style = Paint.Style.STROKE; strokeCap = Paint.Cap.ROUND
+    }
+    private val facePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.rgb(248, 251, 253) }
     private val labelPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = Color.rgb(91, 112, 128); textAlign = Paint.Align.CENTER; textSize = 17f
+        color = Color.rgb(75, 99, 116); textAlign = Paint.Align.CENTER
         typeface = android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.BOLD)
     }
     private val valuePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = Color.rgb(24, 48, 68); textAlign = Paint.Align.CENTER; textSize = 76f
+        color = Color.rgb(20, 43, 62); textAlign = Paint.Align.CENTER
         typeface = android.graphics.Typeface.create("sans-serif-black", android.graphics.Typeface.BOLD)
     }
     private val unitPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = accent; textAlign = Paint.Align.CENTER; textSize = 16f
-        typeface = android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.BOLD)
-    }
-    private val trackPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.rgb(218, 229, 235); strokeWidth = 12f; strokeCap = Paint.Cap.ROUND }
-    private val progressPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = accent; strokeWidth = 12f; strokeCap = Paint.Cap.ROUND }
-    private val scalePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = Color.rgb(112, 132, 146); textAlign = Paint.Align.CENTER; textSize = 13f
+        color = accent; textAlign = Paint.Align.CENTER
+        typeface = android.graphics.Typeface.create("sans-serif-bold", android.graphics.Typeface.BOLD)
     }
     private var value = 0f
     private var valueLabel = "—"
@@ -1101,33 +1113,31 @@ private class DashboardGauge(context: android.content.Context, private val unit:
 
     override fun onDraw(canvas: Canvas) {
         super.onDraw(canvas)
-        val w = width.toFloat()
-        val h = height.toFloat()
-        val pad = 8f
-        canvas.drawRoundRect(RectF(pad, pad, w - pad, h - pad), 22f, 22f, cardPaint)
-        val cx = w / 2f
-        canvas.drawText(if (unit.equals("km/h", true)) "SPEED" else "ENGINE RPM", cx, 38f, labelPaint)
+        val side = minOf(width, height).toFloat()
+        if (side <= 0f) return
+        val cx = width / 2f
+        val cy = height / 2f
+        val radius = side * 0.405f
+        val stroke = (side * 0.065f).coerceIn(7f, 12f)
+        val bounds = RectF(cx - radius, cy - radius, cx + radius, cy + radius)
 
-        // Fit the complete reading to the available width so digits are never clipped.
-        val maxTextWidth = (w - 36f).coerceAtLeast(40f)
-        valuePaint.textSize = 82f
-        while (valuePaint.measureText(valueLabel) > maxTextWidth && valuePaint.textSize > 38f) {
-            valuePaint.textSize -= 2f
-        }
-        val valueY = h * 0.56f
-        canvas.drawText(valueLabel, cx, valueY, valuePaint)
-        canvas.drawText(if (unit.equals("km/h", true)) "KM/H" else "RPM", cx, valueY + 34f, unitPaint)
-
-        val left = 25f
-        val right = w - 25f
-        val y = h - 49f
-        canvas.drawLine(left, y, right, y, trackPaint)
+        canvas.drawCircle(cx, cy, radius - stroke * 0.55f, facePaint)
+        ringTrack.strokeWidth = stroke
+        ringProgress.strokeWidth = stroke
+        canvas.drawArc(bounds, 135f, 270f, false, ringTrack)
         val ratio = (value / maximum).coerceIn(0f, 1f)
-        if (ratio > 0f) canvas.drawLine(left, y, left + (right - left) * ratio, y, progressPaint)
-        canvas.drawText("0", left, h - 19f, scalePaint)
-        canvas.drawText(
-            if (maximum >= 1000f) "${(maximum / 1000f).toInt()}K" else maximum.toInt().toString(),
-            right, h - 19f, scalePaint
-        )
+        if (ratio > 0f) canvas.drawArc(bounds, 135f, 270f * ratio, false, ringProgress)
+
+        labelPaint.textSize = (side * 0.085f).coerceIn(10f, 14f)
+        valuePaint.textSize = (side * 0.205f).coerceIn(25f, 36f)
+        unitPaint.textSize = (side * 0.078f).coerceIn(10f, 13f)
+        canvas.drawText(if (unit.equals("km/h", true)) "SPEED" else "ENGINE RPM", cx, cy - side * 0.19f, labelPaint)
+
+        val available = side * 0.72f
+        while (valuePaint.measureText(valueLabel) > available && valuePaint.textSize > 20f) {
+            valuePaint.textSize -= 1f
+        }
+        canvas.drawText(valueLabel, cx, cy + side * 0.055f, valuePaint)
+        canvas.drawText(if (unit.equals("km/h", true)) "KM/H" else "RPM", cx, cy + side * 0.20f, unitPaint)
     }
 }
