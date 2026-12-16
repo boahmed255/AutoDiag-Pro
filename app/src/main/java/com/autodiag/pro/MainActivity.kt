@@ -218,6 +218,8 @@ class MainActivity : Activity() {
         sensorPanel.addView(sensorLine("فحص الدينمو والشحن", "ALTERNATOR CHARGING VOLTAGE", "شغّل المحرك للفحص"))
         sensorPanel.addView(sensorLine("استهلاك الوقود اللحظي", "ESTIMATED INSTANT FUEL · L/100 KM", "--"))
         sensorPanel.addView(sensorLine("متوسط استهلاك الرحلة", "TRIP FUEL AVERAGE · L/100 KM", "--"))
+        sensorPanel.addView(sensorLine("نسبة الوقود في الخزان", "FUEL TANK LEVEL · PID 2F", "-- %"))
+        sensorPanel.addView(sensorLine("ضغط الوقود", "FUEL PRESSURE · PID 0A", "-- kPa"))
         page.addView(sensorPanel)
         page.addView(sectionTitle("أدوات التشخيص  /  DIAGNOSTICS"))
         addButton(page, "▶ بدء الفحص الشامل OBD-II  ·  FULL SCAN", Color.rgb(17, 145, 125)) { scanAllDiagnostics() }
@@ -785,6 +787,8 @@ class MainActivity : Activity() {
                 val map = sendCommand("010B"); val voltage = sendCommand("0142"); val stft = sendCommand("0106")
                 val ltft = sendCommand("0107"); val o2 = sendCommand("0114")
                 val transmissionTemp = sendCommand("015C")
+                val fuelLevel = runCatching { sendCommand("012F") }.getOrNull()
+                val fuelPressure = runCatching { sendCommand("010A") }.getOrNull()
                 val rpmValue = decodeNumber(rpm, "410C")?.let { it / 4 }
                 val speedValue = decodeNumber(speed, "410D")
                 val coolantValue = decodeNumber(coolant, "4105")?.minus(40)
@@ -798,6 +802,8 @@ class MainActivity : Activity() {
                 val o2Value = decodeNumber(o2, "4114")?.let { it / 200f }
                 // SAE J1979 Mode 01 PID 5C: transmission fluid temperature in °C = A - 40.
                 val transmissionTempValue = decodeNumber(transmissionTemp, "415C")?.minus(40)
+                val fuelLevelValue = decodeNumber(fuelLevel.orEmpty(), "412F")?.let { it * 100f / 255f }
+                val fuelPressureValue = decodeNumber(fuelPressure.orEmpty(), "410A")?.let { it * 3 }
                 runOnUiThread {
                     val nowMs = android.os.SystemClock.elapsedRealtime()
                     val mafForFuel = mafValue?.toDouble()
@@ -876,6 +882,8 @@ class MainActivity : Activity() {
                     val fuelAverageText = latestFuelAverageL100?.let { "%.1f L/100km".format(it) } ?: "تُحسب أثناء القيادة"
                     updateSensor(11, fuelInstantText, if (instantFuel == null) "unavailable" else "normal")
                     updateSensor(12, fuelAverageText, if (latestFuelAverageL100 == null) "unavailable" else "normal")
+                    updateSensor(13, fuelLevelValue?.let { "%.1f %%".format(it) } ?: "غير مدعوم", if (fuelLevelValue == null) "unavailable" else "normal")
+                    updateSensor(14, fuelPressureValue?.let { "$it kPa" } ?: "غير مدعوم", if (fuelPressureValue == null) "unavailable" else "normal")
                     latestDiagnosticSnapshot = buildString {
                         appendLine("تقرير AutoDiag Pro الشامل")
                         appendLine("السرعة: ${speedValue?.let { "$it km/h" } ?: "غير متاح"}")
@@ -884,6 +892,8 @@ class MainActivity : Activity() {
                         appendLine("حرارة زيت الفتيس: ${transmissionTempValue?.let { "$it °C" } ?: "غير مدعوم"}")
                         appendLine("تدفق الهواء MAF: ${mafValue?.let { "%.2f g/s".format(it) } ?: "غير مدعوم"}")
                         appendLine("جهد البطارية/الشحن: ${voltageValue?.let { "%.2f V".format(it) } ?: "غير متاح"}")
+                        appendLine("نسبة الوقود في الخزان: ${fuelLevelValue?.let { "%.1f %%".format(it) } ?: "غير مدعوم"}")
+                        appendLine("ضغط الوقود: ${fuelPressureValue?.let { "$it kPa" } ?: "غير مدعوم"}")
                         appendLine("استهلاك الوقود اللحظي التقديري: ${instantFuel?.let { "%.2f L/100km".format(it) } ?: "غير متاح"}")
                         appendLine("متوسط استهلاك الرحلة التقديري: ${latestFuelAverageL100?.let { "%.2f L/100km".format(it) } ?: "تُجمع البيانات أثناء القيادة"}")
                         appendLine("وقود الرحلة التقديري: %.3f L".format(tripFuelLiters))
