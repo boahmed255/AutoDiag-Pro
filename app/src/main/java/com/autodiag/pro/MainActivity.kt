@@ -170,7 +170,7 @@ class MainActivity : Activity() {
         }
         rpmGauge = DashboardGauge(this, "RPM ×1000", 8000f, Color.rgb(39, 190, 240))
         speedGauge = DashboardGauge(this, "km/h", 240f, Color.rgb(35, 218, 174))
-        gaugeCard.addView(rpmGauge, LinearLayout.LayoutParams(0, dp(205), 1f))
+        gaugeCard.addView(rpmGauge, LinearLayout.LayoutParams(0, dp(235), 1f))
         gaugeCard.addView(speedGauge, LinearLayout.LayoutParams(0, dp(205), 1f))
         page.addView(gaugeCard)
         lastUpdatedLabel = TextView(this).apply {
@@ -183,10 +183,10 @@ class MainActivity : Activity() {
             orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER
             setPadding(0, dp(8), 0, dp(4))
         }
-        summaryTemp = TextView(this).apply { text = "-- °C"; textSize = 20f; gravity = Gravity.CENTER; setTextColor(Color.WHITE) }
-        summaryThrottle = TextView(this).apply { text = "-- %"; textSize = 20f; gravity = Gravity.CENTER; setTextColor(Color.WHITE) }
-        summaryVoltage = TextView(this).apply { text = "-- V"; textSize = 20f; gravity = Gravity.CENTER; setTextColor(Color.WHITE) }
-        summaryTransmissionTemp = TextView(this).apply { text = "-- °C"; textSize = 18f; gravity = Gravity.CENTER; setTextColor(Color.WHITE) }
+        summaryTemp = TextView(this).apply { text = "-- °C"; textSize = 25f; gravity = Gravity.CENTER; setTextColor(Color.WHITE) }
+        summaryThrottle = TextView(this).apply { text = "-- %"; textSize = 25f; gravity = Gravity.CENTER; setTextColor(Color.WHITE) }
+        summaryVoltage = TextView(this).apply { text = "-- V"; textSize = 25f; gravity = Gravity.CENTER; setTextColor(Color.WHITE) }
+        summaryTransmissionTemp = TextView(this).apply { text = "-- °C"; textSize = 24f; gravity = Gravity.CENTER; setTextColor(Color.WHITE) }
         quickStats.addView(quickMetric("حرارة المحرك", summaryTemp!!), LinearLayout.LayoutParams(0, dp(78), 1f).apply { marginEnd = dp(5) })
         quickStats.addView(quickMetric("دواسة الوقود", summaryThrottle!!), LinearLayout.LayoutParams(0, dp(78), 1f).apply { marginStart = dp(3); marginEnd = dp(3) })
         quickStats.addView(quickMetric("جهد البطارية / الشحن", summaryVoltage!!), LinearLayout.LayoutParams(0, dp(78), 1f).apply { marginStart = dp(3); marginEnd = dp(3) })
@@ -350,6 +350,8 @@ class MainActivity : Activity() {
         setPadding(dp(5), dp(8), dp(5), dp(8))
         background = rounded(Color.rgb(20, 39, 59), dp(13), Color.rgb(39, 68, 92), dp(1))
         addView(TextView(this@MainActivity).apply { text = label; textSize = 10f; gravity = Gravity.CENTER; setTextColor(Color.rgb(143, 170, 194)) })
+        value.textSize = 25f
+        value.typeface = android.graphics.Typeface.create("sans-serif-black", android.graphics.Typeface.BOLD)
         addView(value)
     }
 
@@ -360,8 +362,10 @@ class MainActivity : Activity() {
         setPadding(dp(4), dp(22), dp(4), dp(10))
     }
     private fun sensorLine(ar: String, en: String, initial: String): TextView = TextView(this).apply {
-        text = "$ar  ·  $en     $initial"; textSize = 13f
-        setTextColor(Color.rgb(225, 235, 245)); setPadding(dp(12), dp(15), dp(12), dp(15))
+        text = "$ar  ·  $en     $initial"; textSize = 16f
+        typeface = android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.BOLD)
+        minHeight = dp(72)
+        setTextColor(Color.rgb(225, 235, 245)); setPadding(dp(14), dp(18), dp(14), dp(18))
         background = rounded(Color.rgb(23, 43, 64), dp(11))
         layoutParams = LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(7) }
     }
@@ -1000,47 +1004,60 @@ class MainActivity : Activity() {
     }
 }
 private class DashboardGauge(context: android.content.Context, private val unit: String, private val maximum: Float, private val accent: Int) : View(context) {
-    private val backgroundPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.rgb(10, 23, 38) }
-    private val trackPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.rgb(35, 57, 77); style = Paint.Style.STROKE; strokeWidth = 9f; strokeCap = Paint.Cap.ROUND }
-    private val barPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = accent; style = Paint.Style.STROKE; strokeWidth = 9f; strokeCap = Paint.Cap.ROUND }
-    private val labelPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.rgb(151, 177, 199); textAlign = Paint.Align.CENTER; textSize = 12f; typeface = android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.BOLD) }
-    private val valuePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.WHITE; textAlign = Paint.Align.CENTER; textSize = 43f; typeface = android.graphics.Typeface.create("sans-serif-light", android.graphics.Typeface.NORMAL) }
-    private val unitPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = accent; textAlign = Paint.Align.CENTER; textSize = 12f; typeface = android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.BOLD) }
-    private val scalePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.rgb(118, 143, 165); textAlign = Paint.Align.CENTER; textSize = 9f }
+    private val cardPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.rgb(10, 23, 38) }
+    private val labelPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = Color.rgb(151, 177, 199); textAlign = Paint.Align.CENTER; textSize = 15f
+        typeface = android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.BOLD)
+    }
+    private val valuePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = Color.WHITE; textAlign = Paint.Align.CENTER; textSize = 66f
+        typeface = android.graphics.Typeface.create("sans-serif-black", android.graphics.Typeface.BOLD)
+    }
+    private val unitPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = accent; textAlign = Paint.Align.CENTER; textSize = 16f
+        typeface = android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.BOLD)
+    }
+    private val trackPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.rgb(37, 58, 78); strokeWidth = 12f; strokeCap = Paint.Cap.ROUND }
+    private val progressPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = accent; strokeWidth = 12f; strokeCap = Paint.Cap.ROUND }
+    private val scalePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = Color.rgb(118, 143, 165); textAlign = Paint.Align.CENTER; textSize = 12f
+    }
     private var value = 0f
     private var valueLabel = "—"
-    fun setReading(next: Float, label: String) { value = next.coerceIn(0f, maximum); valueLabel = label; postInvalidate() }
+
+    fun setReading(next: Float, label: String) {
+        value = next.coerceIn(0f, maximum)
+        valueLabel = label
+        postInvalidate()
+    }
+
     override fun onDraw(canvas: Canvas) {
         super.onDraw(canvas)
         val w = width.toFloat()
         val h = height.toFloat()
-        val pad = 9f
-        val card = RectF(pad, pad, w - pad, h - pad)
-        canvas.drawRoundRect(card, 18f, 18f, backgroundPaint)
+        val pad = 8f
+        canvas.drawRoundRect(RectF(pad, pad, w - pad, h - pad), 22f, 22f, cardPaint)
         val cx = w / 2f
-        labelPaint.textSize = 11f
-        canvas.drawText(unit.uppercase(), cx, 35f, labelPaint)
-        valuePaint.textSize = if (valueLabel.length > 5) 34f else 43f
+        canvas.drawText(if (unit.equals("km/h", true)) "SPEED" else "ENGINE RPM", cx, 38f, labelPaint)
+
+        valuePaint.textSize = when {
+            valueLabel.length >= 7 -> 48f
+            valueLabel.length >= 5 -> 56f
+            else -> 68f
+        }
         canvas.drawText(valueLabel, cx, h * 0.59f, valuePaint)
-        unitPaint.textSize = 11f
-        val suffix = if (unit.equals("km/h", true)) "KM/H" else "RPM"
-        canvas.drawText(suffix, cx, h * 0.59f + 22f, unitPaint)
+        canvas.drawText(if (unit.equals("km/h", true)) "KM/H" else "RPM", cx, h * 0.59f + 31f, unitPaint)
 
         val left = 25f
         val right = w - 25f
-        val y = h - 43f
-        val segments = 24
-        val gap = 3.5f
-        val segmentWidth = ((right - left) - gap * (segments - 1)) / segments
-        val active = (value / maximum * segments).toInt().coerceIn(0, segments)
-        val segmentPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeWidth = 5f; strokeCap = Paint.Cap.ROUND }
-        for (i in 0 until segments) {
-            segmentPaint.color = if (i < active) accent else Color.rgb(43, 62, 80)
-            val x = left + i * (segmentWidth + gap)
-            canvas.drawLine(x, y, x + segmentWidth, y, segmentPaint)
-        }
-        scalePaint.textSize = 9f
-        canvas.drawText("0", left, h - 18f, scalePaint)
-        canvas.drawText(if (maximum >= 1000f) (maximum / 1000f).toInt().toString() + "K" else maximum.toInt().toString(), right, h - 18f, scalePaint)
+        val y = h - 49f
+        canvas.drawLine(left, y, right, y, trackPaint)
+        val ratio = (value / maximum).coerceIn(0f, 1f)
+        if (ratio > 0f) canvas.drawLine(left, y, left + (right - left) * ratio, y, progressPaint)
+        canvas.drawText("0", left, h - 19f, scalePaint)
+        canvas.drawText(
+            if (maximum >= 1000f) "${(maximum / 1000f).toInt()}K" else maximum.toInt().toString(),
+            right, h - 19f, scalePaint
+        )
     }
 }
