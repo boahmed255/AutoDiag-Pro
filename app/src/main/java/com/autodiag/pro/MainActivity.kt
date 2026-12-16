@@ -439,37 +439,41 @@ class MainActivity : Activity() {
         gravity = Gravity.CENTER_VERTICAL; setTextColor(Color.rgb(27, 125, 143))
         setPadding(dp(4), dp(22), dp(4), dp(10))
     }
+    // Consistent two-line cards: bilingual label, readable value and status.
     private fun sensorLine(ar: String, en: String, initial: String): TextView = TextView(this).apply {
-        text = "$ar  ·  $en     $initial"; textSize = 17f
-        typeface = android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.BOLD)
-        minHeight = dp(82)
-        setTextColor(Color.rgb(37, 59, 76)); setPadding(dp(14), dp(18), dp(14), dp(18))
-        background = rounded(Color.rgb(247, 250, 252), dp(11))
-        layoutParams = LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(7) }
+        tag = "$ar  ·  $en"
+        text = "$ar  ·  $en\\n$initial     ⚪ غير متاح | N/A"
+        textSize = 16f
+        typeface = android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL)
+        gravity = Gravity.CENTER_VERTICAL
+        minHeight = dp(76)
+        setLineSpacing(dp(3).toFloat(), 1f)
+        setTextColor(Color.rgb(35, 55, 72))
+        setPadding(dp(16), dp(12), dp(16), dp(12))
+        background = rounded(Color.rgb(247, 250, 252), dp(12), Color.rgb(218, 228, 235), dp(1))
+        layoutParams = LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(8) }
     }
+
     private fun updateSensor(index: Int, value: String, state: String = "normal", alert: String? = null) {
         if (sensorPanel.childCount > index) {
             val line = sensorPanel.getChildAt(index) as TextView
-            val label = line.text.toString().substringBefore("     ")
+            val label = (line.tag as? String) ?: line.text.toString().substringBefore("\\n")
             val marker = when (state) {
                 "high" -> "🔴 مرتفع | HIGH"
-                "low" -> "🔵 منخفض | LOW"
+                "low" -> "🟠 منخفض | LOW"
                 "warning" -> "🟠 تحذير | CHECK"
                 "normal" -> "🟢 طبيعي | NORMAL"
                 else -> "⚪ غير متاح | N/A"
             }
-            line.text = "$label     $value     $marker"
-            line.setTextColor(when (state) {
-                "high" -> Color.rgb(255, 90, 90)
-                "low", "warning" -> Color.rgb(255, 190, 70)
-                "normal" -> Color.rgb(100, 230, 150)
-                else -> Color.LTGRAY
-            })
-            line.setBackgroundColor(when (state) {
-                "high" -> Color.rgb(65, 25, 32)
-                "low", "warning" -> Color.rgb(65, 48, 25)
-                else -> Color.rgb(17, 38, 59)
-            })
+            line.text = "$label\\n$value     $marker"
+            val (foreground, backgroundColor, stroke) = when (state) {
+                "high" -> Triple(Color.rgb(160, 42, 42), Color.rgb(255, 239, 239), Color.rgb(235, 170, 170))
+                "low", "warning" -> Triple(Color.rgb(145, 91, 18), Color.rgb(255, 248, 229), Color.rgb(235, 211, 155))
+                "normal" -> Triple(Color.rgb(32, 105, 76), Color.rgb(237, 249, 242), Color.rgb(190, 225, 204))
+                else -> Triple(Color.rgb(94, 108, 120), Color.rgb(244, 247, 249), Color.rgb(218, 228, 235))
+            }
+            line.setTextColor(foreground)
+            line.background = rounded(backgroundColor, dp(12), stroke, dp(1))
             if (alert != null) liveAlerts.add(alert)
         }
     }
