@@ -159,7 +159,7 @@ class MainActivity : Activity() {
         quickActions.addView(quickAction("🔎 فحص شامل", Color.rgb(17, 145, 125)) { scanAllDiagnostics() },
             LinearLayout.LayoutParams(0, dp(42), 1f).apply { marginEnd = dp(4) })
         quickActions.addView(quickAction("↻ تحديث", Color.rgb(30, 112, 151)) { readLiveData() },
-            LinearLayout.LayoutParams(0, dp(42), 1f).apply { marginHorizontal = dp(2) })
+            LinearLayout.LayoutParams(0, dp(42), 1f).apply { marginStart = dp(2); marginEnd = dp(2) })
         quickActions.addView(quickAction("📄 تقرير", Color.rgb(44, 75, 105)) { exportPdfReport() },
             LinearLayout.LayoutParams(0, dp(42), 1f).apply { marginStart = dp(4) })
         page.addView(quickActions)
