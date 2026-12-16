@@ -111,42 +111,15 @@ class MainActivity : Activity() {
             text = "مركز تشخيص ومراقبة المركبة"; textSize = 14f; gravity = Gravity.CENTER
             setTextColor(Color.rgb(91, 112, 128)); setPadding(0, dp(4), 0, dp(18))
         })
-        // Modern dashboard hero: a clear visual entry point before connection and live gauges.
-        val heroCard = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(dp(18), dp(18), dp(18), dp(18))
-            background = rounded(Color.rgb(222, 237, 243), dp(20), Color.rgb(166, 202, 213), dp(1))
-        }
-        heroCard.addView(TextView(this).apply {
-            text = "SMART VEHICLE CENTER  ·  PRO"
-            textSize = 10f; letterSpacing = 0.12f
-            setTextColor(Color.rgb(24, 125, 143))
+        // Compact one-line identity strip; reclaimed space is reserved for live vehicle data.
+        page.addView(TextView(this).apply {
+            text = "SMART VEHICLE CENTER  ·  OBD2 LIVE  ·  SMART ALERTS"
+            textSize = 10f; gravity = Gravity.CENTER
+            letterSpacing = 0.04f
+            setTextColor(Color.rgb(35, 119, 137))
+            setPadding(0, 0, 0, dp(8))
+            maxLines = 1
         })
-        heroCard.addView(TextView(this).apply {
-            text = "كل تفاصيل سيارتك في شاشة واحدة"
-            textSize = 19f; gravity = Gravity.CENTER_VERTICAL
-            typeface = android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.BOLD)
-            setTextColor(Color.rgb(27, 52, 70)); setPadding(0, dp(9), 0, dp(5))
-        })
-        heroCard.addView(TextView(this).apply {
-            text = "عدادات مباشرة · حساسات · تنبيهات · تشخيص الأعطال"
-            textSize = 12f; setTextColor(Color.rgb(83, 108, 126))
-        })
-        val heroChips = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-            setPadding(0, dp(14), 0, 0)
-        }
-        fun heroChip(label: String): TextView = TextView(this).apply {
-            text = label; textSize = 10f; gravity = Gravity.CENTER
-            setTextColor(Color.rgb(35, 91, 108))
-            setPadding(dp(10), dp(7), dp(10), dp(7))
-            background = rounded(Color.rgb(205, 229, 235), dp(18))
-        }
-        heroChips.addView(heroChip("OBD2 LIVE"), LinearLayout.LayoutParams(-2, -2).apply { marginEnd = dp(8) })
-        heroChips.addView(heroChip("SMART ALERTS"), LinearLayout.LayoutParams(-2, -2))
-        heroCard.addView(heroChips)
-        page.addView(heroCard)
         val connectionCard = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER
             setPadding(dp(16), dp(14), dp(16), dp(14))
@@ -163,6 +136,28 @@ class MainActivity : Activity() {
             setOnClickListener { chooseConnection() }
         }, LinearLayout.LayoutParams(-1, dp(52)))
         page.addView(connectionCard)
+        // Compact home-screen shortcuts keep essential actions visible without scrolling.
+        val quickActions = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER
+            setPadding(0, dp(7), 0, dp(5))
+        }
+        fun quickAction(label: String, color: Int, action: () -> Unit): TextView =
+            TextView(this).apply {
+                text = label; textSize = 10f; gravity = Gravity.CENTER
+                maxLines = 1
+                setTextColor(Color.WHITE)
+                setPadding(dp(5), dp(10), dp(5), dp(10))
+                background = rounded(color, dp(10))
+                setOnClickListener { action() }
+            }
+        quickActions.addView(quickAction("🔎 فحص شامل", Color.rgb(17, 145, 125)) { scanAllDiagnostics() },
+            LinearLayout.LayoutParams(0, dp(42), 1f).apply { marginEnd = dp(4) })
+        quickActions.addView(quickAction("↻ تحديث", Color.rgb(30, 112, 151)) { readLiveData() },
+            LinearLayout.LayoutParams(0, dp(42), 1f).apply { marginHorizontal = dp(2) })
+        quickActions.addView(quickAction("📄 تقرير", Color.rgb(44, 75, 105)) { exportPdfReport() },
+            LinearLayout.LayoutParams(0, dp(42), 1f).apply { marginStart = dp(4) })
+        page.addView(quickActions)
         page.addView(sectionTitle("لوحة القيادة  /  LIVE DASHBOARD"))
         val gaugeCard = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER
