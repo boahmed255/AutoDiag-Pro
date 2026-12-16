@@ -245,7 +245,70 @@ class MainActivity : Activity() {
             setTextColor(Color.rgb(220, 231, 242)); setPadding(dp(16), dp(16), dp(16), dp(16))
             background = rounded(Color.rgb(13, 25, 41), dp(14), Color.rgb(34, 54, 75), dp(1))
         }
-        page.addView(results); scroll.addView(page); root.addView(scroll); setContentView(root)
+        page.addView(results)
+
+        // Split the complete interface into two spacious sections.
+        val diagnosticsPage = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(18), dp(20), dp(18), dp(30))
+        }
+        diagnosticsPage.addView(TextView(this).apply {
+            text = "DIAGNOSTICS CENTER"; textSize = 23f; gravity = Gravity.CENTER
+            typeface = android.graphics.Typeface.create("sans-serif-black", android.graphics.Typeface.BOLD)
+            setTextColor(Color.WHITE); setPadding(0, 0, 0, dp(8))
+        })
+        diagnosticsPage.addView(TextView(this).apply {
+            text = "الفحوصات المتقدمة · أكواد الأعطال · التقارير"
+            textSize = 15f; gravity = Gravity.CENTER
+            setTextColor(Color.rgb(145, 169, 194)); setPadding(0, 0, 0, dp(18))
+        })
+        val sensorEnd = page.indexOfChild(sensorPanel) + 1
+        while (page.childCount > sensorEnd) {
+            val child = page.getChildAt(sensorEnd)
+            page.removeViewAt(sensorEnd)
+            diagnosticsPage.addView(child)
+        }
+        val diagnosticsScroll = ScrollView(this).apply {
+            visibility = View.GONE
+            addView(diagnosticsPage)
+        }
+        scroll.addView(page)
+
+        val navigation = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            setPadding(dp(12), dp(9), dp(12), dp(9))
+            setBackgroundColor(Color.rgb(12, 25, 41))
+        }
+        val dashboardTab = Button(this).apply {
+            text = "① لوحة القيادة"; textSize = 14f; isAllCaps = false
+            setTextColor(Color.WHITE); background = rounded(Color.rgb(20, 112, 190), dp(12))
+        }
+        val diagnosticsTab = Button(this).apply {
+            text = "② الفحص والتقارير"; textSize = 14f; isAllCaps = false
+            setTextColor(Color.rgb(185, 205, 222)); background = rounded(Color.rgb(25, 43, 62), dp(12))
+        }
+        navigation.addView(dashboardTab, LinearLayout.LayoutParams(0, dp(52), 1f).apply { marginEnd = dp(6) })
+        navigation.addView(diagnosticsTab, LinearLayout.LayoutParams(0, dp(52), 1f).apply { marginStart = dp(6) })
+        dashboardTab.setOnClickListener {
+            scroll.visibility = View.VISIBLE
+            diagnosticsScroll.visibility = View.GONE
+            dashboardTab.background = rounded(Color.rgb(20, 112, 190), dp(12))
+            diagnosticsTab.background = rounded(Color.rgb(25, 43, 62), dp(12))
+            dashboardTab.setTextColor(Color.WHITE)
+            diagnosticsTab.setTextColor(Color.rgb(185, 205, 222))
+        }
+        diagnosticsTab.setOnClickListener {
+            scroll.visibility = View.GONE
+            diagnosticsScroll.visibility = View.VISIBLE
+            diagnosticsTab.background = rounded(Color.rgb(20, 112, 190), dp(12))
+            dashboardTab.background = rounded(Color.rgb(25, 43, 62), dp(12))
+            diagnosticsTab.setTextColor(Color.WHITE)
+            dashboardTab.setTextColor(Color.rgb(185, 205, 222))
+        }
+        root.addView(navigation)
+        root.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f))
+        root.addView(diagnosticsScroll, LinearLayout.LayoutParams(-1, 0, 1f))
+        setContentView(root)
     }
 
     private fun createDrivingScreen() {
