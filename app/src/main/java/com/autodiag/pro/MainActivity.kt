@@ -951,12 +951,12 @@ class MainActivity : Activity() {
                     val speedValid = speedValue != null && speedValue in 0..240
                     if (rpmValid) rpmGauge.setReading(rpmValue!!.toFloat(), "$rpmValue")
                     else {
-                        rpmGauge.setInvalid(rpmValue?.let { "CHECK" } ?: "N/A")
+                        if (rpmValue == null) rpmGauge.setUnavailable() else rpmGauge.setInvalid("CHECK")
                         if (rpmValue != null) liveAlerts.add("قراءة RPM غير منطقية ($rpmValue)؛ تحقق من اتصال محول OBD2.")
                     }
                     if (speedValid) speedGauge.setReading(speedValue!!.toFloat(), "$speedValue")
                     else {
-                        speedGauge.setInvalid(speedValue?.let { "CHECK" } ?: "N/A")
+                        if (speedValue == null) speedGauge.setUnavailable() else speedGauge.setInvalid("CHECK")
                         if (speedValue != null) liveAlerts.add("قراءة السرعة غير منطقية ($speedValue km/h)؛ تحقق من اتصال محول OBD2.")
                     }
                     speedValue?.let { drivingSpeed?.text = it.toString() }
@@ -1150,6 +1150,13 @@ private class DashboardGauge(context: android.content.Context, private val unit:
     fun setInvalid(label: String) {
         valueLabel = label
         alertState = true
+        invalidState = true
+        invalidate()
+    }
+
+    fun setUnavailable() {
+        valueLabel = "N/A"
+        alertState = false
         invalidState = true
         invalidate()
     }
