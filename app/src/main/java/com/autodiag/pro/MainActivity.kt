@@ -737,11 +737,21 @@ class MainActivity : Activity() {
             canvas.drawText("VIN: ${vehicleVin ?: "Not available"}", 36f, y, paint); y += 18f
             canvas.drawText("Odometer: ${vehicleOdometerKm?.let { "$it km" } ?: "Not supported"}", 36f, y, paint); y += 24f
             val body = (latestDiagnosticSnapshot + "\\n\\n" + results.text?.toString().orEmpty())
-            body.split("\\n").forEach { line ->
-                val safeLine = line
-                if (y > 800f) return@forEach
-                canvas.drawText(safeLine.take(95), 36f, y, paint); y += 15f
+            val reportPaint = android.text.TextPaint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+                color = Color.BLACK
+                textSize = 11f
             }
+            val reportLayout = android.text.StaticLayout.Builder
+                .obtain(body, 0, body.length, reportPaint, 523)
+                .setAlignment(android.text.Layout.Alignment.ALIGN_NORMAL)
+                .setTextDirection(android.text.TextDirectionHeuristics.FIRSTSTRONG_RTL)
+                .setIncludePad(false)
+                .build()
+            canvas.save()
+            canvas.translate(36f, y)
+            canvas.clipRect(0f, 0f, 523f, 700f)
+            reportLayout.draw(canvas)
+            canvas.restore()
             pdf.finishPage(page)
             if (Build.VERSION.SDK_INT >= 29) {
                 val values = ContentValues().apply {
