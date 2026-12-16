@@ -16,6 +16,12 @@ import android.graphics.Color
 import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.RectF
+import android.graphics.pdf.PdfDocument
+import android.provider.MediaStore
+import android.content.ContentValues
+import android.net.Uri
+import android.os.Environment
+import java.io.FileOutputStream
 import android.view.View
 import android.view.Gravity
 import android.widget.*
@@ -57,6 +63,8 @@ class MainActivity : Activity() {
     private var latestFuelInstantL100: Double? = null
     private var latestFuelAverageL100: Double? = null
     private var latestDiagnosticSnapshot = "لم يتم إجراء فحص بعد."
+    private var vehicleVin: String? = null
+    private var vehicleOdometerKm: Long? = null
     private val refreshHandler = Handler(Looper.getMainLooper())
     @Volatile private var autoRefreshEnabled = false
     private val autoRefreshTask = object : Runnable {
@@ -226,6 +234,7 @@ class MainActivity : Activity() {
                 .setNegativeButton("إلغاء", null)
                 .setPositiveButton("مسح") { _, _ -> execute("04") { response -> showResult("استجابة أمر المسح: $response") } }.show()
         }
+        addButton(page, "تصدير تقرير PDF  ·  PDF REPORT", Color.rgb(31, 105, 145)) { exportPdfReport() }
         addButton(page, "مشاركة تقرير الفحص  ·  SHARE REPORT", Color.rgb(44, 75, 105)) { shareReport() }
         page.addView(sectionTitle("سجل الرسائل  /  DIAGNOSTIC LOG"))
         results = TextView(this).apply {
@@ -616,11 +625,20 @@ class MainActivity : Activity() {
                 val stored = runCatching { sendCommand("03") }.getOrElse { "خطأ: ${it.message}" }
                 val pending = runCatching { sendCommand("07") }.getOrElse { "خطأ: ${it.message}" }
                 val permanent = runCatching { sendCommand("0A") }.getOrElse { "خطأ: ${it.message}" }
+                // Mode 09 PID 02: VIN. PID A6 is an optional odometer PID on supporting ECUs.
+                val vinResponse = runCatching { sendCommand("0902") }.getOrElse { "غير مدعوم: ${it.message}" }
+                val odometerResponse = runCatching { sendCommand("09A6") }.getOrElse { "غير مدعوم: ${it.message}" }
+                val detectedVin = parseVin(vinResponse)
+                val detectedOdometer = parseMode09Odometer(odometerResponse)
                 val storedCodes = decodeCodes(stored, "43")
                 val pendingCodes = decodeCodes(pending, "47")
                 val permanentCodes = decodeCodes(permanent, "4A")
                 val allCodes = (storedCodes + pendingCodes + permanentCodes).distinct()
+                if (detectedVin != null) vehicleVin = detectedVin
+                if (detectedOdometer != null) vehicleOdometerKm = detectedOdometer
                 val report = buildString {
+                    appendLine("رقم الشاصي VIN: ${vehicleVin ?: "غير متاح — أدخله يدوياً إذا لم تدعمه السيارة"}")
+                    appendLine("عداد المسافة: ${vehicleOdometerKm?.let { "$it km" } ?: "غير مدعوم من وحدة التحكم"}")
                     appendLine("اكتمل فحص OBD-II العام")
                     appendLine("حالة مراقبة الانبعاثات (Mode 01): $readiness")
                     appendLine()
@@ -674,21 +692,76 @@ class MainActivity : Activity() {
         return codes.distinct()
     }
 
-    private fun describeCode(code: String): String = when (code) {
-        "P0100" -> "عطل دائرة حساس الهواء MAF"
-        "P0101" -> "خلل أداء حساس الهواء"
-        "P0115" -> "عطل حساس حرارة المحرك"
-        "P0128" -> "حرارة المحرك أو الثرموستات"
-        "P0171" -> "خليط الوقود فقير"
-        "P0174" -> "خليط الوقود فقير Bank 2"
-        "P0300" -> "اختلال احتراق عشوائي"
-        "P0301" -> "اختلال احتراق الأسطوانة الأولى"
-        "P0420" -> "انخفاض كفاءة المحول الحفاز"
-        "P0442" -> "تسريب صغير في نظام EVAP"
-        "P0455" -> "تسريب كبير في نظام EVAP"
-        "P0500" -> "عطل حساس سرعة السيارة"
-        "P0700" -> "وجود عطل في نظام القير"
-        else -> "الوصف غير متوفر في القاموس الأولي"
+    private fun describeCode(code: String): String = DtcDecoder.describeArabic(code)
+
+    private fun parseVin(response: String): String? {
+        val tokens = response.uppercase().split(Regex("[^0-9A-F]+")).filter { it.isNotBlank() }
+        val bytes = mutableListOf<Int>()
+        var i = 0
+        while (i + 2 < tokens.size) {
+            if (tokens[i] == "49" && tokens[i + 1] == "02") {
+                i += 3 // skip the ISO-TP frame sequence byte (01, 02, ...)
+                while (i < tokens.size && tokens[i] != "49") {
+                    tokens[i].toIntOrNull(16)?.let { bytes.add(it) }
+                    i++
+                }
+            } else i++
+        }
+        val vin = bytes.mapNotNull { it.takeIf { b -> b in 0x20..0x7E }?.toChar() }.joinToString("").filter { it.isLetterOrDigit() }
+        return vin.takeIf { it.length == 17 }
+    }
+
+    private fun parseMode09Odometer(response: String): Long? {
+        val clean = response.uppercase().replace(Regex("[^0-9A-F]"), "")
+        val index = clean.indexOf("49A6")
+        if (index < 0 || clean.length < index + 12) return null
+        val hex = clean.substring(index + 4, index + 12)
+        val raw = hex.toLongOrNull(16) ?: return null
+        // PID A6 commonly reports 0.1 km units where implemented; adapter/ECU support varies.
+        return (raw / 10L).takeIf { it in 0..2_000_000L }
+    }
+
+    private fun exportPdfReport() {
+        val pdf = PdfDocument()
+        try {
+            val pageInfo = PdfDocument.PageInfo.Builder(595, 842, 1).create()
+            val page = pdf.startPage(pageInfo)
+            val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+                color = Color.BLACK; textSize = 12f
+            }
+            val canvas = page.canvas
+            var y = 48f
+            paint.textSize = 19f; paint.isFakeBoldText = true
+            canvas.drawText("AutoDiag Pro - Vehicle Diagnostic Report", 36f, y, paint)
+            paint.textSize = 11f; paint.isFakeBoldText = false; y += 28f
+            canvas.drawText("VIN: ${vehicleVin ?: "Not available"}", 36f, y, paint); y += 18f
+            canvas.drawText("Odometer: ${vehicleOdometerKm?.let { "$it km" } ?: "Not supported"}", 36f, y, paint); y += 24f
+            val body = (latestDiagnosticSnapshot + "\\n\\n" + results.text?.toString().orEmpty())
+            body.split("\\n").forEach { line ->
+                val safeLine = line.replace(Regex("[^\\u0000-\\u00FF]"), "?")
+                if (y > 800f) return@forEach
+                canvas.drawText(safeLine.take(95), 36f, y, paint); y += 15f
+            }
+            pdf.finishPage(page)
+            if (Build.VERSION.SDK_INT >= 29) {
+                val values = ContentValues().apply {
+                    put(MediaStore.Downloads.DISPLAY_NAME, "AutoDiag-Pro-Report-${System.currentTimeMillis()}.pdf")
+                    put(MediaStore.Downloads.MIME_TYPE, "application/pdf")
+                    put(MediaStore.Downloads.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS)
+                }
+                val uri = contentResolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values)
+                    ?: throw java.io.IOException("تعذر إنشاء ملف التقرير")
+                contentResolver.openOutputStream(uri)?.use { pdf.writeTo(it) }
+                    ?: throw java.io.IOException("تعذر حفظ ملف PDF")
+                showResult("تم حفظ تقرير PDF في مجلد التنزيلات: $uri")
+            } else {
+                val file = java.io.File(getExternalFilesDir(Environment.DIRECTORY_DOCUMENTS), "AutoDiag-Pro-Report.pdf")
+                file.parentFile?.mkdirs(); FileOutputStream(file).use { pdf.writeTo(it) }
+                showResult("تم إنشاء التقرير: ${file.absolutePath}")
+            }
+        } catch (e: Exception) {
+            showResult("تعذر إنشاء PDF: ${e.message}")
+        } finally { pdf.close() }
     }
 
     private fun readLiveData() {
