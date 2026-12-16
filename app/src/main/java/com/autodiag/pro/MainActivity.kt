@@ -1091,6 +1091,10 @@ private class DashboardGauge(context: android.content.Context, private val unit:
         color = Color.rgb(20, 43, 62); textAlign = Paint.Align.CENTER
         typeface = android.graphics.Typeface.create("sans-serif", android.graphics.Typeface.NORMAL)
     }
+    private val scalePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = Color.rgb(105, 126, 141); textAlign = Paint.Align.CENTER
+        typeface = android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL)
+    }
     private val unitPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         textAlign = Paint.Align.CENTER
         typeface = android.graphics.Typeface.create("sans-serif", android.graphics.Typeface.NORMAL)
@@ -1149,6 +1153,15 @@ private class DashboardGauge(context: android.content.Context, private val unit:
             val x2 = cx + kotlin.math.cos(angle).toFloat() * outer
             val y2 = cy + kotlin.math.sin(angle).toFloat() * outer
             canvas.drawLine(x1, y1, x2, y2, tickPaint)
+            if (tick % 5 == 0) {
+                scalePaint.textSize = (side * 0.060f).coerceIn(9f, 11f)
+                val labelRadius = radius - stroke * 2.75f
+                val lx = cx + kotlin.math.cos(angle).toFloat() * labelRadius
+                val ly = cy + kotlin.math.sin(angle).toFloat() * labelRadius + scalePaint.textSize * 0.34f
+                val scaleValue = (maximum * tick / 20f).toInt()
+                val scaleLabel = if (unit.equals("km/h", true)) scaleValue.toString() else (scaleValue / 1000).toString()
+                canvas.drawText(scaleLabel, lx, ly, scalePaint)
+            }
         }
         val ratio = (value / maximum).coerceIn(0f, 1f)
         if (!invalidState && ratio > 0f) canvas.drawArc(bounds, 135f, 270f * ratio, false, ringProgress)
