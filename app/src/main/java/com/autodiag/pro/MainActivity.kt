@@ -56,6 +56,7 @@ class MainActivity : Activity() {
     private var summaryTransmissionTemp: TextView? = null
     private var drivingTransmissionTemp: TextView? = null
     private val readInProgress = AtomicBoolean(false)
+    @Volatile private var diagnosticScanQueued = false
     private var tripFuelLiters = 0.0
     private var tripDistanceKm = 0.0
     private var lastFuelSampleMs = 0L
@@ -615,60 +616,86 @@ class MainActivity : Activity() {
             showResult("يرجى الاتصال بمحول OBD2 أولاً قبل بدء الفحص.")
             return
         }
+        stopAutoRefresh()
         if (!readInProgress.compareAndSet(false, true)) {
-            showResult("هناك قراءة أخرى قيد التنفيذ. انتظر اكتمالها ثم أعد الفحص.")
+            if (!diagnosticScanQueued) {
+                diagnosticScanQueued = true
+                status.text = "بانتظار انتهاء تحديث الحساسات لبدء الفحص الشامل..."
+                showResult("تم طلب الفحص الشامل. سيبدأ تلقائياً فور انتهاء قراءة الحساسات الحالية.")
+                refreshHandler.postDelayed({ tryStartQueuedDiagnosticScan() }, 500L)
+            }
             return
         }
-        stopAutoRefresh()
+        diagnosticScanQueued = false
+        runFullDiagnosticScan()
+    }
+
+    private fun tryStartQueuedDiagnosticScan() {
+        if (!diagnosticScanQueued) return
+        if (!isConnected()) {
+            diagnosticScanQueued = false
+            showResult("انقطع اتصال OBD2 قبل بدء الفحص. أعد الاتصال وحاول مجدداً.")
+            return
+        }
+        if (!readInProgress.compareAndSet(false, true)) {
+            refreshHandler.postDelayed({ tryStartQueuedDiagnosticScan() }, 500L)
+            return
+        }
+        diagnosticScanQueued = false
+        runFullDiagnosticScan()
+    }
+
+    private fun runFullDiagnosticScan() {
         status.text = "جارٍ فحص أنظمة OBD-II..."
         Thread {
-            try {
-                val readiness = runCatching { sendCommand("0101") }.getOrElse { "غير متاح: ${it.message}" }
-                val stored = runCatching { sendCommand("03") }.getOrElse { "خطأ: ${it.message}" }
-                val pending = runCatching { sendCommand("07") }.getOrElse { "خطأ: ${it.message}" }
-                val permanent = runCatching { sendCommand("0A") }.getOrElse { "خطأ: ${it.message}" }
-                // Mode 09 PID 02: VIN. PID A6 is an optional odometer PID on supporting ECUs.
-                val vinResponse = runCatching { sendCommand("0902") }.getOrElse { "غير مدعوم: ${it.message}" }
-                val odometerResponse = runCatching { sendCommand("09A6") }.getOrElse { "غير مدعوم: ${it.message}" }
-                val detectedVin = parseVin(vinResponse)
-                val detectedOdometer = parseMode09Odometer(odometerResponse)
-                val storedCodes = decodeCodes(stored, "43")
-                val pendingCodes = decodeCodes(pending, "47")
-                val permanentCodes = decodeCodes(permanent, "4A")
-                val allCodes = (storedCodes + pendingCodes + permanentCodes).distinct()
-                if (detectedVin != null) vehicleVin = detectedVin
-                if (detectedOdometer != null) vehicleOdometerKm = detectedOdometer
-                val report = buildString {
-                    appendLine("رقم الشاصي VIN: ${vehicleVin ?: "غير متاح — أدخله يدوياً إذا لم تدعمه السيارة"}")
-                    appendLine("عداد المسافة: ${vehicleOdometerKm?.let { "$it km" } ?: "غير مدعوم من وحدة التحكم"}")
-                    appendLine("اكتمل فحص OBD-II العام")
-                    appendLine("حالة مراقبة الانبعاثات (Mode 01): $readiness")
-                    appendLine()
-                    appendLine("الأعطال المخزنة:")
-                    appendLine(if (storedCodes.isEmpty()) "لا توجد أكواد مستلمة أو أن الوحدة لا تدعم الطلب." else storedCodes.joinToString("\n") { "$it — ${describeCode(it)}" })
-                    appendLine()
-                    appendLine("الأعطال المعلقة:")
-                    appendLine(if (pendingCodes.isEmpty()) "لا توجد أكواد مستلمة أو أن الوحدة لا تدعم الطلب." else pendingCodes.joinToString("\n") { "$it — ${describeCode(it)}" })
-                    appendLine()
-                    appendLine("الأعطال الدائمة:")
-                    appendLine(if (permanentCodes.isEmpty()) "لا توجد أكواد مستلمة أو أن الوحدة لا تدعم الطلب." else permanentCodes.joinToString("\n") { "$it — ${describeCode(it)}" })
-                    appendLine()
-                    appendLine("إجمالي الأكواد الفريدة: ${allCodes.size}")
-                    appendLine("ملاحظة: هذا فحص OBD-II العام لوحدة مجموعة الحركة/الانبعاثات، وليس فحصاً شاملاً لكل وحدات ABS والوسائد الهوائية والقير والهيكل.")
-                }
-                runOnUiThread {
-                    status.text = "اكتمل فحص OBD-II"
-                    showResult(report)
-                }
-            } catch (e: Exception) {
-                runOnUiThread {
-                    status.text = "تعذر إكمال الفحص"
-                    showResult("حدث خطأ أثناء الفحص: ${e.message ?: "Communication error"}")
-                }
-            } finally {
-                readInProgress.set(false)
-                runOnUiThread { if (isConnected()) startAutoRefresh() }
-            }
+                    try {
+                        val readiness = runCatching { sendCommand("0101") }.getOrElse { "غير متاح: ${it.message}" }
+                        val stored = runCatching { sendCommand("03") }.getOrElse { "خطأ: ${it.message}" }
+                        val pending = runCatching { sendCommand("07") }.getOrElse { "خطأ: ${it.message}" }
+                        val permanent = runCatching { sendCommand("0A") }.getOrElse { "خطأ: ${it.message}" }
+                        // Mode 09 PID 02: VIN. PID A6 is an optional odometer PID on supporting ECUs.
+                        val vinResponse = runCatching { sendCommand("0902") }.getOrElse { "غير مدعوم: ${it.message}" }
+                        val odometerResponse = runCatching { sendCommand("09A6") }.getOrElse { "غير مدعوم: ${it.message}" }
+                        val detectedVin = parseVin(vinResponse)
+                        val detectedOdometer = parseMode09Odometer(odometerResponse)
+                        val storedCodes = decodeCodes(stored, "43")
+                        val pendingCodes = decodeCodes(pending, "47")
+                        val permanentCodes = decodeCodes(permanent, "4A")
+                        val allCodes = (storedCodes + pendingCodes + permanentCodes).distinct()
+                        if (detectedVin != null) vehicleVin = detectedVin
+                        if (detectedOdometer != null) vehicleOdometerKm = detectedOdometer
+                        val report = buildString {
+                            appendLine("رقم الشاصي VIN: ${vehicleVin ?: "غير متاح — أدخله يدوياً إذا لم تدعمه السيارة"}")
+                            appendLine("عداد المسافة: ${vehicleOdometerKm?.let { "$it km" } ?: "غير مدعوم من وحدة التحكم"}")
+                            appendLine("اكتمل فحص OBD-II العام")
+                            appendLine("حالة مراقبة الانبعاثات (Mode 01): $readiness")
+                            appendLine()
+                            appendLine("الأعطال المخزنة:")
+                            appendLine(if (storedCodes.isEmpty()) "لا توجد أكواد مستلمة أو أن الوحدة لا تدعم الطلب." else storedCodes.joinToString("\n") { "$it — ${describeCode(it)}" })
+                            appendLine()
+                            appendLine("الأعطال المعلقة:")
+                            appendLine(if (pendingCodes.isEmpty()) "لا توجد أكواد مستلمة أو أن الوحدة لا تدعم الطلب." else pendingCodes.joinToString("\n") { "$it — ${describeCode(it)}" })
+                            appendLine()
+                            appendLine("الأعطال الدائمة:")
+                            appendLine(if (permanentCodes.isEmpty()) "لا توجد أكواد مستلمة أو أن الوحدة لا تدعم الطلب." else permanentCodes.joinToString("\n") { "$it — ${describeCode(it)}" })
+                            appendLine()
+                            appendLine("إجمالي الأكواد الفريدة: ${allCodes.size}")
+                            appendLine("ملاحظة: هذا فحص OBD-II العام لوحدة مجموعة الحركة/الانبعاثات، وليس فحصاً شاملاً لكل وحدات ABS والوسائد الهوائية والقير والهيكل.")
+                        }
+                        runOnUiThread {
+                            status.text = "اكتمل فحص OBD-II"
+                            showResult(report)
+                        }
+                    } catch (e: Exception) {
+                        runOnUiThread {
+                            status.text = "تعذر إكمال الفحص"
+                            showResult("حدث خطأ أثناء الفحص: ${e.message ?: "Communication error"}")
+                        }
+                    } finally {
+                        readInProgress.set(false)
+                        runOnUiThread { if (isConnected()) startAutoRefresh() }
+                    }
+        
         }.start()
     }
 
