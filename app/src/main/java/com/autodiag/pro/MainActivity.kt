@@ -626,7 +626,14 @@ class MainActivity : Activity() {
             "↻ تحديث" to "↻ REFRESH",
             "📄 تقرير" to "📄 REPORT",
             "غير متصل" to "DISCONNECTED",
-            "متصل" to "CONNECTED"
+            "متصل" to "CONNECTED",
+            "● غير متصل" to "● DISCONNECTED",
+            "بانتظار بيانات السيارة" to "Waiting for vehicle data",
+            "التحديث التلقائي: بانتظار الاتصال" to "Auto refresh: waiting for connection",
+            "السرعة" to "Speed",
+            "دوران المحرك" to "Engine RPM",
+            "حرارة المحرك" to "Engine temperature",
+            "العودة إلى لوحة الفحص" to "Back to dashboard"
         )
         val enToAr = arToEn.entries.associate { it.value to it.key }
         return if (isArabicUi) enToAr[value] ?: value else arToEn[value] ?: value
@@ -741,6 +748,7 @@ class MainActivity : Activity() {
             createScreen()
         }
         setContentView(root)
+        applySingleLanguage(root)
     }
 
     private fun rounded(color: Int, radius: Int, stroke: Int? = null, strokeWidth: Int = 0): android.graphics.drawable.GradientDrawable =
@@ -1486,7 +1494,7 @@ class MainActivity : Activity() {
             if (isArabicUi && arabic != null) return arabic.trim()
             if (!isArabicUi && english != null) return english.trim()
         }
-        return message
+        return localizedLabel(message)
     }
 
     override fun onDestroy() {
