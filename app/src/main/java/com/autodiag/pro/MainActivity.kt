@@ -35,6 +35,7 @@ import java.net.InetSocketAddress
 import java.net.Socket
 
 class MainActivity : Activity() {
+    private var isArabicUi = true
     private val adapter by lazy { BluetoothAdapter.getDefaultAdapter() }
     private var socket: BluetoothSocket? = null
     private var wifiSocket: Socket? = null
@@ -89,6 +90,7 @@ class MainActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        isArabicUi = getSharedPreferences("autodiag_settings", MODE_PRIVATE).getString("language", "ar") != "en"
         createScreen()
         requestBluetoothPermissionIfNeeded()
     }
@@ -419,13 +421,38 @@ class MainActivity : Activity() {
             text = "إعدادات التطبيق والاتصال والمركبة"; textSize = 14f; gravity = Gravity.CENTER
             setTextColor(Color.rgb(164, 174, 185)); setPadding(0, 0, 0, dp(18))
         })
-        settingsPage.addView(sectionTitle("الاتصال  /  CONNECTION"))
-        addButton(settingsPage, "اتصال بجهاز OBD2 عبر Bluetooth", Color.rgb(197, 101, 29)) { chooseConnection() }
+        settingsPage.addView(sectionTitle(if (isArabicUi) "الاتصال" else "CONNECTION"))
+        addButton(settingsPage, if (isArabicUi) "اتصال بجهاز OBD2 عبر Bluetooth" else "Connect via Bluetooth OBD2", Color.rgb(197, 101, 29)) { chooseConnection() }
         addButton(settingsPage, "اتصال Wi-Fi OBD2", Color.rgb(48, 102, 140)) { showWifiDialog() }
         addButton(settingsPage, "قطع الاتصال", Color.rgb(130, 65, 58)) {
             closeConnections(); status.text = "● غير متصل | DISCONNECTED"; showResult("تم إغلاق اتصال OBD2")
         }
-        settingsPage.addView(sectionTitle("التفضيلات  /  PREFERENCES"))
+        val prefs = getSharedPreferences("autodiag_settings", MODE_PRIVATE)
+        settingsPage.addView(sectionTitle(if (isArabicUi) "اللغة" else "LANGUAGE"))
+        val languageRow = TextView(this).apply {
+            text = if (isArabicUi) "لغة التطبيق: العربية  ▾" else "App language: English  ▾"
+            textSize = 15f
+            setTextColor(Color.WHITE)
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(16), dp(16), dp(16), dp(16))
+            background = rounded(Color.rgb(27, 32, 40), dp(14), Color.rgb(197, 101, 29), dp(1))
+            setOnClickListener {
+                val choices = arrayOf("العربية", "English")
+                AlertDialog.Builder(this@MainActivity)
+                    .setTitle(if (isArabicUi) "اختر لغة التطبيق" else "Choose app language")
+                    .setSingleChoiceItems(choices, if (isArabicUi) 0 else 1) { dialog, which ->
+                        val arabic = which == 0
+                        prefs.edit().putString("language", if (arabic) "ar" else "en").apply()
+                        isArabicUi = arabic
+                        dialog.dismiss()
+                        createScreen()
+                    }
+                    .setNegativeButton(if (isArabicUi) "إلغاء" else "Cancel", null)
+                    .show()
+            }
+        }
+        settingsPage.addView(languageRow)
+        settingsPage.addView(sectionTitle(if (isArabicUi) "التفضيلات" else "PREFERENCES"))
         val appearanceCard = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(14), dp(12), dp(14), dp(12))
@@ -440,7 +467,6 @@ class MainActivity : Activity() {
             textSize = 12f; setTextColor(Color.rgb(160, 173, 188))
         })
         settingsPage.addView(appearanceCard)
-        val prefs = getSharedPreferences("autodiag_settings", MODE_PRIVATE)
         settingsPage.addView(Switch(this).apply {
             text = "التحديث التلقائي للبيانات"; textSize = 15f; setTextColor(Color.WHITE)
             isChecked = prefs.getBoolean("auto_refresh", true)
@@ -517,6 +543,27 @@ class MainActivity : Activity() {
         root.addView(settingsScroll, LinearLayout.LayoutParams(-1, 0, 1f))
         root.addView(navigation, LinearLayout.LayoutParams(-1, dp(66)))
         setContentView(root)
+        root.layoutDirection = if (isArabicUi) View.LAYOUT_DIRECTION_RTL else View.LAYOUT_DIRECTION_LTR
+        applySingleLanguage(root)
+    }
+
+    private fun applySingleLanguage(view: View) {
+        if (view is TextView) {
+            val original = view.text?.toString().orEmpty()
+            val separators = listOf(" / ", " | ", " · ")
+            val separator = separators.firstOrNull { original.contains(it) }
+            if (separator != null) {
+                val parts = original.split(separator).filter { it.isNotBlank() }
+                val arabic = parts.firstOrNull { part -> part.any { it in '\\u0600'..\u0027\\u06FF' } }
+                val english = parts.firstOrNull { part -> part.any { it in 'A'..\u0027Z' || it in 'a'..\u0027z' } }
+                val selected = if (isArabicUi) arabic else english
+                if (selected != null) view.text = selected.trim()
+            }
+            view.textDirection = if (isArabicUi) View.TEXT_DIRECTION_FIRST_STRONG_RTL else View.TEXT_DIRECTION_FIRST_STRONG_LTR
+        }
+        if (view is android.view.ViewGroup) {
+            for (i in 0 until view.childCount) applySingleLanguage(view.getChildAt(i))
+        }
     }
 
     private fun createDrivingScreen() {
@@ -634,8 +681,8 @@ class MainActivity : Activity() {
     }
     // Consistent two-line cards: bilingual label, readable value and status.
     private fun sensorLine(ar: String, en: String, initial: String): TextView = TextView(this).apply {
-        tag = "$ar  ·  $en"
-        text = "$ar\\n$en     ·     $initial"
+        tag = if (isArabicUi) ar else en
+        text = "${if (isArabicUi) ar else en}\\n$initial"
         textSize = 15f
         typeface = android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL)
         gravity = Gravity.CENTER_VERTICAL
@@ -653,11 +700,11 @@ class MainActivity : Activity() {
             val line = sensorRows[index]
             val label = (line.tag as? String) ?: line.text.toString().substringBefore("\\n")
             val marker = when (state) {
-                "high" -> "🔴 مرتفع | HIGH"
-                "low" -> "🟠 منخفض | LOW"
-                "warning" -> "🟠 تحذير | CHECK"
-                "normal" -> "🟢 طبيعي | NORMAL"
-                else -> "⚪ غير متاح | N/A"
+                "high" -> if (isArabicUi) "🔴 مرتفع" else "🔴 HIGH"
+                "low" -> if (isArabicUi) "🟠 منخفض" else "🟠 LOW"
+                "warning" -> if (isArabicUi) "🟠 تحذير" else "🟠 CHECK"
+                "normal" -> if (isArabicUi) "🟢 طبيعي" else "🟢 NORMAL"
+                else -> if (isArabicUi) "⚪ غير متاح" else "⚪ N/A"
             }
             line.text = "$label\\n$value     $marker"
             val (foreground, backgroundColor, stroke) = when (state) {
@@ -1343,7 +1390,18 @@ class MainActivity : Activity() {
         startActivity(Intent.createChooser(shareIntent, "مشاركة تقرير الفحص"))
     }
 
-    private fun showResult(message: String) { results.text = message }
+    private fun showResult(message: String) { results.text = localizeStatus(message) }
+
+    private fun localizeStatus(message: String): String {
+        val parts = message.split(" | ", " / ")
+        if (parts.size > 1) {
+            val arabic = parts.firstOrNull { part -> part.any { it in '\\u0600'..\u0027\\u06FF' } }
+            val english = parts.firstOrNull { part -> part.any { it in 'A'..\u0027Z' || it in 'a'..\u0027z' } }
+            if (isArabicUi && arabic != null) return arabic.trim()
+            if (!isArabicUi && english != null) return english.trim()
+        }
+        return message
+    }
 
     override fun onDestroy() {
         stopAutoRefresh()
