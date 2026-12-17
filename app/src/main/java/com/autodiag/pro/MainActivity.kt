@@ -540,7 +540,6 @@ class MainActivity : Activity() {
             }
             item.addView(symbol, LinearLayout.LayoutParams(-1, dp(27)))
             item.addView(label, LinearLayout.LayoutParams(-1, dp(20)))
-            item.setOnClickListener { selectTab(index) }
             navItems.add(item)
             navIcons.add(symbol)
             navLabels.add(label)
@@ -572,6 +571,7 @@ class MainActivity : Activity() {
                 } else ""
             }
         }
+        navItems.forEachIndexed { index, item -> item.setOnClickListener { selectTab(index) } }
         root.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f))
         root.addView(diagnosticsScroll, LinearLayout.LayoutParams(-1, 0, 1f))
         root.addView(reportScroll, LinearLayout.LayoutParams(-1, 0, 1f))
