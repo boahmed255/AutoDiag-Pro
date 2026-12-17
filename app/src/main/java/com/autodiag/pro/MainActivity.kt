@@ -582,6 +582,56 @@ class MainActivity : Activity() {
         applySingleLanguage(root)
     }
 
+    private fun localizedLabel(value: String): String {
+        val arToEn = mapOf(
+            "اتصال المركبة" to "VEHICLE CONNECTION",
+            "مركز ذكي لمراقبة المركبة وتشخيص الأعطال" to "Smart vehicle monitoring and diagnostics",
+            "المحرك والأداء  ·  ENGINE" to "ENGINE & PERFORMANCE",
+            "الكهرباء والشحن  ·  ELECTRICAL" to "ELECTRICAL & CHARGING",
+            "الوقود والاحتراق  ·  FUEL" to "FUEL & COMBUSTION",
+            "الحرارة والأنظمة  ·  SYSTEMS" to "TEMPERATURE & SYSTEMS",
+            "استهلاك الوقود والخزان  ·  ECONOMY" to "FUEL ECONOMY & TANK",
+            "حرارة المحرك" to "Engine temperature",
+            "دواسة الوقود" to "Throttle",
+            "جهد البطارية / الشحن" to "Battery / charging voltage",
+            "حرارة زيت المحرك" to "Engine oil temperature",
+            "اتصال Wi-Fi OBD2" to "Connect OBD2 via Wi-Fi",
+            "قطع الاتصال" to "Disconnect",
+            "واجهة التطبيق" to "App appearance",
+            "المظهر الداكن المعدني مع مؤشرات برتقالية نشط." to "Dark metallic theme with orange indicators is active.",
+            "التحديث التلقائي للبيانات" to "Automatic data refresh",
+            "التنبيه الصوتي عند اكتشاف مشكلة" to "Sound alert when a problem is detected",
+            "بيانات المركبة  /  VEHICLE" to "Vehicle data",
+            "إدخال أو تعديل رقم الشاصي VIN" to "Enter or edit VIN",
+            "تصفير بيانات الرحلة" to "Reset trip data",
+            "التقارير والمعلومات  /  REPORTS & ABOUT" to "Reports & information",
+            "إنشاء تقرير PDF" to "Create PDF report",
+            "مشاركة تقرير الفحص" to "Share diagnostic report",
+            "مركز القيادة" to "LIVE DASHBOARD",
+            "لوحة القيادة" to "LIVE DASHBOARD",
+            "حالة المركبة  /  HEALTH STATUS" to "VEHICLE HEALTH",
+            "البيانات الحية  /  LIVE SENSORS" to "LIVE DATA",
+            "أدوات التشخيص  /  DIAGNOSTICS" to "DIAGNOSTIC TOOLS",
+            "وضع القيادة المبسط  ·  SIMPLE DRIVE VIEW" to "SIMPLE DRIVE VIEW",
+            "▶ بدء الفحص الشامل OBD-II  ·  FULL SCAN" to "▶ START FULL OBD-II SCAN",
+            "تحديث البيانات الحية  ·  REFRESH" to "REFRESH LIVE DATA",
+            "إدخال / تعديل رقم الشاصي VIN" to "Enter / edit VIN",
+            "تصفير بيانات الرحلة والاستهلاك" to "Reset trip and fuel data",
+            "قراءة أكواد الأعطال  ·  READ DTC" to "READ DTC",
+            "مسح أكواد الأعطال  ·  CLEAR DTC" to "CLEAR DTC",
+            "تحديث القراءات" to "Refresh readings",
+            "اتصال بجهاز OBD2" to "Connect OBD2 device",
+            "العودة إلى لوحة الفحص" to "Back to dashboard",
+            "🔎 فحص شامل" to "🔎 FULL SCAN",
+            "↻ تحديث" to "↻ REFRESH",
+            "📄 تقرير" to "📄 REPORT",
+            "غير متصل" to "DISCONNECTED",
+            "متصل" to "CONNECTED"
+        )
+        val enToAr = arToEn.entries.associate { it.value to it.key }
+        return if (isArabicUi) enToAr[value] ?: value else arToEn[value] ?: value
+    }
+
     private fun applySingleLanguage(view: View) {
         if (view is TextView) {
             val original = view.text?.toString().orEmpty()
@@ -594,6 +644,7 @@ class MainActivity : Activity() {
                 val selected = if (isArabicUi) arabic else english
                 if (selected != null) view.text = selected.trim()
             }
+            view.text = localizedLabel(view.text.toString())
             view.textDirection = if (isArabicUi) View.TEXT_DIRECTION_FIRST_STRONG_RTL else View.TEXT_DIRECTION_FIRST_STRONG_LTR
         }
         if (view is android.view.ViewGroup) {
