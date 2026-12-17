@@ -100,35 +100,35 @@ class MainActivity : Activity() {
     }
 
     private fun createScreen() {
-        // Soft blue-grey, high-contrast light dashboard palette.
-        val navy = Color.rgb(237, 243, 248)
-        val card = Color.rgb(255, 255, 255)
-        val cyan = Color.rgb(0, 132, 166)
+        // Dark metallic dashboard palette with orange highlights, matching the supplied visual reference.
+        val navy = Color.rgb(10, 14, 20)
+        val card = Color.rgb(27, 32, 40)
+        val cyan = Color.rgb(235, 126, 35)
         val root = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setBackgroundColor(navy) }
         val scroll = ScrollView(this)
         val page = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(18), dp(20), dp(18), dp(30)) }
         page.addView(TextView(this).apply {
             text = "AUTODIAG PRO"; textSize = 25f; gravity = Gravity.CENTER
             typeface = android.graphics.Typeface.create("sans-serif-black", android.graphics.Typeface.BOLD)
-            letterSpacing = 0.08f; setTextColor(Color.rgb(25, 48, 68))
+            letterSpacing = 0.08f; setTextColor(Color.rgb(235, 239, 244))
         })
         page.addView(TextView(this).apply {
             text = "مركز تشخيص ومراقبة المركبة"; textSize = 14f; gravity = Gravity.CENTER
-            setTextColor(Color.rgb(91, 112, 128)); setPadding(0, dp(4), 0, dp(18))
+            setTextColor(Color.rgb(164, 174, 185)); setPadding(0, dp(4), 0, dp(18))
         })
         // Compact one-line identity strip; reclaimed space is reserved for live vehicle data.
         page.addView(TextView(this).apply {
             text = "SMART VEHICLE CENTER  ·  OBD2 LIVE  ·  SMART ALERTS"
             textSize = 10f; gravity = Gravity.CENTER
             letterSpacing = 0.04f
-            setTextColor(Color.rgb(35, 119, 137))
+            setTextColor(Color.rgb(235, 126, 35))
             setPadding(0, 0, 0, dp(8))
             maxLines = 1
         })
         val connectionCard = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER
             setPadding(dp(16), dp(14), dp(16), dp(14))
-            background = rounded(card, dp(18), Color.rgb(207, 220, 229), dp(1))
+            background = rounded(card, dp(18), Color.rgb(72, 81, 92), dp(1))
         }
         status = TextView(this).apply {
             text = "● غير متصل | DISCONNECTED"; textSize = 14f; gravity = Gravity.CENTER
@@ -137,7 +137,7 @@ class MainActivity : Activity() {
         connectionCard.addView(status)
         connectionCard.addView(Button(this).apply {
             text = "اتصال بجهاز OBD2  ·  CONNECT"; textSize = 14f; isAllCaps = false
-            setTextColor(Color.WHITE); background = rounded(Color.rgb(30, 112, 151), dp(12))
+            setTextColor(Color.WHITE); background = rounded(Color.rgb(197, 101, 29), dp(12))
             setOnClickListener { chooseConnection() }
         }, LinearLayout.LayoutParams(-1, dp(52)))
         page.addView(connectionCard)
@@ -158,7 +158,7 @@ class MainActivity : Activity() {
             }
         quickActions.addView(quickAction("🔎 فحص شامل", Color.rgb(17, 145, 125)) { scanAllDiagnostics() },
             LinearLayout.LayoutParams(0, dp(42), 1f).apply { marginEnd = dp(4) })
-        quickActions.addView(quickAction("↻ تحديث", Color.rgb(30, 112, 151)) { readLiveData() },
+        quickActions.addView(quickAction("↻ تحديث", Color.rgb(197, 101, 29)) { readLiveData() },
             LinearLayout.LayoutParams(0, dp(42), 1f).apply { marginStart = dp(2); marginEnd = dp(2) })
         quickActions.addView(quickAction("📄 تقرير", Color.rgb(44, 75, 105)) { exportPdfReport() },
             LinearLayout.LayoutParams(0, dp(42), 1f).apply { marginStart = dp(4) })
@@ -167,10 +167,10 @@ class MainActivity : Activity() {
         val gaugeCard = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER
             setPadding(dp(10), dp(10), dp(10), dp(10))
-            background = rounded(card, dp(18), Color.rgb(207, 220, 229), dp(1))
+            background = rounded(card, dp(18), Color.rgb(72, 81, 92), dp(1))
         }
-        rpmGauge = DashboardGauge(this, "RPM ×1000", 8000f, Color.rgb(27, 151, 164))
-        speedGauge = DashboardGauge(this, "km/h", 240f, Color.rgb(39, 158, 126))
+        rpmGauge = DashboardGauge(this, "RPM ×1000", 8000f, Color.rgb(235, 126, 35))
+        speedGauge = DashboardGauge(this, "km/h", 240f, Color.rgb(235, 126, 35))
         // Twin high-visibility digital gauges with a larger face and clear scale.
         val gaugeRow = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
@@ -187,17 +187,17 @@ class MainActivity : Activity() {
         lastUpdatedLabel = TextView(this).apply {
             text = "التحديث التلقائي: ينتظر الاتصال بجهاز OBD2"
             textSize = 12f; gravity = Gravity.CENTER
-            setTextColor(Color.rgb(75, 101, 120)); setPadding(0, dp(10), 0, dp(4))
+            setTextColor(Color.rgb(172, 182, 193)); setPadding(0, dp(10), 0, dp(4))
         }
         page.addView(lastUpdatedLabel)
         val quickStats = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER
             setPadding(0, dp(8), 0, dp(4))
         }
-        summaryTemp = TextView(this).apply { text = "-- °C"; textSize = 27f; gravity = Gravity.CENTER; setTextColor(Color.rgb(25, 48, 68)) }
-        summaryThrottle = TextView(this).apply { text = "-- %"; textSize = 27f; gravity = Gravity.CENTER; setTextColor(Color.rgb(25, 48, 68)) }
-        summaryVoltage = TextView(this).apply { text = "-- V"; textSize = 27f; gravity = Gravity.CENTER; setTextColor(Color.rgb(25, 48, 68)) }
-        summaryTransmissionTemp = TextView(this).apply { text = "-- °C"; textSize = 27f; gravity = Gravity.CENTER; setTextColor(Color.rgb(25, 48, 68)) }
+        summaryTemp = TextView(this).apply { text = "-- °C"; textSize = 27f; gravity = Gravity.CENTER; setTextColor(Color.rgb(235, 239, 244)) }
+        summaryThrottle = TextView(this).apply { text = "-- %"; textSize = 27f; gravity = Gravity.CENTER; setTextColor(Color.rgb(235, 239, 244)) }
+        summaryVoltage = TextView(this).apply { text = "-- V"; textSize = 27f; gravity = Gravity.CENTER; setTextColor(Color.rgb(235, 239, 244)) }
+        summaryTransmissionTemp = TextView(this).apply { text = "-- °C"; textSize = 27f; gravity = Gravity.CENTER; setTextColor(Color.rgb(235, 239, 244)) }
         val metricRow1 = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
         metricRow1.addView(quickMetric("حرارة المحرك", summaryTemp!!), LinearLayout.LayoutParams(0, dp(92), 1f).apply { marginEnd = dp(5) })
         metricRow1.addView(quickMetric("دواسة الوقود", summaryThrottle!!), LinearLayout.LayoutParams(0, dp(92), 1f).apply { marginStart = dp(5) })
@@ -218,7 +218,7 @@ class MainActivity : Activity() {
         page.addView(sectionTitle("البيانات الحية  /  LIVE SENSORS"))
         sensorPanel = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            background = rounded(card, dp(16), Color.rgb(207, 220, 229), dp(1))
+            background = rounded(card, dp(16), Color.rgb(72, 81, 92), dp(1))
             setPadding(dp(10), dp(10), dp(10), dp(5))
         }
         sensorPanel.addView(sensorLine("حرارة المحرك", "ENGINE COOLANT", "-- °C"))
@@ -272,12 +272,12 @@ class MainActivity : Activity() {
         diagnosticsPage.addView(TextView(this).apply {
             text = "DIAGNOSTICS CENTER"; textSize = 23f; gravity = Gravity.CENTER
             typeface = android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL)
-            setTextColor(Color.rgb(25, 48, 68)); setPadding(0, 0, 0, dp(8))
+            setTextColor(Color.rgb(235, 239, 244)); setPadding(0, 0, 0, dp(8))
         })
         diagnosticsPage.addView(TextView(this).apply {
             text = "الفحوصات المتقدمة · أكواد الأعطال · التقارير"
             textSize = 15f; gravity = Gravity.CENTER
-            setTextColor(Color.rgb(91, 112, 128)); setPadding(0, 0, 0, dp(18))
+            setTextColor(Color.rgb(164, 174, 185)); setPadding(0, 0, 0, dp(18))
         })
         val sensorEnd = page.indexOfChild(sensorPanel) + 1
         while (page.childCount > sensorEnd) {
@@ -298,29 +298,29 @@ class MainActivity : Activity() {
         }
         val dashboardTab = Button(this).apply {
             text = "① لوحة القيادة"; textSize = 14f; isAllCaps = false
-            setTextColor(Color.WHITE); background = rounded(Color.rgb(20, 112, 190), dp(12))
+            setTextColor(Color.WHITE); background = rounded(Color.rgb(197, 101, 29), dp(12))
         }
         val diagnosticsTab = Button(this).apply {
             text = "② الفحص والتقارير"; textSize = 14f; isAllCaps = false
-            setTextColor(Color.rgb(185, 205, 222)); background = rounded(Color.rgb(25, 43, 62), dp(12))
+            setTextColor(Color.rgb(194, 201, 210)); background = rounded(Color.rgb(48, 55, 65), dp(12))
         }
         navigation.addView(dashboardTab, LinearLayout.LayoutParams(0, dp(52), 1f).apply { marginEnd = dp(6) })
         navigation.addView(diagnosticsTab, LinearLayout.LayoutParams(0, dp(52), 1f).apply { marginStart = dp(6) })
         dashboardTab.setOnClickListener {
             scroll.visibility = View.VISIBLE
             diagnosticsScroll.visibility = View.GONE
-            dashboardTab.background = rounded(Color.rgb(20, 112, 190), dp(12))
-            diagnosticsTab.background = rounded(Color.rgb(25, 43, 62), dp(12))
+            dashboardTab.background = rounded(Color.rgb(197, 101, 29), dp(12))
+            diagnosticsTab.background = rounded(Color.rgb(48, 55, 65), dp(12))
             dashboardTab.setTextColor(Color.WHITE)
-            diagnosticsTab.setTextColor(Color.rgb(185, 205, 222))
+            diagnosticsTab.setTextColor(Color.rgb(194, 201, 210))
         }
         diagnosticsTab.setOnClickListener {
             scroll.visibility = View.GONE
             diagnosticsScroll.visibility = View.VISIBLE
-            diagnosticsTab.background = rounded(Color.rgb(20, 112, 190), dp(12))
-            dashboardTab.background = rounded(Color.rgb(25, 43, 62), dp(12))
+            diagnosticsTab.background = rounded(Color.rgb(197, 101, 29), dp(12))
+            dashboardTab.background = rounded(Color.rgb(48, 55, 65), dp(12))
             diagnosticsTab.setTextColor(Color.WHITE)
-            dashboardTab.setTextColor(Color.rgb(185, 205, 222))
+            dashboardTab.setTextColor(Color.rgb(194, 201, 210))
         }
         root.addView(navigation)
         root.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f))
@@ -333,7 +333,7 @@ class MainActivity : Activity() {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER
             setPadding(dp(22), dp(24), dp(22), dp(24))
-            setBackgroundColor(Color.rgb(8, 14, 22))
+            setBackgroundColor(Color.rgb(8, 10, 14))
         }
         root.addView(TextView(this).apply {
             text = "AUTODIAG PRO  ·  DRIVE"; textSize = 13f
@@ -429,7 +429,7 @@ class MainActivity : Activity() {
         orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER
         setPadding(dp(5), dp(8), dp(5), dp(8))
         background = rounded(Color.rgb(247, 250, 252), dp(13), Color.rgb(211, 224, 232), dp(1))
-        addView(TextView(this@MainActivity).apply { text = label; textSize = 13f; gravity = Gravity.CENTER; setTextColor(Color.rgb(91, 112, 128)) })
+        addView(TextView(this@MainActivity).apply { text = label; textSize = 13f; gravity = Gravity.CENTER; setTextColor(Color.rgb(164, 174, 185)) })
         value.textSize = 27f
         value.typeface = android.graphics.Typeface.create("sans-serif-black", android.graphics.Typeface.BOLD)
         addView(value)
@@ -1124,14 +1124,14 @@ class MainActivity : Activity() {
 
 private class DashboardGauge(context: android.content.Context, private val unit: String, private val maximum: Float, private val accent: Int) : View(context) {
     private val ringTrack = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = Color.rgb(220, 231, 237); style = Paint.Style.STROKE; strokeCap = Paint.Cap.ROUND
+        color = Color.rgb(73, 82, 94); style = Paint.Style.STROKE; strokeCap = Paint.Cap.ROUND
     }
     private val ringProgress = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE; strokeCap = Paint.Cap.ROUND
     }
-    private val facePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.rgb(248, 251, 253) }
+    private val facePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.rgb(35, 41, 50) }
     private val tickPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = Color.rgb(151, 171, 184); strokeWidth = 1.6f; strokeCap = Paint.Cap.ROUND
+        color = Color.rgb(111, 122, 135); strokeWidth = 1.6f; strokeCap = Paint.Cap.ROUND
     }
     private val labelPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         color = Color.rgb(75, 99, 116); textAlign = Paint.Align.CENTER
@@ -1139,11 +1139,11 @@ private class DashboardGauge(context: android.content.Context, private val unit:
     }
     // Larger, clean regular-weight numerals for readability without a heavy/bold appearance.
     private val valuePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = Color.rgb(20, 43, 62); textAlign = Paint.Align.CENTER
+        color = Color.rgb(244, 246, 249); textAlign = Paint.Align.CENTER
         typeface = android.graphics.Typeface.create("sans-serif", android.graphics.Typeface.NORMAL)
     }
     private val scalePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = Color.rgb(105, 126, 141); textAlign = Paint.Align.CENTER
+        color = Color.rgb(180, 188, 198); textAlign = Paint.Align.CENTER
         typeface = android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL)
     }
     private val unitPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -1219,7 +1219,7 @@ private class DashboardGauge(context: android.content.Context, private val unit:
 
         labelPaint.textSize = (side * 0.082f).coerceIn(11f, 15f)
         valuePaint.textSize = (side * 0.295f).coerceIn(38f, 54f)
-        valuePaint.color = if (alertState) alertColor else Color.rgb(20, 43, 62)
+        valuePaint.color = if (alertState) alertColor else Color.rgb(244, 246, 249)
         unitPaint.color = activeColor
         unitPaint.textSize = (side * 0.075f).coerceIn(10f, 13f)
         canvas.drawText(if (unit.equals("km/h", true)) "SPEED" else "ENGINE RPM", cx, cy - side * 0.19f, labelPaint)
