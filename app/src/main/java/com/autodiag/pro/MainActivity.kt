@@ -58,8 +58,8 @@ class MainActivity : Activity() {
     private var summaryTemp: TextView? = null
     private var summaryThrottle: TextView? = null
     private var summaryVoltage: TextView? = null
-    private var summaryTransmissionTemp: TextView? = null
-    private var drivingTransmissionTemp: TextView? = null
+    private var summaryEngineOilTemp: TextView? = null
+    private var drivingEngineOilTemp: TextView? = null
     private val readInProgress = AtomicBoolean(false)
     @Volatile private var diagnosticScanQueued = false
     private var tripFuelLiters = 0.0
@@ -197,13 +197,13 @@ class MainActivity : Activity() {
         summaryTemp = TextView(this).apply { text = "-- °C"; textSize = 27f; gravity = Gravity.CENTER; setTextColor(Color.rgb(235, 239, 244)) }
         summaryThrottle = TextView(this).apply { text = "-- %"; textSize = 27f; gravity = Gravity.CENTER; setTextColor(Color.rgb(235, 239, 244)) }
         summaryVoltage = TextView(this).apply { text = "-- V"; textSize = 27f; gravity = Gravity.CENTER; setTextColor(Color.rgb(235, 239, 244)) }
-        summaryTransmissionTemp = TextView(this).apply { text = "-- °C"; textSize = 27f; gravity = Gravity.CENTER; setTextColor(Color.rgb(235, 239, 244)) }
+        summaryEngineOilTemp = TextView(this).apply { text = "-- °C"; textSize = 27f; gravity = Gravity.CENTER; setTextColor(Color.rgb(235, 239, 244)) }
         val metricRow1 = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
         metricRow1.addView(quickMetric("حرارة المحرك", summaryTemp!!), LinearLayout.LayoutParams(0, dp(92), 1f).apply { marginEnd = dp(5) })
         metricRow1.addView(quickMetric("دواسة الوقود", summaryThrottle!!), LinearLayout.LayoutParams(0, dp(92), 1f).apply { marginStart = dp(5) })
         val metricRow2 = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
         metricRow2.addView(quickMetric("جهد البطارية / الشحن", summaryVoltage!!), LinearLayout.LayoutParams(0, dp(92), 1f).apply { marginEnd = dp(5) })
-        metricRow2.addView(quickMetric("حرارة زيت الفتيس", summaryTransmissionTemp!!), LinearLayout.LayoutParams(0, dp(92), 1f).apply { marginStart = dp(5) })
+        metricRow2.addView(quickMetric("حرارة زيت المحرك", summaryEngineOilTemp!!), LinearLayout.LayoutParams(0, dp(92), 1f).apply { marginStart = dp(5) })
         quickStats.addView(metricRow1)
         quickStats.addView(metricRow2, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(8) })
         page.addView(quickStats)
@@ -230,7 +230,7 @@ class MainActivity : Activity() {
         sensorPanel.addView(sensorLine("تصحيح الوقود القصير", "SHORT FUEL TRIM", "-- %"))
         sensorPanel.addView(sensorLine("تصحيح الوقود الطويل", "LONG FUEL TRIM", "-- %"))
         sensorPanel.addView(sensorLine("حساس الأكسجين", "O2 SENSOR", "-- V"))
-        sensorPanel.addView(sensorLine("حرارة زيت ناقل الحركة", "TRANSMISSION FLUID TEMP · PID 5C", "-- °C"))
+        sensorPanel.addView(sensorLine("حرارة زيت المحرك", "TRANSMISSION FLUID TEMP · PID 5C", "-- °C"))
         sensorPanel.addView(sensorLine("فحص الدينمو والشحن", "ALTERNATOR CHARGING VOLTAGE", "شغّل المحرك للفحص"))
         sensorPanel.addView(sensorLine("استهلاك الوقود اللحظي", "ESTIMATED INSTANT FUEL · L/100 KM", "--"))
         sensorPanel.addView(sensorLine("متوسط استهلاك الرحلة", "TRIP FUEL AVERAGE · L/100 KM", "--"))
@@ -459,7 +459,7 @@ class MainActivity : Activity() {
             text = "— °C"; textSize = 25f; gravity = Gravity.CENTER
             setTextColor(Color.rgb(65, 210, 165))
         }
-        drivingTransmissionTemp = TextView(this).apply {
+        drivingEngineOilTemp = TextView(this).apply {
             text = "— °C"; textSize = 23f; gravity = Gravity.CENTER
             setTextColor(Color.rgb(245, 190, 85))
         }
@@ -475,7 +475,7 @@ class MainActivity : Activity() {
         }
         metrics.addView(metric("دوران المحرك", drivingRpm!!), LinearLayout.LayoutParams(0, -2, 1f).apply { marginEnd = dp(7) })
         metrics.addView(metric("حرارة المحرك", drivingTemp!!), LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = dp(4); marginEnd = dp(4) })
-        metrics.addView(metric("حرارة زيت الفتيس", drivingTransmissionTemp!!), LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = dp(4) })
+        metrics.addView(metric("حرارة زيت المحرك", drivingEngineOilTemp!!), LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = dp(4) })
         root.addView(metrics)
         drivingAlert = TextView(this).apply {
             text = "بانتظار بيانات السيارة"; textSize = 14f; gravity = Gravity.CENTER
@@ -486,7 +486,7 @@ class MainActivity : Activity() {
         addButton(root, "تحديث القراءات", Color.rgb(27, 92, 125)) { readLiveData() }
         addButton(root, "اتصال بجهاز OBD2", Color.rgb(31, 76, 104)) { chooseConnection() }
         addButton(root, "العودة إلى لوحة الفحص", Color.rgb(47, 58, 72)) {
-            drivingSpeed = null; drivingRpm = null; drivingTemp = null; drivingTransmissionTemp = null; drivingAlert = null
+            drivingSpeed = null; drivingRpm = null; drivingTemp = null; drivingEngineOilTemp = null; drivingAlert = null
             createScreen()
         }
         setContentView(root)
@@ -1008,7 +1008,7 @@ class MainActivity : Activity() {
                 val throttle = sendCommand("0111"); val intake = sendCommand("010F"); val maf = sendCommand("0110")
                 val map = sendCommand("010B"); val voltage = sendCommand("0142"); val stft = sendCommand("0106")
                 val ltft = sendCommand("0107"); val o2 = sendCommand("0114")
-                val transmissionTemp = sendCommand("015C")
+                val engineOilTemp = sendCommand("015C")
                 val fuelLevel = runCatching { sendCommand("012F") }.getOrNull()
                 val fuelPressure = runCatching { sendCommand("010A") }.getOrNull()
                 val rpmValue = decodeNumber(rpm, "410C")?.let { it / 4 }
@@ -1022,8 +1022,8 @@ class MainActivity : Activity() {
                 val stftValue = decodeNumber(stft, "4106")?.let { (it - 128) * 100f / 128f }
                 val ltftValue = decodeNumber(ltft, "4107")?.let { (it - 128) * 100f / 128f }
                 val o2Value = decodeNumber(o2, "4114")?.let { it / 200f }
-                // SAE J1979 Mode 01 PID 5C: transmission fluid temperature in °C = A - 40.
-                val transmissionTempValue = decodeNumber(transmissionTemp, "415C")?.minus(40)
+                // SAE J1979 Mode 01 PID 5C: engine oil temperature in °C = A - 40.
+                val engineOilTempValue = decodeNumber(engineOilTemp, "415C")?.minus(40)
                 val fuelLevelValue = decodeNumber(fuelLevel.orEmpty(), "412F")?.let { it * 100f / 255f }
                 val fuelPressureValue = decodeNumber(fuelPressure.orEmpty(), "410A")?.let { it * 3 }
                 runOnUiThread {
@@ -1058,8 +1058,8 @@ class MainActivity : Activity() {
                     speedValue?.let { drivingSpeed?.text = it.toString() }
                     rpmValue?.let { drivingRpm?.text = "$it rpm" }
                     coolantValue?.let { drivingTemp?.text = "$it °C"; summaryTemp?.text = "$it °C" }
-                    transmissionTempValue?.let { drivingTransmissionTemp?.text = "$it °C"; summaryTransmissionTemp?.text = "$it °C" }
-                        ?: run { drivingTransmissionTemp?.text = "N/A"; summaryTransmissionTemp?.text = "N/A" }
+                    engineOilTempValue?.let { drivingEngineOilTemp?.text = "$it °C"; summaryEngineOilTemp?.text = "$it °C" }
+                        ?: run { drivingEngineOilTemp?.text = "N/A"; summaryEngineOilTemp?.text = "N/A" }
                     throttleValue?.let { summaryThrottle?.text = "%.1f %%".format(it) }
                     voltageValue?.let { summaryVoltage?.text = "%.2f V".format(it) }
 
@@ -1121,7 +1121,7 @@ class MainActivity : Activity() {
                         appendLine("السرعة: ${speedValue?.let { "$it km/h" } ?: "غير متاح"}")
                         appendLine("دوران المحرك: ${rpmValue?.let { "$it rpm" } ?: "غير متاح"}")
                         appendLine("حرارة المحرك: ${coolantValue?.let { "$it °C" } ?: "غير متاح"}")
-                        appendLine("حرارة زيت الفتيس: ${transmissionTempValue?.let { "$it °C" } ?: "غير مدعوم"}")
+                        appendLine("حرارة زيت المحرك: ${engineOilTempValue?.let { "$it °C" } ?: "غير مدعوم"}")
                         appendLine("تدفق الهواء MAF: ${mafValue?.let { "%.2f g/s".format(it) } ?: "غير مدعوم"}")
                         appendLine("جهد البطارية/الشحن: ${voltageValue?.let { "%.2f V".format(it) } ?: "غير متاح"}")
                         appendLine("نسبة الوقود في الخزان: ${fuelLevelValue?.let { "%.1f %%".format(it) } ?: "غير مدعوم"}")
@@ -1142,9 +1142,9 @@ class MainActivity : Activity() {
                         if (ltftState != "normal" && ltftState != "unavailable") "تصحيح الوقود الطويل خارج النطاق الإرشادي: %.1f %%".format(ltftValue) else null)
                     updateSensor(8, o2Value?.let { "%.3f V".format(it) } ?: "غير مدعوم",
                         if (o2Value == null) "unavailable" else "normal")
-                    val transmissionState = sensorState(transmissionTempValue?.toFloat(), high = 120f, criticalHigh = 130f)
-                    updateSensor(9, transmissionTempValue?.let { "$it °C" } ?: "غير مدعوم", transmissionState,
-                        if (transmissionState == "high") "درجة حرارة زيت ناقل الحركة مرتفعة جداً: $transmissionTempValue °C — أوقف السيارة بأمان وافحص النظام." else if (transmissionState == "warning") "درجة حرارة زيت ناقل الحركة مرتفعة: $transmissionTempValue °C — راجع مواصفات الشركة المصنعة." else null)
+                    val transmissionState = sensorState(engineOilTempValue?.toFloat(), high = 120f, criticalHigh = 130f)
+                    updateSensor(9, engineOilTempValue?.let { "$it °C" } ?: "غير مدعوم", transmissionState,
+                        if (transmissionState == "high") "درجة حرارة زيت المحرك مرتفعة جداً: $engineOilTempValue °C — أوقف السيارة بأمان وافحص النظام." else if (transmissionState == "warning") "درجة حرارة زيت المحرك مرتفعة: $engineOilTempValue °C — راجع مواصفات الشركة المصنعة." else null)
 
                     refreshAlertSummary()
                     playAlertToneIfNeeded()
