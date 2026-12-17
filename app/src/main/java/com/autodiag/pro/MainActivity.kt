@@ -364,7 +364,7 @@ class MainActivity : Activity() {
             setTextColor(Color.WHITE); background = rounded(Color.rgb(197, 101, 29), dp(12))
         }
         val diagnosticsTab = Button(this).apply {
-            text = "② الفحص والتقارير"; textSize = 14f; isAllCaps = false
+            text = "② الفحص"; textSize = 14f; isAllCaps = false
             setTextColor(Color.rgb(194, 201, 210)); background = rounded(Color.rgb(48, 55, 65), dp(12))
         }
         val reportTab = Button(this).apply {
@@ -501,8 +501,8 @@ class MainActivity : Activity() {
     private fun quickMetric(label: String, value: TextView): LinearLayout = LinearLayout(this).apply {
         orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER
         setPadding(dp(5), dp(8), dp(5), dp(8))
-        background = rounded(Color.rgb(247, 250, 252), dp(13), Color.rgb(211, 224, 232), dp(1))
-        addView(TextView(this@MainActivity).apply { text = label; textSize = 13f; gravity = Gravity.CENTER; setTextColor(Color.rgb(164, 174, 185)) })
+        background = rounded(Color.rgb(34, 40, 49), dp(13), Color.rgb(197, 101, 29), dp(1))
+        addView(TextView(this@MainActivity).apply { text = label; textSize = 13f; gravity = Gravity.CENTER; setTextColor(Color.rgb(184, 194, 205)) })
         value.textSize = 27f
         value.typeface = android.graphics.Typeface.create("sans-serif-black", android.graphics.Typeface.BOLD)
         addView(value)
