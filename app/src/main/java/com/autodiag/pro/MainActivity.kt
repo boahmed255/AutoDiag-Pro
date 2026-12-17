@@ -228,18 +228,18 @@ class MainActivity : Activity() {
         })
         rpmGauge = DashboardGauge(this, "RPM ×1000", 8000f, Color.rgb(235, 126, 35))
         speedGauge = DashboardGauge(this, "km/h", 240f, Color.rgb(235, 126, 35))
-        // Twin high-visibility digital gauges with a larger face and clear scale.
+        // Compact twin circular gauges leave more room for live sensor details.
         val gaugeRow = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER
         }
-        gaugeRow.addView(rpmGauge, LinearLayout.LayoutParams(0, dp(232), 1f).apply {
-            marginEnd = dp(5)
+        gaugeRow.addView(rpmGauge, LinearLayout.LayoutParams(0, dp(166), 1f).apply {
+            marginEnd = dp(4)
         })
-        gaugeRow.addView(speedGauge, LinearLayout.LayoutParams(0, dp(232), 1f).apply {
-            marginStart = dp(5)
+        gaugeRow.addView(speedGauge, LinearLayout.LayoutParams(0, dp(166), 1f).apply {
+            marginStart = dp(4)
         })
-        gaugeCard.addView(gaugeRow, LinearLayout.LayoutParams(-1, dp(232)))
+        gaugeCard.addView(gaugeRow, LinearLayout.LayoutParams(-1, dp(166)))
         page.addView(gaugeCard)
         lastUpdatedLabel = TextView(this).apply {
             text = "التحديث التلقائي: ينتظر الاتصال بجهاز OBD2"
@@ -249,18 +249,20 @@ class MainActivity : Activity() {
         page.addView(lastUpdatedLabel)
         val quickStats = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER
-            setPadding(0, dp(8), 0, dp(4))
+            setPadding(0, dp(5), 0, dp(3))
         }
         summaryTemp = TextView(this).apply { text = "-- °C"; textSize = 27f; gravity = Gravity.CENTER; setTextColor(Color.rgb(235, 239, 244)) }
         summaryThrottle = TextView(this).apply { text = "-- %"; textSize = 27f; gravity = Gravity.CENTER; setTextColor(Color.rgb(235, 239, 244)) }
         summaryVoltage = TextView(this).apply { text = "-- V"; textSize = 27f; gravity = Gravity.CENTER; setTextColor(Color.rgb(235, 239, 244)) }
         summaryEngineOilTemp = TextView(this).apply { text = "-- °C"; textSize = 27f; gravity = Gravity.CENTER; setTextColor(Color.rgb(235, 239, 244)) }
         val metricRow1 = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-        metricRow1.addView(quickMetric("حرارة المحرك", summaryTemp!!), LinearLayout.LayoutParams(0, dp(92), 1f).apply { marginEnd = dp(5) })
-        metricRow1.addView(quickMetric("دواسة الوقود", summaryThrottle!!), LinearLayout.LayoutParams(0, dp(92), 1f).apply { marginStart = dp(5) })
+        metricRow1.gravity = Gravity.CENTER
+        metricRow1.addView(quickMetric("حرارة المحرك", summaryTemp!!), LinearLayout.LayoutParams(0, dp(108), 1f))
+        metricRow1.addView(quickMetric("دواسة الوقود", summaryThrottle!!), LinearLayout.LayoutParams(0, dp(108), 1f))
         val metricRow2 = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-        metricRow2.addView(quickMetric("جهد البطارية / الشحن", summaryVoltage!!), LinearLayout.LayoutParams(0, dp(92), 1f).apply { marginEnd = dp(5) })
-        metricRow2.addView(quickMetric("حرارة زيت المحرك", summaryEngineOilTemp!!), LinearLayout.LayoutParams(0, dp(92), 1f).apply { marginStart = dp(5) })
+        metricRow2.gravity = Gravity.CENTER
+        metricRow2.addView(quickMetric("جهد البطارية / الشحن", summaryVoltage!!), LinearLayout.LayoutParams(0, dp(108), 1f))
+        metricRow2.addView(quickMetric("حرارة زيت المحرك", summaryEngineOilTemp!!), LinearLayout.LayoutParams(0, dp(108), 1f))
         quickStats.addView(metricRow1)
         quickStats.addView(metricRow2, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(8) })
         page.addView(quickStats)
@@ -759,11 +761,19 @@ class MainActivity : Activity() {
     private fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()
     private fun quickMetric(label: String, value: TextView): LinearLayout = LinearLayout(this).apply {
         orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER
-        setPadding(dp(5), dp(8), dp(5), dp(8))
-        background = rounded(Color.rgb(34, 40, 49), dp(13), Color.rgb(197, 101, 29), dp(1))
-        addView(TextView(this@MainActivity).apply { text = label; textSize = 13f; gravity = Gravity.CENTER; setTextColor(Color.rgb(184, 194, 205)) })
-        value.textSize = 27f
-        value.typeface = android.graphics.Typeface.create("sans-serif-black", android.graphics.Typeface.BOLD)
+        setPadding(dp(5), dp(7), dp(5), dp(7))
+        background = android.graphics.drawable.GradientDrawable().apply {
+            shape = android.graphics.drawable.GradientDrawable.OVAL
+            setColor(Color.rgb(29, 38, 49))
+            setStroke(dp(1), Color.rgb(197, 101, 29))
+        }
+        addView(TextView(this@MainActivity).apply {
+            text = label; textSize = 10f; gravity = Gravity.CENTER
+            maxLines = 2
+            setTextColor(Color.rgb(184, 194, 205))
+        })
+        value.textSize = 19f
+        value.typeface = android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.BOLD)
         addView(value)
     }
 
@@ -780,12 +790,12 @@ class MainActivity : Activity() {
         textSize = 15f
         typeface = android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL)
         gravity = Gravity.CENTER_VERTICAL
-        minHeight = dp(92)
-        textSize = 13f
-        setLineSpacing(dp(3).toFloat(), 1f)
+        minHeight = dp(66)
+        textSize = 12f
+        setLineSpacing(dp(2).toFloat(), 1f)
         setTextColor(Color.rgb(225, 231, 238))
-        setPadding(dp(16), dp(13), dp(16), dp(13))
-        background = rounded(Color.rgb(34, 40, 49), dp(13), Color.rgb(197, 101, 29), dp(1))
+        setPadding(dp(10), dp(8), dp(10), dp(8))
+        background = rounded(Color.rgb(34, 40, 49), dp(11), Color.rgb(197, 101, 29), dp(1))
         layoutParams = LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(8) }
     }
 
@@ -821,7 +831,7 @@ class MainActivity : Activity() {
         return "normal"
     }
 
-    // Audible warning is rate-limited and only sounds when the alert set changes.
+    // Play exactly one short beep when a new active alert set appears.
     private fun playAlertToneIfNeeded() {
         if (!getSharedPreferences("autodiag_settings", MODE_PRIVATE).getBoolean("alert_sound", true)) return
         if (liveAlerts.isEmpty()) {
@@ -830,7 +840,7 @@ class MainActivity : Activity() {
         }
         val key = liveAlerts.distinct().sorted().joinToString("|")
         val now = android.os.SystemClock.elapsedRealtime()
-        if (key == lastAlertToneKey && now - lastAlertToneAt < 15000L) return
+        if (key == lastAlertToneKey) return
         lastAlertToneKey = key
         lastAlertToneAt = now
         try {
