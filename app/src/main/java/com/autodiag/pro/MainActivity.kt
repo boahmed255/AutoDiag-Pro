@@ -636,6 +636,7 @@ class MainActivity : Activity() {
     }
 
     private fun startAutoRefresh() {
+        if (!getSharedPreferences("autodiag_settings", MODE_PRIVATE).getBoolean("auto_refresh", true)) return
         autoRefreshEnabled = true
         refreshHandler.removeCallbacks(autoRefreshTask)
         lastUpdatedLabel?.text = "● التحديث التلقائي نشط · كل دورة بعد اكتمال القراءة"
