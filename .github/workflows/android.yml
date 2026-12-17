@@ -11,6 +11,11 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
+    env:
+      ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+      ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+      ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+      ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -38,34 +43,47 @@ jobs:
         with:
           gradle-version: "8.9"
 
+      - name: Build installable debug APK
+        run: gradle --no-daemon clean assembleDebug
+
+      - name: Verify debug APK exists
+        run: test -s app/build/outputs/apk/debug/app-debug.apk
+
+      - name: Upload installable debug APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: AutoDiag-Pro-debug-APK
+          path: app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 30
+
       - name: Check signing secrets
+        id: signing
         shell: bash
-        env:
-          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
-          STORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
-          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
-          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
-          if [ -z "$KEYSTORE_B64" ] || [ -z "$STORE_PASSWORD" ] || [ -z "$KEY_ALIAS" ] || [ -z "$KEY_PASSWORD" ]; then
-            echo "::error::Signing secrets are not configured. Add the four Android signing secrets in GitHub repository Settings > Secrets and variables > Actions."
-            exit 1
+          if [ -z "$ANDROID_KEYSTORE_BASE64" ] || [ -z "$ANDROID_KEYSTORE_PASSWORD" ] || [ -z "$ANDROID_KEY_ALIAS" ] || [ -z "$ANDROID_KEY_PASSWORD" ]; then
+            echo "configured=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::Signing secrets are not configured. The installable debug APK was built and uploaded; signed release steps are skipped."
+            exit 0
           fi
-          echo "$KEYSTORE_B64" | base64 --decode > "$RUNNER_TEMP/autodiag-release.p12"
+          echo "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/autodiag-release.p12"
+          test -s "$RUNNER_TEMP/autodiag-release.p12"
           echo "ANDROID_KEYSTORE_PATH=$RUNNER_TEMP/autodiag-release.p12" >> "$GITHUB_ENV"
-          echo "ANDROID_KEYSTORE_PASSWORD=$STORE_PASSWORD" >> "$GITHUB_ENV"
-          echo "ANDROID_KEY_ALIAS=$KEY_ALIAS" >> "$GITHUB_ENV"
-          echo "ANDROID_KEY_PASSWORD=$KEY_PASSWORD" >> "$GITHUB_ENV"
+          echo "configured=true" >> "$GITHUB_OUTPUT"
 
       - name: Build signed release APK
-        run: gradle --no-daemon clean assembleRelease
+        if: steps.signing.outputs.configured == 'true'
+        run: gradle --no-daemon assembleRelease
 
       - name: Verify APK signature
+        if: steps.signing.outputs.configured == 'true'
         run: |
           APK="app/build/outputs/apk/release/app-release.apk"
           test -s "$APK"
           apksigner verify --verbose --print-certs "$APK"
 
       - name: Upload signed APK artifact
+        if: steps.signing.outputs.configured == 'true'
         uses: actions/upload-artifact@v4
         with:
           name: AutoDiag-Pro-signed-APK
@@ -74,7 +92,7 @@ jobs:
           retention-days: 30
 
       - name: Publish signed APK to GitHub Releases
-        if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
+        if: steps.signing.outputs.configured == 'true' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
