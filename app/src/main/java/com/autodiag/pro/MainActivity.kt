@@ -498,50 +498,85 @@ class MainActivity : Activity() {
         val reportScroll = ScrollView(this).apply { visibility = View.GONE; addView(reportPage) }
         scroll.addView(page)
 
+        // Larger bottom navigation with separate icon and readable label.
         val navigation = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
-            setPadding(dp(8), dp(8), dp(8), dp(8))
-            background = rounded(Color.rgb(17, 23, 31), dp(18), Color.rgb(55, 66, 79), dp(1))
+            gravity = Gravity.CENTER
+            setPadding(dp(7), dp(7), dp(7), dp(7))
+            background = rounded(Color.rgb(17, 23, 31), dp(18), Color.rgb(70, 82, 96), dp(1))
         }
-        val dashboardTab = Button(this).apply {
-            text = "⌂ الرئيسية"; textSize = 12f; isAllCaps = false
-            setTextColor(Color.WHITE); background = rounded(Color.rgb(197, 101, 29), dp(12))
+        val navItems = mutableListOf<LinearLayout>()
+        val navIcons = mutableListOf<TextView>()
+        val navLabels = mutableListOf<TextView>()
+        val navNames = if (isArabicUi)
+            listOf("الرئيسية", "الفحص", "التقارير", "الإعدادات")
+        else listOf("Home", "Scan", "Reports", "Settings")
+        val navSymbols = listOf("⌂", "⌕", "▤", "⚙")
+        fun makeNavItem(index: Int): LinearLayout {
+            val item = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                gravity = Gravity.CENTER
+                isClickable = true
+                isFocusable = true
+                setPadding(dp(2), dp(5), dp(2), dp(5))
+                background = rounded(Color.rgb(48, 55, 65), dp(12))
+                contentDescription = navNames[index]
+            }
+            val symbol = TextView(this).apply {
+                text = navSymbols[index]
+                textSize = 22f
+                gravity = Gravity.CENTER
+                includeFontPadding = false
+                setTextColor(Color.rgb(194, 201, 210))
+            }
+            val label = TextView(this).apply {
+                text = navNames[index]
+                textSize = 11f
+                gravity = Gravity.CENTER
+                maxLines = 1
+                includeFontPadding = false
+                setTextColor(Color.rgb(194, 201, 210))
+                typeface = android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL)
+            }
+            item.addView(symbol, LinearLayout.LayoutParams(-1, dp(27)))
+            item.addView(label, LinearLayout.LayoutParams(-1, dp(20)))
+            item.setOnClickListener { selectTab(index) }
+            navItems.add(item)
+            navIcons.add(symbol)
+            navLabels.add(label)
+            return item
         }
-        val diagnosticsTab = Button(this).apply {
-            text = "⌕ الفحص"; textSize = 12f; isAllCaps = false
-            setTextColor(Color.rgb(194, 201, 210)); background = rounded(Color.rgb(48, 55, 65), dp(12))
+        for (index in 0..3) {
+            navigation.addView(makeNavItem(index), LinearLayout.LayoutParams(0, dp(62), 1f).apply {
+                if (index > 0) marginStart = dp(5)
+            })
         }
-        val reportTab = Button(this).apply {
-            text = "▤ التقارير"; textSize = 11f; isAllCaps = false
-            setTextColor(Color.rgb(194, 201, 210)); background = rounded(Color.rgb(48, 55, 65), dp(12))
-        }
-        val settingsTab = Button(this).apply {
-            text = "⚙ الإعدادات"; textSize = 11f; isAllCaps = false
-            setTextColor(Color.rgb(194, 201, 210)); background = rounded(Color.rgb(48, 55, 65), dp(12))
-        }
-        navigation.addView(dashboardTab, LinearLayout.LayoutParams(0, dp(50), 1f).apply { marginEnd = dp(2) })
-        navigation.addView(diagnosticsTab, LinearLayout.LayoutParams(0, dp(50), 1f).apply { marginStart = dp(2); marginEnd = dp(2) })
-        navigation.addView(reportTab, LinearLayout.LayoutParams(0, dp(50), 1f).apply { marginStart = dp(2); marginEnd = dp(2) })
-        navigation.addView(settingsTab, LinearLayout.LayoutParams(0, dp(50), 1f).apply { marginStart = dp(2) })
         fun selectTab(selected: Int) {
             scroll.visibility = if (selected == 0) View.VISIBLE else View.GONE
             diagnosticsScroll.visibility = if (selected == 1) View.VISIBLE else View.GONE
             reportScroll.visibility = if (selected == 2) View.VISIBLE else View.GONE
             settingsScroll.visibility = if (selected == 3) View.VISIBLE else View.GONE
-            listOf(dashboardTab, diagnosticsTab, reportTab, settingsTab).forEachIndexed { index, button ->
-                button.background = rounded(if (index == selected) Color.rgb(197, 101, 29) else Color.rgb(48, 55, 65), dp(12))
-                button.setTextColor(if (index == selected) Color.WHITE else Color.rgb(194, 201, 210))
+            navItems.forEachIndexed { index, item ->
+                val active = index == selected
+                item.background = rounded(
+                    if (active) Color.rgb(197, 101, 29) else Color.rgb(39, 47, 58),
+                    dp(12),
+                    if (active) Color.rgb(235, 145, 70) else Color.rgb(65, 76, 90),
+                    dp(1)
+                )
+                val tint = if (active) Color.WHITE else Color.rgb(164, 176, 190)
+                navIcons[index].setTextColor(tint)
+                navLabels[index].setTextColor(tint)
+                item.contentDescription = navNames[index] + if (active) {
+                    if (isArabicUi) "، الصفحة الحالية" else ", selected"
+                } else ""
             }
         }
-        dashboardTab.setOnClickListener { selectTab(0) }
-        diagnosticsTab.setOnClickListener { selectTab(1) }
-        reportTab.setOnClickListener { selectTab(2) }
-        settingsTab.setOnClickListener { selectTab(3) }
         root.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f))
         root.addView(diagnosticsScroll, LinearLayout.LayoutParams(-1, 0, 1f))
         root.addView(reportScroll, LinearLayout.LayoutParams(-1, 0, 1f))
         root.addView(settingsScroll, LinearLayout.LayoutParams(-1, 0, 1f))
-        root.addView(navigation, LinearLayout.LayoutParams(-1, dp(66)))
+        root.addView(navigation, LinearLayout.LayoutParams(-1, dp(78)))
         setContentView(root)
         root.layoutDirection = if (isArabicUi) View.LAYOUT_DIRECTION_RTL else View.LAYOUT_DIRECTION_LTR
         applySingleLanguage(root)
