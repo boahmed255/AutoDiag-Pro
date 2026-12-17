@@ -554,8 +554,8 @@ class MainActivity : Activity() {
             val separator = separators.firstOrNull { original.contains(it) }
             if (separator != null) {
                 val parts = original.split(separator).filter { it.isNotBlank() }
-                val arabic = parts.firstOrNull { part -> part.any { it in '\\u0600'..\u0027\\u06FF' } }
-                val english = parts.firstOrNull { part -> part.any { it in 'A'..\u0027Z' || it in 'a'..\u0027z' } }
+                val arabic = parts.firstOrNull { part -> part.any { it.code in 0x0600..0x06FF } }
+                val english = parts.firstOrNull { part -> part.any { it in 'A'..'Z' || it in 'a'..'z' } }
                 val selected = if (isArabicUi) arabic else english
                 if (selected != null) view.text = selected.trim()
             }
@@ -1395,8 +1395,8 @@ class MainActivity : Activity() {
     private fun localizeStatus(message: String): String {
         val parts = message.split(" | ", " / ")
         if (parts.size > 1) {
-            val arabic = parts.firstOrNull { part -> part.any { it in '\\u0600'..\u0027\\u06FF' } }
-            val english = parts.firstOrNull { part -> part.any { it in 'A'..\u0027Z' || it in 'a'..\u0027z' } }
+            val arabic = parts.firstOrNull { part -> part.any { it.code in 0x0600..0x06FF } }
+            val english = parts.firstOrNull { part -> part.any { it in 'A'..'Z' || it in 'a'..'z' } }
             if (isArabicUi && arabic != null) return arabic.trim()
             if (!isArabicUi && english != null) return english.trim()
         }
