@@ -301,11 +301,16 @@ class MainActivity : Activity() {
             setTextColor(Color.WHITE); background = rounded(Color.rgb(20, 112, 190), dp(12))
         }
         val diagnosticsTab = Button(this).apply {
-            text = "② الفحص والتقارير"; textSize = 14f; isAllCaps = false
+            text = "② الفحص والتقارير"; textSize = 13f; isAllCaps = false
             setTextColor(Color.rgb(185, 205, 222)); background = rounded(Color.rgb(25, 43, 62), dp(12))
         }
-        navigation.addView(dashboardTab, LinearLayout.LayoutParams(0, dp(52), 1f).apply { marginEnd = dp(6) })
-        navigation.addView(diagnosticsTab, LinearLayout.LayoutParams(0, dp(52), 1f).apply { marginStart = dp(6) })
+        val settingsTab = Button(this).apply {
+            text = "⚙ الإعدادات"; textSize = 13f; isAllCaps = false
+            setTextColor(Color.rgb(185, 205, 222)); background = rounded(Color.rgb(25, 43, 62), dp(12))
+        }
+        navigation.addView(dashboardTab, LinearLayout.LayoutParams(0, dp(52), 1f).apply { marginEnd = dp(4) })
+        navigation.addView(diagnosticsTab, LinearLayout.LayoutParams(0, dp(52), 1f).apply { marginStart = dp(2); marginEnd = dp(2) })
+        navigation.addView(settingsTab, LinearLayout.LayoutParams(0, dp(52), 1f).apply { marginStart = dp(4) })
         dashboardTab.setOnClickListener {
             scroll.visibility = View.VISIBLE
             diagnosticsScroll.visibility = View.GONE
@@ -319,13 +324,60 @@ class MainActivity : Activity() {
             diagnosticsScroll.visibility = View.VISIBLE
             diagnosticsTab.background = rounded(Color.rgb(20, 112, 190), dp(12))
             dashboardTab.background = rounded(Color.rgb(25, 43, 62), dp(12))
+            settingsTab.background = rounded(Color.rgb(25, 43, 62), dp(12))
             diagnosticsTab.setTextColor(Color.WHITE)
             dashboardTab.setTextColor(Color.rgb(185, 205, 222))
+            settingsTab.setTextColor(Color.rgb(185, 205, 222))
         }
+        settingsTab.setOnClickListener { showSettingsDialog() }
         root.addView(navigation)
         root.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f))
         root.addView(diagnosticsScroll, LinearLayout.LayoutParams(-1, 0, 1f))
         setContentView(root)
+    }
+
+    private fun showSettingsDialog() {
+        val content = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(20), dp(8), dp(20), dp(8))
+        }
+        content.addView(TextView(this).apply {
+            text = "إعدادات AutoDiag-Pro"
+            textSize = 18f
+            setTextColor(Color.rgb(25, 48, 68))
+            setPadding(0, 0, 0, dp(12))
+        })
+        val refreshSwitch = Switch(this).apply {
+            text = "التحديث التلقائي للبيانات الحية"
+            textSize = 14f
+            isChecked = autoRefreshEnabled
+            setOnCheckedChangeListener { _, enabled ->
+                if (enabled && isConnected()) startAutoRefresh()
+                else if (!enabled) stopAutoRefresh()
+                else {
+                    isChecked = false
+                    Toast.makeText(this@MainActivity, "اتصل بمحول OBD2 أولاً", Toast.LENGTH_SHORT).show()
+                }
+            }
+        }
+        content.addView(refreshSwitch)
+        content.addView(TextView(this).apply {
+            text = "الاتصال: " + if (isConnected()) "متصل" else "غير متصل"
+            textSize = 14f
+            setTextColor(Color.rgb(91, 112, 128))
+            setPadding(0, dp(12), 0, dp(4))
+        })
+        content.addView(TextView(this).apply {
+            text = "نوع الاتصال المدعوم: Bluetooth Classic (ELM327 SPP) أو Wi-Fi OBD-II."
+            textSize = 13f
+            setTextColor(Color.rgb(91, 112, 128))
+            setPadding(0, dp(4), 0, dp(8))
+        })
+        AlertDialog.Builder(this)
+            .setTitle("⚙ الإعدادات / SETTINGS")
+            .setView(content)
+            .setPositiveButton("إغلاق", null)
+            .show()
     }
 
     private fun createDrivingScreen() {
