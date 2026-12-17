@@ -838,11 +838,11 @@ class MainActivity : Activity() {
             lastAlertToneKey = ""
             return
         }
-        val key = liveAlerts.distinct().sorted().joinToString("|")
-        val now = android.os.SystemClock.elapsedRealtime()
+        // Ignore changing numeric readings so one continuing fault cannot beep on every refresh.
+        val key = liveAlerts.distinct().map { it.replace(Regex("\\d+(?:\\.\\d+)?"), "#") }.sorted().joinToString("|")
         if (key == lastAlertToneKey) return
         lastAlertToneKey = key
-        lastAlertToneAt = now
+        lastAlertToneAt = android.os.SystemClock.elapsedRealtime()
         try {
             if (toneGenerator == null) toneGenerator = ToneGenerator(AudioManager.STREAM_ALARM, 75)
             toneGenerator?.startTone(ToneGenerator.TONE_PROP_BEEP, 450)
