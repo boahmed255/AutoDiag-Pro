@@ -269,6 +269,7 @@ class MainActivity : Activity() {
             setTextColor(Color.rgb(164, 174, 185)); setPadding(0, 0, 0, dp(18))
         })
         addButton(reportPage, "إنشاء تقرير PDF  ·  EXPORT PDF", Color.rgb(31, 105, 145)) { exportPdfReport() }
+        addButton(reportPage, "تصدير البيانات CSV  ·  EXPORT CSV", Color.rgb(34, 116, 88)) { exportCsvReport() }
         addButton(reportPage, "مشاركة تقرير الفحص  ·  SHARE REPORT", Color.rgb(44, 75, 105)) { shareReport() }
         reportPage.addView(sectionTitle("سجل الرسائل  /  DIAGNOSTIC LOG"))
         results = TextView(this).apply {
@@ -943,6 +944,44 @@ class MainActivity : Activity() {
                 updateSensor(12, "تبدأ بعد تجميع بيانات القيادة", "unavailable")
                 showResult("تم تصفير بيانات الرحلة. سيبدأ احتساب المتوسط من القراءات القادمة.")
             }.show()
+    }
+
+    private fun exportCsvReport() {
+        try {
+            fun csv(value: String): String = "\"" + value.replace("\"", "\"\"")
+                .replace("\r", " ").replace("\n", " ") + "\""
+            val timestamp = java.text.SimpleDateFormat("yyyy-MM-dd HH:mm:ss", java.util.Locale.getDefault())
+                .format(java.util.Date())
+            val rows = mutableListOf(
+                listOf("AutoDiag Pro", "Vehicle Diagnostic Report"),
+                listOf("Date", timestamp),
+                listOf("VIN", vehicleVin ?: "غير متاح"),
+                listOf("Odometer km", vehicleOdometerKm?.toString() ?: "غير مدعوم"),
+                listOf("Diagnostic snapshot", latestDiagnosticSnapshot),
+                listOf("Latest log", results.text?.toString()?.trim().orEmpty().ifBlank { "لا توجد رسائل بعد" })
+            )
+            val csvText = "\uFEFF" + rows.joinToString("\r\n") { row -> row.joinToString(",") { csv(it) } }
+            val fileName = "AutoDiag-Pro-Report-${System.currentTimeMillis()}.csv"
+            if (Build.VERSION.SDK_INT >= 29) {
+                val values = ContentValues().apply {
+                    put(MediaStore.Downloads.DISPLAY_NAME, fileName)
+                    put(MediaStore.Downloads.MIME_TYPE, "text/csv")
+                    put(MediaStore.Downloads.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS)
+                }
+                val uri = contentResolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values)
+                    ?: throw java.io.IOException("تعذر إنشاء ملف CSV")
+                contentResolver.openOutputStream(uri)?.bufferedWriter(Charsets.UTF_8)?.use { it.write(csvText) }
+                    ?: throw java.io.IOException("تعذر حفظ ملف CSV")
+                showResult("تم حفظ ملف CSV في مجلد التنزيلات.")
+            } else {
+                val file = java.io.File(getExternalFilesDir(Environment.DIRECTORY_DOCUMENTS), fileName)
+                file.parentFile?.mkdirs()
+                file.writeText(csvText, Charsets.UTF_8)
+                showResult("تم إنشاء ملف CSV: ${file.absolutePath}")
+            }
+        } catch (e: Exception) {
+            showResult("تعذر تصدير CSV: ${e.message}")
+        }
     }
 
     private fun exportPdfReport() {
