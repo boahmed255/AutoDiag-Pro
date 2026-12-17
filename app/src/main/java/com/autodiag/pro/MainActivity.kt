@@ -254,15 +254,29 @@ class MainActivity : Activity() {
                 .setNegativeButton("إلغاء", null)
                 .setPositiveButton("مسح") { _, _ -> execute("04") { response -> showResult("استجابة أمر المسح: $response") } }.show()
         }
-        addButton(page, "تصدير تقرير PDF  ·  PDF REPORT", Color.rgb(31, 105, 145)) { exportPdfReport() }
-        addButton(page, "مشاركة تقرير الفحص  ·  SHARE REPORT", Color.rgb(44, 75, 105)) { shareReport() }
-        page.addView(sectionTitle("سجل الرسائل  /  DIAGNOSTIC LOG"))
+        val reportPage = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(18), dp(20), dp(18), dp(30))
+        }
+        reportPage.addView(TextView(this).apply {
+            text = "REPORT CENTER"; textSize = 23f; gravity = Gravity.CENTER
+            typeface = android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL)
+            setTextColor(Color.rgb(235, 239, 244)); setPadding(0, 0, 0, dp(8))
+        })
+        reportPage.addView(TextView(this).apply {
+            text = "تقارير الفحص · تصدير PDF · مشاركة النتائج"
+            textSize = 14f; gravity = Gravity.CENTER
+            setTextColor(Color.rgb(164, 174, 185)); setPadding(0, 0, 0, dp(18))
+        })
+        addButton(reportPage, "إنشاء تقرير PDF  ·  EXPORT PDF", Color.rgb(31, 105, 145)) { exportPdfReport() }
+        addButton(reportPage, "مشاركة تقرير الفحص  ·  SHARE REPORT", Color.rgb(44, 75, 105)) { shareReport() }
+        reportPage.addView(sectionTitle("سجل الرسائل  /  DIAGNOSTIC LOG"))
         results = TextView(this).apply {
             text = "التطبيق جاهز. اتصل بمحول OBD2 لبدء التشخيص."; textSize = 14f
             setTextColor(Color.rgb(220, 231, 242)); setPadding(dp(16), dp(16), dp(16), dp(16))
             background = rounded(Color.rgb(13, 25, 41), dp(14), Color.rgb(34, 54, 75), dp(1))
         }
-        page.addView(results)
+        reportPage.addView(results)
 
         // Split the complete interface into two spacious sections.
         val diagnosticsPage = LinearLayout(this).apply {
@@ -337,6 +351,7 @@ class MainActivity : Activity() {
             background = rounded(Color.rgb(27, 32, 40), dp(14), Color.rgb(72, 81, 92), dp(1))
         })
         val settingsScroll = ScrollView(this).apply { visibility = View.GONE; addView(settingsPage) }
+        val reportScroll = ScrollView(this).apply { visibility = View.GONE; addView(reportPage) }
         scroll.addView(page)
 
         val navigation = LinearLayout(this).apply {
@@ -352,28 +367,36 @@ class MainActivity : Activity() {
             text = "② الفحص والتقارير"; textSize = 14f; isAllCaps = false
             setTextColor(Color.rgb(194, 201, 210)); background = rounded(Color.rgb(48, 55, 65), dp(12))
         }
-        val settingsTab = Button(this).apply {
-            text = "③ الإعدادات"; textSize = 12f; isAllCaps = false
+        val reportTab = Button(this).apply {
+            text = "③ التقارير"; textSize = 12f; isAllCaps = false
             setTextColor(Color.rgb(194, 201, 210)); background = rounded(Color.rgb(48, 55, 65), dp(12))
         }
-        navigation.addView(dashboardTab, LinearLayout.LayoutParams(0, dp(50), 1f).apply { marginEnd = dp(3) })
-        navigation.addView(diagnosticsTab, LinearLayout.LayoutParams(0, dp(50), 1f).apply { marginStart = dp(3); marginEnd = dp(3) })
-        navigation.addView(settingsTab, LinearLayout.LayoutParams(0, dp(50), 1f).apply { marginStart = dp(3) })
+        val settingsTab = Button(this).apply {
+            text = "④ الإعدادات"; textSize = 12f; isAllCaps = false
+            setTextColor(Color.rgb(194, 201, 210)); background = rounded(Color.rgb(48, 55, 65), dp(12))
+        }
+        navigation.addView(dashboardTab, LinearLayout.LayoutParams(0, dp(50), 1f).apply { marginEnd = dp(2) })
+        navigation.addView(diagnosticsTab, LinearLayout.LayoutParams(0, dp(50), 1f).apply { marginStart = dp(2); marginEnd = dp(2) })
+        navigation.addView(reportTab, LinearLayout.LayoutParams(0, dp(50), 1f).apply { marginStart = dp(2); marginEnd = dp(2) })
+        navigation.addView(settingsTab, LinearLayout.LayoutParams(0, dp(50), 1f).apply { marginStart = dp(2) })
         fun selectTab(selected: Int) {
             scroll.visibility = if (selected == 0) View.VISIBLE else View.GONE
             diagnosticsScroll.visibility = if (selected == 1) View.VISIBLE else View.GONE
-            settingsScroll.visibility = if (selected == 2) View.VISIBLE else View.GONE
-            listOf(dashboardTab, diagnosticsTab, settingsTab).forEachIndexed { index, button ->
+            reportScroll.visibility = if (selected == 2) View.VISIBLE else View.GONE
+            settingsScroll.visibility = if (selected == 3) View.VISIBLE else View.GONE
+            listOf(dashboardTab, diagnosticsTab, reportTab, settingsTab).forEachIndexed { index, button ->
                 button.background = rounded(if (index == selected) Color.rgb(197, 101, 29) else Color.rgb(48, 55, 65), dp(12))
                 button.setTextColor(if (index == selected) Color.WHITE else Color.rgb(194, 201, 210))
             }
         }
         dashboardTab.setOnClickListener { selectTab(0) }
         diagnosticsTab.setOnClickListener { selectTab(1) }
-        settingsTab.setOnClickListener { selectTab(2) }
+        reportTab.setOnClickListener { selectTab(2) }
+        settingsTab.setOnClickListener { selectTab(3) }
         root.addView(navigation)
         root.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f))
         root.addView(diagnosticsScroll, LinearLayout.LayoutParams(-1, 0, 1f))
+        root.addView(reportScroll, LinearLayout.LayoutParams(-1, 0, 1f))
         root.addView(settingsScroll, LinearLayout.LayoutParams(-1, 0, 1f))
         setContentView(root)
     }
@@ -494,15 +517,15 @@ class MainActivity : Activity() {
     // Consistent two-line cards: bilingual label, readable value and status.
     private fun sensorLine(ar: String, en: String, initial: String): TextView = TextView(this).apply {
         tag = "$ar  ·  $en"
-        text = "$ar  ·  $en\\n$initial     ⚪ غير متاح | N/A"
-        textSize = 16f
+        text = "$ar\\n$en     ·     $initial"
+        textSize = 15f
         typeface = android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL)
         gravity = Gravity.CENTER_VERTICAL
-        minHeight = dp(76)
-        setLineSpacing(dp(3).toFloat(), 1f)
-        setTextColor(Color.rgb(35, 55, 72))
-        setPadding(dp(16), dp(12), dp(16), dp(12))
-        background = rounded(Color.rgb(247, 250, 252), dp(12), Color.rgb(218, 228, 235), dp(1))
+        minHeight = dp(82)
+        setLineSpacing(dp(4).toFloat(), 1f)
+        setTextColor(Color.rgb(225, 231, 238))
+        setPadding(dp(16), dp(13), dp(16), dp(13))
+        background = rounded(Color.rgb(34, 40, 49), dp(13), Color.rgb(197, 101, 29), dp(1))
         layoutParams = LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(8) }
     }
 
@@ -519,10 +542,10 @@ class MainActivity : Activity() {
             }
             line.text = "$label\\n$value     $marker"
             val (foreground, backgroundColor, stroke) = when (state) {
-                "high" -> Triple(Color.rgb(160, 42, 42), Color.rgb(255, 239, 239), Color.rgb(235, 170, 170))
-                "low", "warning" -> Triple(Color.rgb(145, 91, 18), Color.rgb(255, 248, 229), Color.rgb(235, 211, 155))
-                "normal" -> Triple(Color.rgb(32, 105, 76), Color.rgb(237, 249, 242), Color.rgb(190, 225, 204))
-                else -> Triple(Color.rgb(94, 108, 120), Color.rgb(244, 247, 249), Color.rgb(218, 228, 235))
+                "high" -> Triple(Color.rgb(255, 125, 112), Color.rgb(54, 31, 35), Color.rgb(190, 67, 58))
+                "low", "warning" -> Triple(Color.rgb(246, 190, 92), Color.rgb(52, 43, 29), Color.rgb(173, 119, 43))
+                "normal" -> Triple(Color.rgb(111, 214, 164), Color.rgb(27, 48, 41), Color.rgb(54, 116, 83))
+                else -> Triple(Color.rgb(184, 194, 205), Color.rgb(34, 40, 49), Color.rgb(76, 88, 101))
             }
             line.setTextColor(foreground)
             line.background = rounded(backgroundColor, dp(12), stroke, dp(1))
