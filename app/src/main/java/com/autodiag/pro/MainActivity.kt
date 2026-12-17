@@ -45,6 +45,7 @@ class MainActivity : Activity() {
     private lateinit var rpmGauge: DashboardGauge
     private lateinit var speedGauge: DashboardGauge
     private lateinit var sensorPanel: LinearLayout
+    private lateinit var sensorRows: MutableList<TextView>
     private lateinit var alertSummary: TextView
     private val liveAlerts = mutableListOf<String>()
     private var toneGenerator: ToneGenerator? = null
@@ -230,13 +231,13 @@ class MainActivity : Activity() {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER
         }
-        gaugeRow.addView(rpmGauge, LinearLayout.LayoutParams(0, dp(204), 1f).apply {
+        gaugeRow.addView(rpmGauge, LinearLayout.LayoutParams(0, dp(232), 1f).apply {
             marginEnd = dp(5)
         })
-        gaugeRow.addView(speedGauge, LinearLayout.LayoutParams(0, dp(204), 1f).apply {
+        gaugeRow.addView(speedGauge, LinearLayout.LayoutParams(0, dp(232), 1f).apply {
             marginStart = dp(5)
         })
-        gaugeCard.addView(gaugeRow, LinearLayout.LayoutParams(-1, dp(204)))
+        gaugeCard.addView(gaugeRow, LinearLayout.LayoutParams(-1, dp(232)))
         page.addView(gaugeCard)
         lastUpdatedLabel = TextView(this).apply {
             text = "التحديث التلقائي: ينتظر الاتصال بجهاز OBD2"
@@ -294,21 +295,50 @@ class MainActivity : Activity() {
             background = rounded(card, dp(16), Color.rgb(72, 81, 92), dp(1))
             setPadding(dp(10), dp(10), dp(10), dp(5))
         }
-        sensorPanel.addView(sensorLine("حرارة المحرك", "ENGINE COOLANT", "-- °C"))
-        sensorPanel.addView(sensorLine("وضع دواسة الوقود", "THROTTLE", "-- %"))
-        sensorPanel.addView(sensorLine("حرارة هواء السحب", "INTAKE AIR TEMP", "-- °C"))
-        sensorPanel.addView(sensorLine("تدفق الهواء", "MASS AIR FLOW", "-- g/s"))
-        sensorPanel.addView(sensorLine("ضغط مجمع السحب", "INTAKE MAP", "-- kPa"))
-        sensorPanel.addView(sensorLine("فحص جهد البطارية", "BATTERY / MODULE VOLTAGE", "-- V"))
-        sensorPanel.addView(sensorLine("تصحيح الوقود القصير", "SHORT FUEL TRIM", "-- %"))
-        sensorPanel.addView(sensorLine("تصحيح الوقود الطويل", "LONG FUEL TRIM", "-- %"))
-        sensorPanel.addView(sensorLine("حساس الأكسجين", "O2 SENSOR", "-- V"))
-        sensorPanel.addView(sensorLine("حرارة زيت المحرك", "ENGINE OIL TEMPERATURE · PID 5C", "-- °C"))
-        sensorPanel.addView(sensorLine("فحص الدينمو والشحن", "ALTERNATOR CHARGING VOLTAGE", "شغّل المحرك للفحص"))
-        sensorPanel.addView(sensorLine("استهلاك الوقود اللحظي", "ESTIMATED INSTANT FUEL · L/100 KM", "--"))
-        sensorPanel.addView(sensorLine("متوسط استهلاك الرحلة", "TRIP FUEL AVERAGE · L/100 KM", "--"))
-        sensorPanel.addView(sensorLine("نسبة الوقود في الخزان", "FUEL TANK LEVEL · PID 2F", "-- %"))
-        sensorPanel.addView(sensorLine("ضغط الوقود", "FUEL PRESSURE · PID 0A", "-- kPa"))
+        sensorRows = mutableListOf(
+            sensorLine("حرارة المحرك", "ENGINE COOLANT", "-- °C"),
+            sensorLine("وضع دواسة الوقود", "THROTTLE", "-- %"),
+            sensorLine("حرارة هواء السحب", "INTAKE AIR TEMP", "-- °C"),
+            sensorLine("تدفق الهواء", "MASS AIR FLOW", "-- g/s"),
+            sensorLine("ضغط مجمع السحب", "INTAKE MAP", "-- kPa"),
+            sensorLine("فحص جهد البطارية", "BATTERY / MODULE VOLTAGE", "-- V"),
+            sensorLine("تصحيح الوقود القصير", "SHORT FUEL TRIM", "-- %"),
+            sensorLine("تصحيح الوقود الطويل", "LONG FUEL TRIM", "-- %"),
+            sensorLine("حساس الأكسجين", "O2 SENSOR", "-- V"),
+            sensorLine("حرارة زيت المحرك", "ENGINE OIL TEMPERATURE · PID 5C", "-- °C"),
+            sensorLine("فحص الدينمو والشحن", "ALTERNATOR CHARGING VOLTAGE", "شغّل المحرك للفحص"),
+            sensorLine("استهلاك الوقود اللحظي", "ESTIMATED INSTANT FUEL · L/100 KM", "--"),
+            sensorLine("متوسط استهلاك الرحلة", "TRIP FUEL AVERAGE · L/100 KM", "--"),
+            sensorLine("نسبة الوقود في الخزان", "FUEL TANK LEVEL · PID 2F", "-- %"),
+            sensorLine("ضغط الوقود", "FUEL PRESSURE · PID 0A", "-- kPa")
+        )
+        fun addSensorGroup(title: String, start: Int, end: Int) {
+            sensorPanel.addView(TextView(this).apply {
+                text = title
+                textSize = 11f
+                letterSpacing = 0.08f
+                typeface = android.graphics.Typeface.DEFAULT_BOLD
+                setTextColor(Color.rgb(235, 126, 35))
+                setPadding(dp(5), dp(12), dp(5), dp(7))
+            })
+            var index = start
+            while (index < end) {
+                val pair = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+                pair.addView(sensorRows[index], LinearLayout.LayoutParams(0, -2, 1f).apply { marginEnd = dp(4) })
+                if (index + 1 < end) {
+                    pair.addView(sensorRows[index + 1], LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = dp(4) })
+                } else {
+                    pair.addView(View(this), LinearLayout.LayoutParams(0, dp(1), 1f))
+                }
+                sensorPanel.addView(pair)
+                index += 2
+            }
+        }
+        addSensorGroup("المحرك والأداء  ·  ENGINE", 0, 5)
+        addSensorGroup("الكهرباء والشحن  ·  ELECTRICAL", 5, 6)
+        addSensorGroup("الوقود والاحتراق  ·  FUEL", 6, 9)
+        addSensorGroup("الحرارة والأنظمة  ·  SYSTEMS", 9, 11)
+        addSensorGroup("استهلاك الوقود والخزان  ·  ECONOMY", 11, 15)
         page.addView(sensorPanel)
         page.addView(sectionTitle("أدوات التشخيص  /  DIAGNOSTICS"))
         addButton(page, "▶ بدء الفحص الشامل OBD-II  ·  FULL SCAN", Color.rgb(17, 145, 125)) { scanAllDiagnostics() }
@@ -481,11 +511,11 @@ class MainActivity : Activity() {
         diagnosticsTab.setOnClickListener { selectTab(1) }
         reportTab.setOnClickListener { selectTab(2) }
         settingsTab.setOnClickListener { selectTab(3) }
-        root.addView(navigation)
         root.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f))
         root.addView(diagnosticsScroll, LinearLayout.LayoutParams(-1, 0, 1f))
         root.addView(reportScroll, LinearLayout.LayoutParams(-1, 0, 1f))
         root.addView(settingsScroll, LinearLayout.LayoutParams(-1, 0, 1f))
+        root.addView(navigation, LinearLayout.LayoutParams(-1, dp(66)))
         setContentView(root)
     }
 
@@ -609,8 +639,9 @@ class MainActivity : Activity() {
         textSize = 15f
         typeface = android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL)
         gravity = Gravity.CENTER_VERTICAL
-        minHeight = dp(82)
-        setLineSpacing(dp(4).toFloat(), 1f)
+        minHeight = dp(92)
+        textSize = 13f
+        setLineSpacing(dp(3).toFloat(), 1f)
         setTextColor(Color.rgb(225, 231, 238))
         setPadding(dp(16), dp(13), dp(16), dp(13))
         background = rounded(Color.rgb(34, 40, 49), dp(13), Color.rgb(197, 101, 29), dp(1))
@@ -618,8 +649,8 @@ class MainActivity : Activity() {
     }
 
     private fun updateSensor(index: Int, value: String, state: String = "normal", alert: String? = null) {
-        if (sensorPanel.childCount > index) {
-            val line = sensorPanel.getChildAt(index) as TextView
+        if (sensorRows.size > index) {
+            val line = sensorRows[index]
             val label = (line.tag as? String) ?: line.text.toString().substringBefore("\\n")
             val marker = when (state) {
                 "high" -> "🔴 مرتفع | HIGH"
@@ -1385,8 +1416,8 @@ private class DashboardGauge(context: android.content.Context, private val unit:
         if (side <= 0f) return
         val cx = width / 2f
         val cy = height / 2f
-        val radius = side * 0.405f
-        val stroke = (side * 0.065f).coerceIn(7f, 12f)
+        val radius = side * 0.435f
+        val stroke = (side * 0.058f).coerceIn(7f, 12f)
         val bounds = RectF(cx - radius, cy - radius, cx + radius, cy + radius)
         val activeColor = if (alertState) alertColor else accent
 
@@ -1419,7 +1450,7 @@ private class DashboardGauge(context: android.content.Context, private val unit:
         if (!invalidState && ratio > 0f) canvas.drawArc(bounds, 135f, 270f * ratio, false, ringProgress)
 
         labelPaint.textSize = (side * 0.082f).coerceIn(11f, 15f)
-        valuePaint.textSize = (side * 0.295f).coerceIn(38f, 54f)
+        valuePaint.textSize = (side * 0.275f).coerceIn(38f, 56f)
         valuePaint.color = if (alertState) alertColor else Color.rgb(244, 246, 249)
         unitPaint.color = activeColor
         unitPaint.textSize = (side * 0.075f).coerceIn(10f, 13f)
