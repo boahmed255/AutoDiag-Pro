@@ -289,6 +289,54 @@ class MainActivity : Activity() {
             visibility = View.GONE
             addView(diagnosticsPage)
         }
+        val settingsPage = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(18), dp(22), dp(18), dp(30))
+        }
+        settingsPage.addView(TextView(this).apply {
+            text = "SETTINGS & VEHICLE"; textSize = 23f; gravity = Gravity.CENTER
+            setTextColor(Color.rgb(235, 239, 244)); setPadding(0, 0, 0, dp(8))
+        })
+        settingsPage.addView(TextView(this).apply {
+            text = "إعدادات التطبيق والاتصال والمركبة"; textSize = 14f; gravity = Gravity.CENTER
+            setTextColor(Color.rgb(164, 174, 185)); setPadding(0, 0, 0, dp(18))
+        })
+        settingsPage.addView(sectionTitle("الاتصال  /  CONNECTION"))
+        addButton(settingsPage, "اتصال بجهاز OBD2 عبر Bluetooth", Color.rgb(197, 101, 29)) { chooseConnection() }
+        addButton(settingsPage, "اتصال Wi-Fi OBD2", Color.rgb(48, 102, 140)) { showWifiDialog() }
+        addButton(settingsPage, "قطع الاتصال", Color.rgb(130, 65, 58)) {
+            closeConnections(); status.text = "● غير متصل | DISCONNECTED"; showResult("تم إغلاق اتصال OBD2")
+        }
+        settingsPage.addView(sectionTitle("التفضيلات  /  PREFERENCES"))
+        val prefs = getSharedPreferences("autodiag_settings", MODE_PRIVATE)
+        settingsPage.addView(Switch(this).apply {
+            text = "التحديث التلقائي للبيانات"; textSize = 15f; setTextColor(Color.WHITE)
+            isChecked = prefs.getBoolean("auto_refresh", true)
+            setPadding(dp(8), dp(12), dp(8), dp(12))
+            setOnCheckedChangeListener { _, enabled ->
+                prefs.edit().putBoolean("auto_refresh", enabled).apply()
+                if (enabled && isConnected()) startAutoRefresh() else if (!enabled) stopAutoRefresh()
+            }
+        })
+        settingsPage.addView(Switch(this).apply {
+            text = "التنبيه الصوتي عند اكتشاف مشكلة"; textSize = 15f; setTextColor(Color.WHITE)
+            isChecked = prefs.getBoolean("alert_sound", true)
+            setPadding(dp(8), dp(12), dp(8), dp(12))
+            setOnCheckedChangeListener { _, enabled -> prefs.edit().putBoolean("alert_sound", enabled).apply() }
+        })
+        settingsPage.addView(sectionTitle("بيانات المركبة  /  VEHICLE"))
+        addButton(settingsPage, "إدخال أو تعديل رقم الشاصي VIN", Color.rgb(62, 104, 135)) { promptForVin() }
+        addButton(settingsPage, "تصفير بيانات الرحلة", Color.rgb(93, 105, 119)) { resetTripData() }
+        settingsPage.addView(sectionTitle("التقارير والمعلومات  /  REPORTS & ABOUT"))
+        addButton(settingsPage, "إنشاء تقرير PDF", Color.rgb(31, 105, 145)) { exportPdfReport() }
+        addButton(settingsPage, "مشاركة تقرير الفحص", Color.rgb(44, 75, 105)) { shareReport() }
+        settingsPage.addView(TextView(this).apply {
+            text = "AutoDiag Pro 1.3.1\nيدعم محولات OBD-II المتوافقة مع ELM327 عبر Bluetooth أو Wi-Fi.\nقد تختلف الحساسات المتاحة حسب السيارة. القراءات إرشادية ولا تغني عن الفحص الفني المعتمد."
+            textSize = 13f; gravity = Gravity.CENTER; setTextColor(Color.rgb(164, 174, 185))
+            setPadding(dp(12), dp(18), dp(12), dp(18))
+            background = rounded(Color.rgb(27, 32, 40), dp(14), Color.rgb(72, 81, 92), dp(1))
+        })
+        val settingsScroll = ScrollView(this).apply { visibility = View.GONE; addView(settingsPage) }
         scroll.addView(page)
 
         val navigation = LinearLayout(this).apply {
@@ -304,27 +352,29 @@ class MainActivity : Activity() {
             text = "② الفحص والتقارير"; textSize = 14f; isAllCaps = false
             setTextColor(Color.rgb(194, 201, 210)); background = rounded(Color.rgb(48, 55, 65), dp(12))
         }
-        navigation.addView(dashboardTab, LinearLayout.LayoutParams(0, dp(52), 1f).apply { marginEnd = dp(6) })
-        navigation.addView(diagnosticsTab, LinearLayout.LayoutParams(0, dp(52), 1f).apply { marginStart = dp(6) })
-        dashboardTab.setOnClickListener {
-            scroll.visibility = View.VISIBLE
-            diagnosticsScroll.visibility = View.GONE
-            dashboardTab.background = rounded(Color.rgb(197, 101, 29), dp(12))
-            diagnosticsTab.background = rounded(Color.rgb(48, 55, 65), dp(12))
-            dashboardTab.setTextColor(Color.WHITE)
-            diagnosticsTab.setTextColor(Color.rgb(194, 201, 210))
+        val settingsTab = Button(this).apply {
+            text = "③ الإعدادات"; textSize = 12f; isAllCaps = false
+            setTextColor(Color.rgb(194, 201, 210)); background = rounded(Color.rgb(48, 55, 65), dp(12))
         }
-        diagnosticsTab.setOnClickListener {
-            scroll.visibility = View.GONE
-            diagnosticsScroll.visibility = View.VISIBLE
-            diagnosticsTab.background = rounded(Color.rgb(197, 101, 29), dp(12))
-            dashboardTab.background = rounded(Color.rgb(48, 55, 65), dp(12))
-            diagnosticsTab.setTextColor(Color.WHITE)
-            dashboardTab.setTextColor(Color.rgb(194, 201, 210))
+        navigation.addView(dashboardTab, LinearLayout.LayoutParams(0, dp(50), 1f).apply { marginEnd = dp(3) })
+        navigation.addView(diagnosticsTab, LinearLayout.LayoutParams(0, dp(50), 1f).apply { marginStart = dp(3); marginEnd = dp(3) })
+        navigation.addView(settingsTab, LinearLayout.LayoutParams(0, dp(50), 1f).apply { marginStart = dp(3) })
+        fun selectTab(selected: Int) {
+            scroll.visibility = if (selected == 0) View.VISIBLE else View.GONE
+            diagnosticsScroll.visibility = if (selected == 1) View.VISIBLE else View.GONE
+            settingsScroll.visibility = if (selected == 2) View.VISIBLE else View.GONE
+            listOf(dashboardTab, diagnosticsTab, settingsTab).forEachIndexed { index, button ->
+                button.background = rounded(if (index == selected) Color.rgb(197, 101, 29) else Color.rgb(48, 55, 65), dp(12))
+                button.setTextColor(if (index == selected) Color.WHITE else Color.rgb(194, 201, 210))
+            }
         }
+        dashboardTab.setOnClickListener { selectTab(0) }
+        diagnosticsTab.setOnClickListener { selectTab(1) }
+        settingsTab.setOnClickListener { selectTab(2) }
         root.addView(navigation)
         root.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f))
         root.addView(diagnosticsScroll, LinearLayout.LayoutParams(-1, 0, 1f))
+        root.addView(settingsScroll, LinearLayout.LayoutParams(-1, 0, 1f))
         setContentView(root)
     }
 
@@ -490,6 +540,7 @@ class MainActivity : Activity() {
 
     // Audible warning is rate-limited and only sounds when the alert set changes.
     private fun playAlertToneIfNeeded() {
+        if (!getSharedPreferences("autodiag_settings", MODE_PRIVATE).getBoolean("alert_sound", true)) return
         if (liveAlerts.isEmpty()) {
             lastAlertToneKey = ""
             return
