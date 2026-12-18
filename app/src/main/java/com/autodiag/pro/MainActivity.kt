@@ -111,7 +111,7 @@ class MainActivity : Activity() {
         val cyan = Color.rgb(235, 126, 35)
         val root = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setBackgroundColor(navy) }
         val scroll = ScrollView(this).apply { clipToPadding = false; isFillViewport = false }
-        val page = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(18), dp(20), dp(18), dp(112)) }
+        val page = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(18), dp(20), dp(18), dp(132)) }
         val brandHeader = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
@@ -180,28 +180,55 @@ class MainActivity : Activity() {
             setOnClickListener { chooseConnection() }
         }, LinearLayout.LayoutParams(-1, dp(52)))
         page.addView(connectionCard)
-        // Compact home-screen shortcuts keep essential actions visible without scrolling.
-        val quickActions = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER
-            setPadding(0, dp(7), 0, dp(5))
+        // Home feature grid inspired by the supplied reference: clear icon tiles, three columns.
+        val featureGrid = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(0, dp(10), 0, dp(8))
         }
-        fun quickAction(label: String, color: Int, action: () -> Unit): TextView =
-            TextView(this).apply {
-                text = label; textSize = 10f; gravity = Gravity.CENTER
-                maxLines = 1
-                setTextColor(Color.WHITE)
-                setPadding(dp(5), dp(10), dp(5), dp(10))
-                background = rounded(color, dp(10))
+        fun featureTile(symbol: String, label: String, action: () -> Unit): LinearLayout =
+            LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                gravity = Gravity.CENTER
+                isClickable = true
+                isFocusable = true
+                setPadding(dp(5), dp(12), dp(5), dp(10))
+                background = rounded(Color.rgb(25, 33, 43), dp(16), Color.rgb(66, 82, 99), dp(1))
+                addView(TextView(this@MainActivity).apply {
+                    text = symbol; textSize = 29f; gravity = Gravity.CENTER
+                    setTextColor(Color.rgb(66, 190, 218))
+                    includeFontPadding = false
+                }, LinearLayout.LayoutParams(-1, dp(42)))
+                addView(TextView(this@MainActivity).apply {
+                    text = label; textSize = 12f; gravity = Gravity.CENTER
+                    setTextColor(Color.rgb(225, 231, 238))
+                    maxLines = 2
+                }, LinearLayout.LayoutParams(-1, dp(38)))
+                contentDescription = label
                 setOnClickListener { action() }
             }
-        quickActions.addView(quickAction("🔎 فحص شامل", Color.rgb(17, 145, 125)) { scanAllDiagnostics() },
-            LinearLayout.LayoutParams(0, dp(42), 1f).apply { marginEnd = dp(4) })
-        quickActions.addView(quickAction("↻ تحديث", Color.rgb(197, 101, 29)) { readLiveData() },
-            LinearLayout.LayoutParams(0, dp(42), 1f).apply { marginStart = dp(2); marginEnd = dp(2) })
-        quickActions.addView(quickAction("📄 تقرير", Color.rgb(44, 75, 105)) { exportPdfReport() },
-            LinearLayout.LayoutParams(0, dp(42), 1f).apply { marginStart = dp(4) })
-        page.addView(quickActions)
+        fun addFeatureRow(items: List<Triple<String, String, () -> Unit>>) {
+            val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+            items.forEachIndexed { index, item ->
+                row.addView(featureTile(item.first, item.second, item.third),
+                    LinearLayout.LayoutParams(0, dp(98), 1f).apply {
+                        if (index > 0) marginStart = dp(7)
+                    })
+            }
+            featureGrid.addView(row)
+        }
+        addFeatureRow(listOf(
+            Triple("◉", "لوحة القيادة", { createDrivingScreen() }),
+            Triple("⌕", "فحص المركبة", { scanAllDiagnostics() }),
+            Triple("▥", "البيانات الحية", { readLiveData() })
+        ))
+        val featureSpacer = View(this).apply { layoutParams = LinearLayout.LayoutParams(1, dp(8)) }
+        featureGrid.addView(featureSpacer)
+        addFeatureRow(listOf(
+            Triple("▤", "التقارير", { exportPdfReport() }),
+            Triple("⌖", "بيانات المركبة", { promptForVin() }),
+            Triple("↻", "إعادة ضبط الرحلة", { resetTripData() })
+        ))
+        page.addView(featureGrid)
         val overviewTitle = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
@@ -580,7 +607,13 @@ class MainActivity : Activity() {
         root.addView(diagnosticsScroll, LinearLayout.LayoutParams(-1, 0, 1f))
         root.addView(reportScroll, LinearLayout.LayoutParams(-1, 0, 1f))
         root.addView(settingsScroll, LinearLayout.LayoutParams(-1, 0, 1f))
-        root.addView(navigation, LinearLayout.LayoutParams(-1, dp(78)))
+        root.addView(navigation, LinearLayout.LayoutParams(-1, dp(82)))
+        // Respect Android's gesture/navigation area so the bottom bar never obscures labels.
+        root.setOnApplyWindowInsetsListener { view, insets ->
+            val bottomInset = insets.systemWindowInsetBottom
+            navigation.setPadding(dp(7), dp(7), dp(7), dp(7) + bottomInset)
+            insets
+        }
         setContentView(root)
         root.layoutDirection = if (isArabicUi) View.LAYOUT_DIRECTION_RTL else View.LAYOUT_DIRECTION_LTR
         applySingleLanguage(root)
