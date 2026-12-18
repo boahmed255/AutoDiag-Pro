@@ -788,23 +788,23 @@ class MainActivity : Activity() {
     // Consistent two-line cards: bilingual label, readable value and status.
     private fun sensorLine(ar: String, en: String, initial: String): TextView = TextView(this).apply {
         tag = if (isArabicUi) ar else en
-        text = "${if (isArabicUi) ar else en}\\n$initial"
-        textSize = 15f
+        text = "${if (isArabicUi) ar else en}\n$initial"
+        textSize = 12f
         typeface = android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL)
         gravity = Gravity.CENTER_VERTICAL
-        minHeight = dp(66)
-        textSize = 12f
-        setLineSpacing(dp(2).toFloat(), 1f)
+        minHeight = dp(72)
+        maxLines = 3
+        setLineSpacing(dp(3).toFloat(), 1f)
         setTextColor(Color.rgb(225, 231, 238))
-        setPadding(dp(10), dp(8), dp(10), dp(8))
-        background = rounded(Color.rgb(34, 40, 49), dp(11), Color.rgb(197, 101, 29), dp(1))
+        setPadding(dp(10), dp(9), dp(10), dp(9))
+        background = rounded(Color.rgb(34, 40, 49), dp(11), Color.rgb(76, 88, 101), dp(1))
         layoutParams = LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(8) }
     }
 
     private fun updateSensor(index: Int, value: String, state: String = "normal", alert: String? = null) {
         if (sensorRows.size > index) {
             val line = sensorRows[index]
-            val label = (line.tag as? String) ?: line.text.toString().substringBefore("\\n")
+            val label = (line.tag as? String) ?: line.text.toString().substringBefore("\n")
             val marker = when (state) {
                 "high" -> if (isArabicUi) "🔴 مرتفع" else "🔴 HIGH"
                 "low" -> if (isArabicUi) "🟠 منخفض" else "🟠 LOW"
@@ -812,13 +812,16 @@ class MainActivity : Activity() {
                 "normal" -> if (isArabicUi) "🟢 طبيعي" else "🟢 NORMAL"
                 else -> if (isArabicUi) "⚪ غير متاح" else "⚪ N/A"
             }
-            line.text = "$label\\n$value     $marker"
             val (foreground, backgroundColor, stroke) = when (state) {
                 "high" -> Triple(Color.rgb(255, 125, 112), Color.rgb(54, 31, 35), Color.rgb(190, 67, 58))
                 "low", "warning" -> Triple(Color.rgb(246, 190, 92), Color.rgb(52, 43, 29), Color.rgb(173, 119, 43))
                 "normal" -> Triple(Color.rgb(111, 214, 164), Color.rgb(27, 48, 41), Color.rgb(54, 116, 83))
                 else -> Triple(Color.rgb(184, 194, 205), Color.rgb(34, 40, 49), Color.rgb(76, 88, 101))
             }
+            val display = android.text.SpannableString("$label\n$value     $marker")
+            display.setSpan(android.text.style.ForegroundColorSpan(Color.rgb(158, 171, 186)), 0, label.length, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+            display.setSpan(android.text.style.StyleSpan(android.graphics.Typeface.BOLD), label.length + 1, display.length, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+            line.text = display
             line.setTextColor(foreground)
             line.background = rounded(backgroundColor, dp(12), stroke, dp(1))
             if (alert != null) liveAlerts.add(alert)
