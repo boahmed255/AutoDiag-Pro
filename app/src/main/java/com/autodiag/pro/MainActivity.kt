@@ -52,6 +52,8 @@ class MainActivity : Activity() {
     private var toneGenerator: ToneGenerator? = null
     private var lastAlertToneAt = 0L
     private var lastAlertToneKey = ""
+    // One audible notification per app session; live polling never repeats the beep.
+    private var alertTonePlayedThisSession = false
     private var drivingSpeed: TextView? = null
     private var drivingRpm: TextView? = null
     private var drivingTemp: TextView? = null
@@ -233,13 +235,13 @@ class MainActivity : Activity() {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER
         }
-        gaugeRow.addView(rpmGauge, LinearLayout.LayoutParams(0, dp(166), 1f).apply {
+        gaugeRow.addView(rpmGauge, LinearLayout.LayoutParams(0, dp(146), 1f).apply {
             marginEnd = dp(4)
         })
-        gaugeRow.addView(speedGauge, LinearLayout.LayoutParams(0, dp(166), 1f).apply {
+        gaugeRow.addView(speedGauge, LinearLayout.LayoutParams(0, dp(146), 1f).apply {
             marginStart = dp(4)
         })
-        gaugeCard.addView(gaugeRow, LinearLayout.LayoutParams(-1, dp(166)))
+        gaugeCard.addView(gaugeRow, LinearLayout.LayoutParams(-1, dp(146)))
         page.addView(gaugeCard)
         lastUpdatedLabel = TextView(this).apply {
             text = "التحديث التلقائي: ينتظر الاتصال بجهاز OBD2"
@@ -834,18 +836,13 @@ class MainActivity : Activity() {
     // Play exactly one short beep when a new active alert set appears.
     private fun playAlertToneIfNeeded() {
         if (!getSharedPreferences("autodiag_settings", MODE_PRIVATE).getBoolean("alert_sound", true)) return
-        if (liveAlerts.isEmpty()) {
-            lastAlertToneKey = ""
-            return
-        }
-        // Ignore changing numeric readings so one continuing fault cannot beep on every refresh.
-        val key = liveAlerts.distinct().map { it.replace(Regex("\\d+(?:\\.\\d+)?"), "#") }.sorted().joinToString("|")
-        if (key == lastAlertToneKey) return
-        lastAlertToneKey = key
+        if (liveAlerts.isEmpty() || alertTonePlayedThisSession) return
+        // One short beep for the first detected alert in this app session only.
+        alertTonePlayedThisSession = true
         lastAlertToneAt = android.os.SystemClock.elapsedRealtime()
         try {
-            if (toneGenerator == null) toneGenerator = ToneGenerator(AudioManager.STREAM_ALARM, 75)
-            toneGenerator?.startTone(ToneGenerator.TONE_PROP_BEEP, 450)
+            if (toneGenerator == null) toneGenerator = ToneGenerator(AudioManager.STREAM_ALARM, 65)
+            toneGenerator?.startTone(ToneGenerator.TONE_PROP_BEEP, 300)
         } catch (_: Exception) { }
     }
 
