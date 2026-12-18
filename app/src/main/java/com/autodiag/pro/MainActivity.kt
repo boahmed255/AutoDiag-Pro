@@ -50,8 +50,7 @@ class MainActivity : Activity() {
     private lateinit var alertSummary: TextView
     private val liveAlerts = mutableListOf<String>()
     private var toneGenerator: ToneGenerator? = null
-    private var lastAlertToneAt = 0L
-    private var lastAlertToneKey = ""
+    private var previousAlertKeys = emptySet<String>()
     private var drivingSpeed: TextView? = null
     private var drivingRpm: TextView? = null
     private var drivingTemp: TextView? = null
@@ -257,14 +256,14 @@ class MainActivity : Activity() {
         summaryEngineOilTemp = TextView(this).apply { text = "-- °C"; textSize = 27f; gravity = Gravity.CENTER; setTextColor(Color.rgb(235, 239, 244)) }
         val metricRow1 = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
         metricRow1.gravity = Gravity.CENTER
-        metricRow1.addView(quickMetric("حرارة المحرك", summaryTemp!!), LinearLayout.LayoutParams(0, dp(108), 1f))
-        metricRow1.addView(quickMetric("دواسة الوقود", summaryThrottle!!), LinearLayout.LayoutParams(0, dp(108), 1f))
+        metricRow1.addView(quickMetric("حرارة المحرك", summaryTemp!!), LinearLayout.LayoutParams(dp(112), dp(112)).apply { marginEnd = dp(6) })
+        metricRow1.addView(quickMetric("دواسة الوقود", summaryThrottle!!), LinearLayout.LayoutParams(dp(112), dp(112)).apply { marginStart = dp(6) })
         val metricRow2 = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
         metricRow2.gravity = Gravity.CENTER
-        metricRow2.addView(quickMetric("جهد البطارية / الشحن", summaryVoltage!!), LinearLayout.LayoutParams(0, dp(108), 1f))
-        metricRow2.addView(quickMetric("حرارة زيت المحرك", summaryEngineOilTemp!!), LinearLayout.LayoutParams(0, dp(108), 1f))
-        quickStats.addView(metricRow1)
-        quickStats.addView(metricRow2, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(8) })
+        metricRow2.addView(quickMetric("جهد البطارية / الشحن", summaryVoltage!!), LinearLayout.LayoutParams(dp(112), dp(112)).apply { marginEnd = dp(6) })
+        metricRow2.addView(quickMetric("حرارة زيت المحرك", summaryEngineOilTemp!!), LinearLayout.LayoutParams(dp(112), dp(112)).apply { marginStart = dp(6) })
+        quickStats.addView(metricRow1, LinearLayout.LayoutParams(-1, dp(112)))
+        quickStats.addView(metricRow2, LinearLayout.LayoutParams(-1, dp(112)).apply { topMargin = dp(8) })
         page.addView(quickStats)
         val vehicleInfoCard = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -831,18 +830,15 @@ class MainActivity : Activity() {
         return "normal"
     }
 
-    // Play exactly one short beep when a new active alert set appears.
+    // Beep once for newly appearing alerts; unchanged alerts stay silent on later refreshes.
     private fun playAlertToneIfNeeded() {
+        val currentKeys = liveAlerts.distinct()
+            .map { it.replace(Regex("\\d+(?:\\.\\d+)?"), "#") }
+            .toSet()
+        val hasNewAlert = currentKeys.any { it !in previousAlertKeys }
+        previousAlertKeys = currentKeys
+        if (!hasNewAlert) return
         if (!getSharedPreferences("autodiag_settings", MODE_PRIVATE).getBoolean("alert_sound", true)) return
-        if (liveAlerts.isEmpty()) {
-            lastAlertToneKey = ""
-            return
-        }
-        // Ignore changing numeric readings so one continuing fault cannot beep on every refresh.
-        val key = liveAlerts.distinct().map { it.replace(Regex("\\d+(?:\\.\\d+)?"), "#") }.sorted().joinToString("|")
-        if (key == lastAlertToneKey) return
-        lastAlertToneKey = key
-        lastAlertToneAt = android.os.SystemClock.elapsedRealtime()
         try {
             if (toneGenerator == null) toneGenerator = ToneGenerator(AudioManager.STREAM_ALARM, 75)
             toneGenerator?.startTone(ToneGenerator.TONE_PROP_BEEP, 450)
