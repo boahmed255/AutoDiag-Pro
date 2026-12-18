@@ -111,7 +111,7 @@ class MainActivity : Activity() {
         val cyan = Color.rgb(235, 126, 35)
         val root = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setBackgroundColor(navy) }
         val scroll = ScrollView(this).apply { clipToPadding = false; isFillViewport = false }
-        val page = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(18), dp(20), dp(18), dp(132)) }
+        val page = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(18), dp(20), dp(18), dp(24)) }
         val brandHeader = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
@@ -607,11 +607,14 @@ class MainActivity : Activity() {
         root.addView(diagnosticsScroll, LinearLayout.LayoutParams(-1, 0, 1f))
         root.addView(reportScroll, LinearLayout.LayoutParams(-1, 0, 1f))
         root.addView(settingsScroll, LinearLayout.LayoutParams(-1, 0, 1f))
-        root.addView(navigation, LinearLayout.LayoutParams(-1, dp(82)))
-        // Respect Android's gesture/navigation area so the bottom bar never obscures labels.
-        root.setOnApplyWindowInsetsListener { view, insets ->
-            val bottomInset = insets.systemWindowInsetBottom
-            navigation.setPadding(dp(7), dp(7), dp(7), dp(7) + bottomInset)
+        val navigationParams = LinearLayout.LayoutParams(-1, dp(82))
+        root.addView(navigation, navigationParams)
+        // Reserve the system gesture/navigation area outside the bar so its labels remain visible.
+        root.setOnApplyWindowInsetsListener { _, insets ->
+            val bottomInset = insets.systemWindowInsetBottom.coerceAtLeast(0)
+            navigationParams.height = dp(82) + bottomInset
+            navigation.layoutParams = navigationParams
+            navigation.setPadding(dp(7), dp(7), dp(7), dp(7))
             insets
         }
         setContentView(root)
