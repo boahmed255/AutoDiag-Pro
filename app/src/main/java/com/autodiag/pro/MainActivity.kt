@@ -110,8 +110,8 @@ class MainActivity : Activity() {
         val card = Color.rgb(27, 32, 40)
         val cyan = Color.rgb(235, 126, 35)
         val root = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setBackgroundColor(navy) }
-        val scroll = ScrollView(this)
-        val page = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(18), dp(20), dp(18), dp(30)) }
+        val scroll = ScrollView(this).apply { clipToPadding = false; isFillViewport = false }
+        val page = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(18), dp(20), dp(18), dp(112)) }
         val brandHeader = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
@@ -789,10 +789,10 @@ class MainActivity : Activity() {
     private fun sensorLine(ar: String, en: String, initial: String): TextView = TextView(this).apply {
         tag = if (isArabicUi) ar else en
         text = "${if (isArabicUi) ar else en}\n$initial"
-        textSize = 12f
+        textSize = 13f
         typeface = android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL)
         gravity = Gravity.CENTER_VERTICAL
-        minHeight = dp(72)
+        minHeight = dp(78)
         maxLines = 3
         setLineSpacing(dp(3).toFloat(), 1f)
         setTextColor(Color.rgb(225, 231, 238))
