@@ -267,17 +267,23 @@ class MainActivity : Activity() {
         homeTempGauge = CompactMetricGauge(this, "حرارة المحرك", "-- °C", Color.rgb(65, 210, 165))
         homeOilGauge = CompactMetricGauge(this, "حرارة الزيت", "-- °C", Color.rgb(245, 190, 85))
         homeVoltageGauge = CompactMetricGauge(this, "جهد البطارية", "-- V", Color.rgb(160, 145, 235))
-        val homeGaugeRow = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER
+        // Two-by-two cockpit layout: larger circular dials with readable live values.
+        val homeGaugeRows = listOf(
+            listOf(homeThrottleGauge!!, homeTempGauge!!),
+            listOf(homeOilGauge!!, homeVoltageGauge!!)
+        )
+        homeGaugeRows.forEach { gauges ->
+            val row = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER
+            }
+            gauges.forEachIndexed { index, gauge ->
+                row.addView(gauge, LinearLayout.LayoutParams(0, dp(142), 1f).apply {
+                    if (index == 0) marginEnd = dp(5) else marginStart = dp(5)
+                })
+            }
+            homeGaugePanel.addView(row, LinearLayout.LayoutParams(-1, dp(142)))
         }
-        listOf(homeThrottleGauge!!, homeTempGauge!!, homeOilGauge!!, homeVoltageGauge!!).forEachIndexed { index, gauge ->
-            homeGaugeRow.addView(gauge, LinearLayout.LayoutParams(0, dp(82), 1f).apply {
-                if (index > 0) marginStart = dp(2)
-                if (index < 3) marginEnd = dp(2)
-            })
-        }
-        homeGaugePanel.addView(homeGaugeRow, LinearLayout.LayoutParams(-1, dp(86)))
         page.addView(homeGaugePanel)
         lastUpdatedLabel = TextView(this).apply {
             text = "التحديث التلقائي: ينتظر الاتصال بجهاز OBD2"
@@ -1738,11 +1744,11 @@ private class CompactMetricGauge(
             )
         }
 
-        labelPaint.textSize = (side * 0.105f).coerceIn(7f, 10f)
-        valuePaint.textSize = (side * 0.17f).coerceIn(10f, 15f)
+        labelPaint.textSize = (side * 0.12f).coerceIn(10f, 14f)
+        valuePaint.textSize = (side * 0.22f).coerceIn(14f, 22f)
         val shortLabel = if (label.length > 18) label.take(17) + "…" else label
         canvas.drawText(shortLabel, cx, cy - side * 0.075f, labelPaint)
-        while (valuePaint.measureText(valueText) > side * 0.70f && valuePaint.textSize > 8f) valuePaint.textSize -= 0.5f
+        while (valuePaint.measureText(valueText) > side * 0.70f && valuePaint.textSize > 11f) valuePaint.textSize -= 0.5f
         canvas.drawText(valueText, cx, cy + side * 0.17f, valuePaint)
         val dot = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = if (unavailable) Color.rgb(112, 124, 140) else accentColor }
         canvas.drawCircle(cx, cy + side * 0.285f, (side * 0.022f).coerceAtLeast(1.5f), dot)
