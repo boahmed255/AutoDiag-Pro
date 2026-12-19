@@ -136,12 +136,12 @@ class MainActivity : Activity() {
             addView(TextView(this@MainActivity).apply {
                 text = "AUTODIAG PRO"; textSize = 20f
                 typeface = android.graphics.Typeface.create("sans-serif-black", android.graphics.Typeface.BOLD)
-                setTextColor(Color.rgb(242, 245, 249)); letterSpacing = 0.06f
+                setTextColor(if (isLightTheme) Color.rgb(24, 34, 48) else Color.rgb(242, 245, 249)); letterSpacing = 0.06f
             })
             addView(TextView(this@MainActivity).apply {
                 text = if (isArabicUi) "تشخيص المركبات الذكي  ·  v1.3.1" else "SMART VEHICLE DIAGNOSTICS  ·  v1.3.1"
                 textSize = 9f; letterSpacing = 0.08f
-                setTextColor(Color.rgb(151, 163, 178))
+                setTextColor(if (isLightTheme) Color.rgb(76, 91, 108) else Color.rgb(151, 163, 178))
             })
         }
         brandHeader.addView(brandText, LinearLayout.LayoutParams(0, -2, 1f))
@@ -262,10 +262,10 @@ class MainActivity : Activity() {
             setPadding(dp(5), dp(7), dp(5), dp(7))
             background = rounded(if (isLightTheme) Color.rgb(255, 255, 255) else Color.rgb(22, 28, 36), dp(18), if (isLightTheme) Color.rgb(205, 215, 226) else Color.rgb(82, 94, 108), dp(1))
         }
-        homeThrottleGauge = CompactMetricGauge(this, "دواسة الوقود", "-- %", Color.rgb(65, 190, 225))
-        homeTempGauge = CompactMetricGauge(this, "حرارة المحرك", "-- °C", Color.rgb(65, 210, 165))
-        homeOilGauge = CompactMetricGauge(this, "حرارة الزيت", "-- °C", Color.rgb(245, 190, 85))
-        homeVoltageGauge = CompactMetricGauge(this, "جهد البطارية", "-- V", Color.rgb(160, 145, 235))
+        homeThrottleGauge = CompactMetricGauge(this, if (isArabicUi) "دواسة الوقود" else "THROTTLE", "-- %", Color.rgb(65, 190, 225))
+        homeTempGauge = CompactMetricGauge(this, if (isArabicUi) "حرارة المحرك" else "ENGINE TEMP", "-- °C", Color.rgb(65, 210, 165))
+        homeOilGauge = CompactMetricGauge(this, if (isArabicUi) "حرارة الزيت" else "OIL TEMP", "-- °C", Color.rgb(245, 190, 85))
+        homeVoltageGauge = CompactMetricGauge(this, if (isArabicUi) "جهد البطارية" else "BATTERY", "-- V", Color.rgb(160, 145, 235))
         // Two-by-two cockpit layout: larger circular dials with readable live values.
         val homeGaugeRows = listOf(
             listOf(homeThrottleGauge!!, homeTempGauge!!),
@@ -320,12 +320,12 @@ class MainActivity : Activity() {
         })
         vehicleInfoCard.addView(TextView(this).apply {
             text = if (isArabicUi) "رقم الهيكل VIN: " + (vehicleVin ?: "لم تتم إضافته بعد") else "VIN: " + (vehicleVin ?: "Not added yet")
-            textSize = 13f; setTextColor(Color.rgb(224, 230, 237))
+            textSize = 13f; setTextColor(if (isLightTheme) Color.rgb(24, 34, 48) else Color.rgb(224, 230, 237))
             setPadding(0, dp(7), 0, dp(3))
         })
         vehicleInfoCard.addView(TextView(this).apply {
             text = if (isArabicUi) "عداد المسافة: " + (vehicleOdometerKm?.let { "$it كم" } ?: "غير متاح من وحدة التحكم") else "Odometer: " + (vehicleOdometerKm?.let { "$it km" } ?: "Not available from ECU")
-            textSize = 12f; setTextColor(Color.rgb(153, 166, 181))
+            textSize = 12f; setTextColor(if (isLightTheme) Color.rgb(76, 91, 108) else Color.rgb(153, 166, 181))
         })
         page.addView(vehicleInfoCard)
         addButton(page, "وضع القيادة المبسط  ·  SIMPLE DRIVE VIEW", Color.rgb(35, 93, 112)) { createDrivingScreen() }
@@ -784,19 +784,10 @@ class MainActivity : Activity() {
             topMargin = dp(8); bottomMargin = dp(12)
         })
 
-        val gaugeRow = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER
-        }
         drivingRpmGauge = CompactMetricGauge(this, "RPM", "—", Color.rgb(65, 190, 225))
-        drivingTempGauge = CompactMetricGauge(this, "حرارة المحرك", "— °C", Color.rgb(65, 210, 165))
-        drivingOilGauge = CompactMetricGauge(this, "حرارة الزيت", "— °C", Color.rgb(245, 190, 85))
-        drivingVoltage = CompactMetricGauge(this, "البطارية", "— V", Color.rgb(160, 145, 235))
-        listOf(drivingRpmGauge!!, drivingTempGauge!!, drivingOilGauge!!, drivingVoltage!!).forEachIndexed { index, gauge ->
-            gaugeRow.addView(gauge, LinearLayout.LayoutParams(0, dp(94), 1f).apply {
-                if (index > 0) marginStart = dp(3)
-                if (index < 3) marginEnd = dp(3)
-            })
-        }
+        drivingTempGauge = CompactMetricGauge(this, if (isArabicUi) "حرارة المحرك" else "ENGINE TEMP", "— °C", Color.rgb(65, 210, 165))
+        drivingOilGauge = CompactMetricGauge(this, if (isArabicUi) "حرارة الزيت" else "OIL TEMP", "— °C", Color.rgb(245, 190, 85))
+        drivingVoltage = CompactMetricGauge(this, if (isArabicUi) "البطارية" else "BATTERY", "— V", Color.rgb(160, 145, 235))
         val gaugeRows = listOf(
             listOf(drivingRpmGauge!!, drivingTempGauge!!),
             listOf(drivingOilGauge!!, drivingVoltage!!)
