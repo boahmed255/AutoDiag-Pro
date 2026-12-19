@@ -451,6 +451,10 @@ class MainActivity : Activity() {
             page.removeViewAt(sensorEnd)
             diagnosticsPage.addView(child)
         }
+        // Keep diagnostic feedback on the diagnostics screen, where users trigger commands.
+        reportPage.removeView(results)
+        diagnosticsPage.addView(sectionTitle("سجل الرسائل  /  DIAGNOSTIC LOG"))
+        diagnosticsPage.addView(results)
         val diagnosticsScroll = ScrollView(this).apply {
             visibility = View.GONE
             addView(diagnosticsPage)
