@@ -405,10 +405,10 @@ class MainActivity : Activity() {
             }
         }
         addButton(page, if (isArabicUi) "مسح أكواد الأعطال" else "CLEAR DTC", Color.rgb(156, 65, 55)) {
-            AlertDialog.Builder(this).setTitle("مسح أكواد الأعطال")
-                .setMessage("احفظ تقرير الفحص أولاً. مسح الأكواد لا يصلح سبب العطل. هل تريد المتابعة؟")
-                .setNegativeButton("إلغاء", null)
-                .setPositiveButton("مسح") { _, _ -> execute("04") { response -> showResult("استجابة أمر المسح: $response") } }.show()
+            AlertDialog.Builder(this).setTitle(if (isArabicUi) "مسح أكواد الأعطال" else "Clear trouble codes")
+                .setMessage(if (isArabicUi) "احفظ تقرير الفحص أولاً. مسح الأكواد لا يصلح سبب العطل. هل تريد المتابعة؟" else "Save the diagnostic report first. Clearing codes does not fix the underlying fault. Continue?")
+                .setNegativeButton(if (isArabicUi) "إلغاء" else "Cancel", null)
+                .setPositiveButton(if (isArabicUi) "مسح" else "Clear") { _, _ -> execute("04") { response -> showResult((if (isArabicUi) "استجابة أمر المسح: " else "Clear command response: ") + response) } }.show()
         }
         val reportPage = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -429,9 +429,9 @@ class MainActivity : Activity() {
         addButton(reportPage, "مشاركة تقرير الفحص  ·  SHARE REPORT", Color.rgb(44, 75, 105)) { shareReport() }
         reportPage.addView(sectionTitle(if (isArabicUi) "سجل التشخيص" else "DIAGNOSTIC LOG"))
         results = TextView(this).apply {
-            text = "التطبيق جاهز. اتصل بمحول OBD2 لبدء التشخيص."; textSize = 14f
-            setTextColor(Color.rgb(220, 231, 242)); setPadding(dp(16), dp(16), dp(16), dp(16))
-            background = rounded(Color.rgb(13, 25, 41), dp(14), Color.rgb(34, 54, 75), dp(1))
+            text = if (isArabicUi) "التطبيق جاهز. اتصل بمحول OBD2 لبدء التشخيص." else "Ready. Connect an OBD2 adapter to start diagnostics."; textSize = 14f
+            setTextColor(if (isLightTheme) Color.rgb(30, 45, 61) else Color.rgb(220, 231, 242)); setPadding(dp(16), dp(16), dp(16), dp(16))
+            background = rounded(if (isLightTheme) Color.rgb(242, 246, 250) else Color.rgb(13, 25, 41), dp(14), if (isLightTheme) Color.rgb(195, 207, 220) else Color.rgb(34, 54, 75), dp(1))
         }
         reportPage.addView(results)
 
