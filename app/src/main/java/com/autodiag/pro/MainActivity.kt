@@ -364,7 +364,13 @@ class MainActivity : Activity() {
             sensorLine("استهلاك الوقود اللحظي", "ESTIMATED INSTANT FUEL · L/100 KM", "--"),
             sensorLine("متوسط استهلاك الرحلة", "TRIP FUEL AVERAGE · L/100 KM", "--"),
             sensorLine("نسبة الوقود في الخزان", "FUEL TANK LEVEL · PID 2F", "-- %"),
-            sensorLine("ضغط الوقود", "FUEL PRESSURE · PID 0A", "-- kPa")
+            sensorLine("ضغط الوقود", "FUEL PRESSURE · PID 0A", "-- kPa"),
+            sensorLine("حمل المحرك", "ENGINE LOAD · PID 04", "-- %"),
+            sensorLine("توقيت الإشعال", "TIMING ADVANCE · PID 0E", "-- °"),
+            sensorLine("نسبة صمام EGR", "COMMANDED EGR · PID 2C", "-- %"),
+            sensorLine("حرارة الجو الخارجية", "AMBIENT AIR TEMP · PID 46", "-- °C"),
+            sensorLine("الضغط الجوي", "BAROMETRIC PRESSURE · PID 33", "-- kPa"),
+            sensorLine("مدة تشغيل المحرك", "ENGINE RUN TIME · PID 1F", "-- min")
         )
         fun addSensorGroup(title: String, start: Int, end: Int) {
             sensorPanel.addView(TextView(this).apply {
@@ -399,6 +405,7 @@ class MainActivity : Activity() {
         addSensorGroup(if (isArabicUi) "الوقود والاحتراق" else "FUEL & COMBUSTION", 6, 9)
         addSensorGroup(if (isArabicUi) "الحرارة والأنظمة" else "TEMPERATURE & SYSTEMS", 9, 11)
         addSensorGroup(if (isArabicUi) "استهلاك الوقود والخزان" else "FUEL ECONOMY & TANK", 11, 15)
+        addSensorGroup(if (isArabicUi) "أداء المحرك والبيئة" else "ENGINE LOAD & ENVIRONMENT", 15, 21)
         page.addView(sensorPanel)
         page.addView(sectionTitle(if (isArabicUi) "أدوات التشخيص" else "DIAGNOSTICS"))
         addButton(page, if (isArabicUi) "▶ بدء الفحص الشامل OBD-II" else "▶ START FULL OBD-II SCAN", Color.rgb(17, 145, 125)) { scanAllDiagnostics() }
@@ -1454,6 +1461,13 @@ class MainActivity : Activity() {
                 val map = sendCommand("010B"); val voltage = sendCommand("0142"); val stft = sendCommand("0106")
                 val ltft = sendCommand("0107"); val o2 = sendCommand("0114")
                 val engineOilTemp = sendCommand("015C")
+                // Additional SAE J1979 standard Mode 01 PIDs; unsupported values remain unavailable.
+                val engineLoad = runCatching { sendCommand("0104") }.getOrNull()
+                val timingAdvance = runCatching { sendCommand("010E") }.getOrNull()
+                val commandedEgr = runCatching { sendCommand("012C") }.getOrNull()
+                val ambientTemp = runCatching { sendCommand("0146") }.getOrNull()
+                val barometricPressure = runCatching { sendCommand("0133") }.getOrNull()
+                val engineRunTime = runCatching { sendCommand("011F") }.getOrNull()
                 val fuelLevel = runCatching { sendCommand("012F") }.getOrNull()
                 val fuelPressure = runCatching { sendCommand("010A") }.getOrNull()
                 val rpmValue = decodeNumber(rpm, "410C")?.let { it / 4 }
@@ -1469,6 +1483,12 @@ class MainActivity : Activity() {
                 val o2Value = decodeNumber(o2, "4114")?.let { it / 200f }
                 // SAE J1979 Mode 01 PID 5C: engine oil temperature in °C = A - 40.
                 val engineOilTempValue = decodeNumber(engineOilTemp, "415C")?.minus(40)
+                val engineLoadValue = decodeNumber(engineLoad.orEmpty(), "4104")?.let { it * 100f / 255f }
+                val timingAdvanceValue = decodeNumber(timingAdvance.orEmpty(), "410E")?.let { it / 2f - 64f }
+                val commandedEgrValue = decodeNumber(commandedEgr.orEmpty(), "412C")?.let { it * 100f / 255f }
+                val ambientTempValue = decodeNumber(ambientTemp.orEmpty(), "4146")?.minus(40)
+                val barometricPressureValue = decodeNumber(barometricPressure.orEmpty(), "4133")
+                val engineRunTimeValue = decodeNumber(engineRunTime.orEmpty(), "411F", 2)
                 val fuelLevelValue = decodeNumber(fuelLevel.orEmpty(), "412F")?.let { it * 100f / 255f }
                 val fuelPressureValue = decodeNumber(fuelPressure.orEmpty(), "410A")?.let { it * 3 }
                 runOnUiThread {
@@ -1580,6 +1600,12 @@ class MainActivity : Activity() {
                     updateSensor(12, fuelAverageText, if (latestFuelAverageL100 == null) "unavailable" else "normal")
                     updateSensor(13, fuelLevelValue?.let { "%.1f %%".format(it) } ?: "غير مدعوم", if (fuelLevelValue == null) "unavailable" else "normal")
                     updateSensor(14, fuelPressureValue?.let { "$it kPa" } ?: "غير مدعوم", if (fuelPressureValue == null) "unavailable" else "normal")
+                    updateSensor(15, engineLoadValue?.let { "%.1f %%".format(it) } ?: "غير مدعوم", if (engineLoadValue == null) "unavailable" else "normal")
+                    updateSensor(16, timingAdvanceValue?.let { "%.1f °".format(it) } ?: "غير مدعوم", if (timingAdvanceValue == null) "unavailable" else "normal")
+                    updateSensor(17, commandedEgrValue?.let { "%.1f %%".format(it) } ?: "غير مدعوم", if (commandedEgrValue == null) "unavailable" else "normal")
+                    updateSensor(18, ambientTempValue?.let { "$it °C" } ?: "غير مدعوم", if (ambientTempValue == null) "unavailable" else "normal")
+                    updateSensor(19, barometricPressureValue?.let { "$it kPa" } ?: "غير مدعوم", if (barometricPressureValue == null) "unavailable" else "normal")
+                    updateSensor(20, engineRunTimeValue?.let { "%d min".format(it / 60) } ?: "غير مدعوم", if (engineRunTimeValue == null) "unavailable" else "normal")
                     latestDiagnosticSnapshot = buildString {
                         appendLine("تقرير AutoDiag Pro الشامل")
                         appendLine("السرعة: ${speedValue?.let { "$it km/h" } ?: "غير متاح"}")
@@ -1633,8 +1659,8 @@ class MainActivity : Activity() {
             }
         }.start()
     }
-    private fun decodeNumber(response: String, marker: String): Int? =
-        ObdProtocol.decodeMode01(response, marker)
+    private fun decodeNumber(response: String, marker: String, byteCount: Int = if (marker.endsWith("0C") || marker.endsWith("10") || marker.endsWith("42") || marker.endsWith("1F")) 2 else 1): Int? =
+        ObdProtocol.parseMode01(response, marker.substring(2), byteCount)?.raw
 
     private fun shareReport() {
         val report = results.text?.toString()?.trim().orEmpty()
