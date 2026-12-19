@@ -106,11 +106,12 @@ class MainActivity : Activity() {
         val settings = getSharedPreferences("autodiag_settings", MODE_PRIVATE)
         isArabicUi = settings.getString("language", "ar") != "en"
         isLightTheme = settings.getBoolean("light_theme", false)
-        tripFuelLiters = settings.getString("trip_fuel_liters", "0")?.toDoubleOrNull() ?: 0.0
-        tripDistanceKm = settings.getString("trip_distance_km", "0")?.toDoubleOrNull() ?: 0.0
-        vehicleVin = settings.getString("vehicle_vin", null)
-        vehicleOdometerKm = settings.getLong("vehicle_odometer_km", -1L).takeIf { it >= 0L }
-        latestDiagnosticSnapshot = settings.getString("latest_diagnostic_snapshot", "لم يتم إجراء فحص بعد.") ?: "لم يتم إجراء فحص بعد."
+        val vehicleData = getSharedPreferences("autodiag_vehicle_data", MODE_PRIVATE)
+        tripFuelLiters = vehicleData.getString("trip_fuel_liters", "0")?.toDoubleOrNull() ?: 0.0
+        tripDistanceKm = vehicleData.getString("trip_distance_km", "0")?.toDoubleOrNull() ?: 0.0
+        vehicleVin = vehicleData.getString("vehicle_vin", null)
+        vehicleOdometerKm = vehicleData.getLong("vehicle_odometer_km", -1L).takeIf { it >= 0L }
+        latestDiagnosticSnapshot = vehicleData.getString("latest_diagnostic_snapshot", "لم يتم إجراء فحص بعد.") ?: "لم يتم إجراء فحص بعد."
         latestFuelAverageL100 = if (tripDistanceKm >= 0.1) tripFuelLiters * 100.0 / tripDistanceKm else null
         createScreen()
         requestBluetoothPermissionIfNeeded()
