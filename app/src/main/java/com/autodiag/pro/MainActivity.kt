@@ -1667,55 +1667,84 @@ private class CompactMetricGauge(
     accent: Int
 ) : View(context) {
     private var accentColor: Int = accent
-    private val track = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = Color.rgb(56, 68, 82); style = Paint.Style.STROKE; strokeCap = Paint.Cap.ROUND
-    }
-    private val progress = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = accentColor; style = Paint.Style.STROKE; strokeCap = Paint.Cap.ROUND
-    }
-    private val face = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.rgb(17, 27, 39) }
+    private val face = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.rgb(18, 27, 39) }
+    private val outer = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; color = Color.rgb(67, 82, 99) }
+    private val track = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeCap = Paint.Cap.ROUND; color = Color.rgb(51, 65, 81) }
+    private val progress = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeCap = Paint.Cap.ROUND }
+    private val tick = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.rgb(126, 145, 163); strokeCap = Paint.Cap.ROUND }
     private val labelPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = Color.rgb(167, 183, 198); textAlign = Paint.Align.CENTER
+        color = Color.rgb(176, 191, 207); textAlign = Paint.Align.CENTER
         typeface = android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL)
     }
     private val valuePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         color = Color.WHITE; textAlign = Paint.Align.CENTER
-        typeface = android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.BOLD)
+        typeface = android.graphics.Typeface.create("sans-serif", android.graphics.Typeface.BOLD)
     }
     private var valueText = initialValue
     private var ratio = 0f
+    private var unavailable = true
+
     fun setValue(value: String, fraction: Float) {
-        valueText = value; ratio = fraction.coerceIn(0f, 1f); invalidate()
+        valueText = value
+        ratio = fraction.coerceIn(0f, 1f)
+        unavailable = value.contains("--") || value.equals("N/A", true)
+        invalidate()
     }
     fun setStatus(value: String, state: String) {
         valueText = value
+        unavailable = state == "unavailable" || value.contains("--") || value.equals("N/A", true)
         accentColor = when (state) {
-            "high" -> Color.rgb(255, 105, 100)
-            "low", "warning" -> Color.rgb(246, 177, 65)
-            "normal" -> Color.rgb(54, 210, 145)
-            else -> Color.rgb(135, 151, 170)
+            "high" -> Color.rgb(255, 82, 82)
+            "low", "warning" -> Color.rgb(255, 174, 55)
+            "normal" -> Color.rgb(40, 218, 151)
+            else -> Color.rgb(112, 139, 164)
         }
         progress.color = accentColor
         val numeric = Regex("-?\\d+(?:\\.\\d+)?").find(value)?.value?.toFloatOrNull()
-        ratio = if (numeric == null) 0f else (kotlin.math.abs(numeric) / 100f).coerceIn(0.08f, 1f)
+        ratio = if (numeric == null) 0f else (kotlin.math.abs(numeric) / 100f).coerceIn(0.06f, 1f)
         invalidate()
     }
     override fun onDraw(canvas: Canvas) {
         super.onDraw(canvas)
         val side = minOf(width, height).toFloat()
-        if (side <= 0f) return
-        val cx = width / 2f; val cy = height / 2f
-        val radius = side * 0.43f
-        val stroke = (side * 0.075f).coerceIn(4f, 7f)
-        canvas.drawCircle(cx, cy, radius - stroke / 2f, face)
-        track.strokeWidth = stroke; progress.strokeWidth = stroke
+        if (side < 20f) return
+        val cx = width / 2f
+        val cy = height / 2f
+        val radius = side * 0.445f
+        val stroke = (side * 0.075f).coerceIn(3.5f, 6f)
         val bounds = RectF(cx - radius + stroke, cy - radius + stroke, cx + radius - stroke, cy + radius - stroke)
+
+        // Premium instrument face with a fine outer bezel and a colored live arc.
+        canvas.drawCircle(cx, cy, radius, outer.apply { strokeWidth = (side * 0.018f).coerceAtLeast(1f) })
+        canvas.drawCircle(cx, cy, radius - stroke * 0.72f, face)
+        track.strokeWidth = stroke
+        progress.strokeWidth = stroke
         canvas.drawArc(bounds, 135f, 270f, false, track)
-        if (ratio > 0f) canvas.drawArc(bounds, 135f, 270f * ratio, false, progress)
-        labelPaint.textSize = (side * 0.105f).coerceIn(7f, 9f)
-        valuePaint.textSize = (side * 0.16f).coerceIn(10f, 14f)
-        canvas.drawText(label, cx, cy - side * 0.04f, labelPaint)
-        while (valuePaint.measureText(valueText) > side * 0.72f && valuePaint.textSize > 8f) valuePaint.textSize -= 1f
-        canvas.drawText(valueText, cx, cy + side * 0.19f, valuePaint)
+        progress.color = if (unavailable) Color.rgb(105, 124, 145) else accentColor
+        if (!unavailable && ratio > 0f) canvas.drawArc(bounds, 135f, 270f * ratio, false, progress)
+
+        // Short precision ticks around the dial.
+        tick.strokeWidth = (side * 0.012f).coerceAtLeast(1f)
+        for (i in 0..12) {
+            val angle = Math.toRadians(135.0 + i * (270.0 / 12.0))
+            val r1 = radius - stroke * 1.65f
+            val r2 = radius - stroke * 1.12f
+            canvas.drawLine(
+                cx + kotlin.math.cos(angle).toFloat() * r1,
+                cy + kotlin.math.sin(angle).toFloat() * r1,
+                cx + kotlin.math.cos(angle).toFloat() * r2,
+                cy + kotlin.math.sin(angle).toFloat() * r2,
+                tick
+            )
+        }
+
+        labelPaint.textSize = (side * 0.105f).coerceIn(7f, 10f)
+        valuePaint.textSize = (side * 0.17f).coerceIn(10f, 15f)
+        val shortLabel = if (label.length > 18) label.take(17) + "…" else label
+        canvas.drawText(shortLabel, cx, cy - side * 0.075f, labelPaint)
+        while (valuePaint.measureText(valueText) > side * 0.70f && valuePaint.textSize > 8f) valuePaint.textSize -= 0.5f
+        canvas.drawText(valueText, cx, cy + side * 0.17f, valuePaint)
+        val dot = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = if (unavailable) Color.rgb(112, 124, 140) else accentColor }
+        canvas.drawCircle(cx, cy + side * 0.285f, (side * 0.022f).coerceAtLeast(1.5f), dot)
     }
 }
