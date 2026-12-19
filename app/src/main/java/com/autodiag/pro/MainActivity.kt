@@ -125,12 +125,6 @@ class MainActivity : Activity() {
             gravity = Gravity.CENTER_VERTICAL
             setPadding(0, 0, 0, dp(5))
         }
-        brandHeader.addView(TextView(this).apply {
-            text = "AD"; textSize = 19f; gravity = Gravity.CENTER
-            typeface = android.graphics.Typeface.create("sans-serif-black", android.graphics.Typeface.BOLD)
-            setTextColor(Color.WHITE)
-            background = rounded(Color.rgb(197, 101, 29), dp(13))
-        }, LinearLayout.LayoutParams(dp(48), dp(48)))
         val brandText = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(12), 0, 0, 0)
