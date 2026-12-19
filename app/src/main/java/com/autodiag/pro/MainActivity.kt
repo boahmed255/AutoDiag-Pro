@@ -391,7 +391,7 @@ class MainActivity : Activity() {
         page.addView(sectionTitle("أدوات التشخيص  /  DIAGNOSTICS"))
         addButton(page, "▶ بدء الفحص الشامل OBD-II  ·  FULL SCAN", Color.rgb(17, 145, 125)) { scanAllDiagnostics() }
         addButton(page, "تحديث البيانات الحية  ·  REFRESH", cyan) { readLiveData() }
-        addButton(page, "إدخال / تعديل رقم الشاصي VIN", Color.rgb(62, 104, 135)) { promptForVin() }
+        addButton(page, "إدخال أو تعديل رقم الشاصي VIN", Color.rgb(62, 104, 135)) { promptForVin() }
         addButton(page, "تصفير بيانات الرحلة والاستهلاك", Color.rgb(93, 105, 119)) { resetTripData() }
         addButton(page, "قراءة أكواد الأعطال  ·  READ DTC", Color.rgb(28, 117, 190)) {
             execute("03") { response ->
