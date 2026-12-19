@@ -253,6 +253,9 @@ class MainActivity : Activity() {
         })
         page.addView(overviewTitle)
         page.addView(sectionTitle("مؤشرات الأداء الرئيسية  /  PERFORMANCE"))
+        // Keep the existing diagnostic gauge models initialized for live OBD updates.
+        rpmGauge = DashboardGauge(this, "RPM ×1000", 8000f, Color.rgb(235, 126, 35))
+        speedGauge = DashboardGauge(this, "km/h", 240f, Color.rgb(65, 190, 225))
         // Compact four-dial cockpit requested for the MAIN dashboard (not only Simple Drive).
         val homeGaugePanel = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -300,7 +303,7 @@ class MainActivity : Activity() {
         metricRow2.addView(quickMetric("حرارة زيت المحرك", summaryEngineOilTemp!!), LinearLayout.LayoutParams(0, dp(108), 1f))
         quickStats.addView(metricRow1)
         quickStats.addView(metricRow2, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(8) })
-        page.addView(quickStats)
+        // The four circular dials above replace the old oversized rectangular quick-stat tiles.
         val vehicleInfoCard = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(14), dp(12), dp(14), dp(12))
