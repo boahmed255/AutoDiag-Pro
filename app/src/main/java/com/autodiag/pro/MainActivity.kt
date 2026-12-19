@@ -1762,8 +1762,9 @@ private class CompactMetricGauge(
         }
 
         // Larger text: the previous 22px cap made readings too small on modern phones.
-        labelPaint.textSize = (side * 0.145f).coerceIn(16f, 24f)
-        valuePaint.textSize = (side * 0.29f).coerceIn(28f, 46f)
+        labelPaint.textSize = (side * 0.135f).coerceIn(17f, 27f)
+        // Prioritize legibility on a phone-mounted dashboard: substantially larger live numerals.
+        valuePaint.textSize = (side * 0.34f).coerceIn(38f, 64f)
         val shortLabel = if (label.length > 18) label.take(17) + "…" else label
         canvas.drawText(shortLabel, cx, cy - side * 0.075f, labelPaint)
         while (valuePaint.measureText(valueText) > side * 0.70f && valuePaint.textSize > 11f) valuePaint.textSize -= 0.5f
