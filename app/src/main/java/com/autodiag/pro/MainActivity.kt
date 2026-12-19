@@ -224,16 +224,16 @@ class MainActivity : Activity() {
             featureGrid.addView(row)
         }
         addFeatureRow(listOf(
-            Triple("◉", "لوحة القيادة", { createDrivingScreen() }),
-            Triple("⌕", "فحص المركبة", { scanAllDiagnostics() }),
-            Triple("▥", "البيانات الحية", { readLiveData() })
+            Triple("◉", if (isArabicUi) "لوحة القيادة" else "Dashboard", { createDrivingScreen() }),
+            Triple("⌕", if (isArabicUi) "فحص المركبة" else "Vehicle scan", { scanAllDiagnostics() }),
+            Triple("▥", if (isArabicUi) "البيانات الحية" else "Live data", { readLiveData() })
         ))
         val featureSpacer = View(this).apply { layoutParams = LinearLayout.LayoutParams(1, dp(8)) }
         featureGrid.addView(featureSpacer)
         addFeatureRow(listOf(
-            Triple("▤", "التقارير", { exportPdfReport() }),
-            Triple("⌖", "بيانات المركبة", { promptForVin() }),
-            Triple("↻", "إعادة ضبط الرحلة", { resetTripData() })
+            Triple("▤", if (isArabicUi) "التقارير" else "Reports", { exportPdfReport() }),
+            Triple("⌖", if (isArabicUi) "بيانات المركبة" else "Vehicle profile", { promptForVin() }),
+            Triple("↻", if (isArabicUi) "إعادة ضبط الرحلة" else "Reset trip", { resetTripData() })
         ))
         page.addView(featureGrid)
         val overviewTitle = LinearLayout(this).apply {
@@ -328,7 +328,7 @@ class MainActivity : Activity() {
             textSize = 12f; setTextColor(if (isLightTheme) Color.rgb(76, 91, 108) else Color.rgb(153, 166, 181))
         })
         page.addView(vehicleInfoCard)
-        addButton(page, "وضع القيادة المبسط  ·  SIMPLE DRIVE VIEW", Color.rgb(35, 93, 112)) { createDrivingScreen() }
+        addButton(page, if (isArabicUi) "وضع القيادة المبسط" else "SIMPLE DRIVE VIEW", Color.rgb(35, 93, 112)) { createDrivingScreen() }
         page.addView(sectionTitle(if (isArabicUi) "حالة المركبة" else "VEHICLE HEALTH"))
         alertSummary = TextView(this).apply {
             text = "● بانتظار بيانات الحساسات | WAITING FOR DATA"; textSize = 14f; gravity = Gravity.CENTER
@@ -415,19 +415,19 @@ class MainActivity : Activity() {
             setPadding(dp(18), dp(20), dp(18), dp(30))
         }
         reportPage.addView(TextView(this).apply {
-            text = "REPORT CENTER"; textSize = 23f; gravity = Gravity.CENTER
+            text = if (isArabicUi) "مركز التقارير" else "REPORT CENTER"; textSize = 23f; gravity = Gravity.CENTER
             typeface = android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL)
             setTextColor(primaryText); setPadding(0, 0, 0, dp(8))
         })
         reportPage.addView(TextView(this).apply {
-            text = "تقارير الفحص · تصدير PDF · مشاركة النتائج"
+            text = if (isArabicUi) "تقارير الفحص · تصدير PDF · مشاركة النتائج" else "DIAGNOSTIC REPORTS · PDF EXPORT · SHARE RESULTS"
             textSize = 14f; gravity = Gravity.CENTER
             setTextColor(secondaryText); setPadding(0, 0, 0, dp(18))
         })
         addButton(reportPage, "إنشاء تقرير PDF  ·  EXPORT PDF", Color.rgb(31, 105, 145)) { exportPdfReport() }
         addButton(reportPage, "تصدير البيانات CSV  ·  EXPORT CSV", Color.rgb(34, 116, 88)) { exportCsvReport() }
         addButton(reportPage, "مشاركة تقرير الفحص  ·  SHARE REPORT", Color.rgb(44, 75, 105)) { shareReport() }
-        reportPage.addView(sectionTitle("سجل الرسائل  /  DIAGNOSTIC LOG"))
+        reportPage.addView(sectionTitle(if (isArabicUi) "سجل التشخيص" else "DIAGNOSTIC LOG"))
         results = TextView(this).apply {
             text = "التطبيق جاهز. اتصل بمحول OBD2 لبدء التشخيص."; textSize = 14f
             setTextColor(Color.rgb(220, 231, 242)); setPadding(dp(16), dp(16), dp(16), dp(16))
@@ -441,12 +441,12 @@ class MainActivity : Activity() {
             setPadding(dp(18), dp(20), dp(18), dp(30))
         }
         diagnosticsPage.addView(TextView(this).apply {
-            text = "DIAGNOSTICS CENTER"; textSize = 23f; gravity = Gravity.CENTER
+            text = if (isArabicUi) "مركز التشخيص" else "DIAGNOSTICS CENTER"; textSize = 23f; gravity = Gravity.CENTER
             typeface = android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL)
             setTextColor(primaryText); setPadding(0, 0, 0, dp(8))
         })
         diagnosticsPage.addView(TextView(this).apply {
-            text = "الفحوصات المتقدمة · أكواد الأعطال · التقارير"
+            text = if (isArabicUi) "الفحوصات المتقدمة · أكواد الأعطال · التقارير" else "ADVANCED TESTS · TROUBLE CODES · REPORTS"
             textSize = 15f; gravity = Gravity.CENTER
             setTextColor(secondaryText); setPadding(0, 0, 0, dp(18))
         })
@@ -458,7 +458,7 @@ class MainActivity : Activity() {
         }
         // Keep diagnostic feedback on the diagnostics screen, where users trigger commands.
         reportPage.removeView(results)
-        diagnosticsPage.addView(sectionTitle("سجل الرسائل  /  DIAGNOSTIC LOG"))
+        diagnosticsPage.addView(sectionTitle(if (isArabicUi) "سجل التشخيص" else "DIAGNOSTIC LOG"))
         diagnosticsPage.addView(results)
         val diagnosticsScroll = ScrollView(this).apply {
             visibility = View.GONE
@@ -489,10 +489,10 @@ class MainActivity : Activity() {
         val languageRow = TextView(this).apply {
             text = if (isArabicUi) "لغة التطبيق: العربية  ▾" else "App language: English  ▾"
             textSize = 15f
-            setTextColor(Color.WHITE)
+            setTextColor(if (isLightTheme) Color.rgb(24, 34, 48) else Color.WHITE)
             gravity = Gravity.CENTER_VERTICAL
             setPadding(dp(16), dp(16), dp(16), dp(16))
-            background = rounded(Color.rgb(27, 32, 40), dp(14), Color.rgb(197, 101, 29), dp(1))
+            background = rounded(if (isLightTheme) Color.WHITE else Color.rgb(27, 32, 40), dp(14), Color.rgb(197, 101, 29), dp(1))
             setOnClickListener {
                 val choices = arrayOf("العربية", "English")
                 AlertDialog.Builder(this@MainActivity)
@@ -513,7 +513,7 @@ class MainActivity : Activity() {
         val appearanceCard = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(14), dp(12), dp(14), dp(12))
-            background = rounded(Color.rgb(23, 30, 39), dp(16), Color.rgb(72, 84, 98), dp(1))
+            background = rounded(if (isLightTheme) Color.WHITE else Color.rgb(23, 30, 39), dp(16), if (isLightTheme) Color.rgb(205, 215, 226) else Color.rgb(72, 84, 98), dp(1))
         }
         appearanceCard.addView(TextView(this).apply {
             text = if (isArabicUi) "مظهر التطبيق" else "App appearance"
@@ -558,10 +558,10 @@ class MainActivity : Activity() {
         addButton(settingsPage, if (isArabicUi) "إنشاء تقرير PDF" else "Create PDF report", Color.rgb(31, 105, 145)) { exportPdfReport() }
         addButton(settingsPage, if (isArabicUi) "مشاركة تقرير الفحص" else "Share diagnostic report", Color.rgb(44, 75, 105)) { shareReport() }
         settingsPage.addView(TextView(this).apply {
-            text = "AutoDiag Pro 1.3.1\nيدعم محولات OBD-II المتوافقة مع ELM327 عبر Bluetooth أو Wi-Fi.\nقد تختلف الحساسات المتاحة حسب السيارة. القراءات إرشادية ولا تغني عن الفحص الفني المعتمد."
+            text = if (isArabicUi) "AutoDiag Pro 1.3.1\nيدعم محولات OBD-II المتوافقة مع ELM327 عبر Bluetooth أو Wi-Fi.\nقد تختلف الحساسات المتاحة حسب السيارة. القراءات إرشادية ولا تغني عن الفحص الفني المعتمد." else "AutoDiag Pro 1.3.1\nSupports ELM327-compatible OBD-II adapters over Bluetooth or Wi-Fi.\nAvailable sensors vary by vehicle. Readings are indicative and do not replace professional inspection."
             textSize = 13f; gravity = Gravity.CENTER; setTextColor(secondaryText)
             setPadding(dp(12), dp(18), dp(12), dp(18))
-            background = rounded(Color.rgb(27, 32, 40), dp(14), Color.rgb(72, 81, 92), dp(1))
+            background = rounded(if (isLightTheme) Color.WHITE else Color.rgb(27, 32, 40), dp(14), if (isLightTheme) Color.rgb(205, 215, 226) else Color.rgb(72, 81, 92), dp(1))
         })
         val settingsScroll = ScrollView(this).apply { visibility = View.GONE; addView(settingsPage) }
         val reportScroll = ScrollView(this).apply { visibility = View.GONE; addView(reportPage) }
@@ -572,7 +572,7 @@ class MainActivity : Activity() {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER
             setPadding(dp(7), dp(7), dp(7), dp(7))
-            background = rounded(Color.rgb(17, 23, 31), dp(18), Color.rgb(70, 82, 96), dp(1))
+            background = rounded(if (isLightTheme) Color.rgb(232, 238, 245) else Color.rgb(17, 23, 31), dp(18), if (isLightTheme) Color.rgb(195, 207, 220) else Color.rgb(70, 82, 96), dp(1))
         }
         val navItems = mutableListOf<LinearLayout>()
         val navIcons = mutableListOf<TextView>()
@@ -588,7 +588,7 @@ class MainActivity : Activity() {
                 isClickable = true
                 isFocusable = true
                 setPadding(dp(2), dp(5), dp(2), dp(5))
-                background = rounded(Color.rgb(48, 55, 65), dp(12))
+                background = rounded(if (isLightTheme) Color.rgb(220, 228, 237) else Color.rgb(48, 55, 65), dp(12))
                 contentDescription = navNames[index]
             }
             val symbol = TextView(this).apply {
@@ -627,12 +627,12 @@ class MainActivity : Activity() {
             navItems.forEachIndexed { index, item ->
                 val active = index == selected
                 item.background = rounded(
-                    if (active) Color.rgb(197, 101, 29) else Color.rgb(39, 47, 58),
+                    if (active) Color.rgb(197, 101, 29) else if (isLightTheme) Color.rgb(242, 246, 250) else Color.rgb(39, 47, 58),
                     dp(12),
-                    if (active) Color.rgb(235, 145, 70) else Color.rgb(65, 76, 90),
+                    if (active) Color.rgb(235, 145, 70) else if (isLightTheme) Color.rgb(190, 202, 214) else Color.rgb(65, 76, 90),
                     dp(1)
                 )
-                val tint = if (active) Color.WHITE else Color.rgb(164, 176, 190)
+                val tint = if (active) Color.WHITE else if (isLightTheme) Color.rgb(69, 84, 101) else Color.rgb(164, 176, 190)
                 navIcons[index].setTextColor(tint)
                 navLabels[index].setTextColor(tint)
                 item.contentDescription = navNames[index] + if (active) {
