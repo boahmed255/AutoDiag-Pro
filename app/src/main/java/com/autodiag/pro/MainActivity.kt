@@ -235,6 +235,11 @@ class MainActivity : Activity() {
             Triple("⌖", if (isArabicUi) "بيانات المركبة" else "Vehicle profile", { promptForVin() }),
             Triple("↻", if (isArabicUi) "إعادة ضبط الرحلة" else "Reset trip", { resetTripData() })
         ))
+        addFeatureRow(listOf(
+            Triple("⚒", if (isArabicUi) "سجل الصيانة" else "Maintenance", { showMaintenanceLog() }),
+            Triple("◷", if (isArabicUi) "سجل الرحلات" else "Trip history", { showTripHistory() }),
+            Triple("▦", if (isArabicUi) "مختبر البيانات" else "Data lab", { showDataLabInfo() })
+        ))
         page.addView(featureGrid)
         val overviewTitle = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
@@ -1235,6 +1240,90 @@ class MainActivity : Activity() {
                     showResult("تم حفظ رقم الشاصي: $vin")
                 }
             }.show()
+    }
+
+
+    private fun showMaintenanceLog() {
+        val prefs = getSharedPreferences("autodiag_maintenance", MODE_PRIVATE)
+        fun loadEntries(): List<String> = prefs.getString("entries", "").orEmpty()
+            .split("\\n").filter { it.isNotBlank() }
+        fun display() {
+            val entries = loadEntries()
+            val body = if (entries.isEmpty()) {
+                if (isArabicUi) "لا توجد سجلات صيانة محفوظة." else "No maintenance entries saved."
+            } else entries.asReversed().joinToString("\\n\\n")
+            AlertDialog.Builder(this)
+                .setTitle(if (isArabicUi) "سجل صيانة المركبة" else "Vehicle maintenance log")
+                .setMessage(body)
+                .setPositiveButton(if (isArabicUi) "إضافة" else "Add") { _, _ ->
+                    val field = android.widget.EditText(this).apply {
+                        hint = if (isArabicUi) "وصف الصيانة وقراءة العداد بالكيلومتر" else "Service performed and odometer (km)"
+                        minLines = 2
+                    }
+                    AlertDialog.Builder(this)
+                        .setTitle(if (isArabicUi) "تفاصيل الصيانة" else "Maintenance details")
+                        .setView(field)
+                        .setNegativeButton(if (isArabicUi) "إلغاء" else "Cancel", null)
+                        .setPositiveButton(if (isArabicUi) "حفظ" else "Save") { _, _ ->
+                            val detail = field.text.toString().trim()
+                            if (detail.isNotEmpty()) {
+                                val stamp = java.text.SimpleDateFormat("yyyy-MM-dd HH:mm", java.util.Locale.getDefault()).format(java.util.Date())
+                                val updated = (loadEntries() + "$stamp — $detail").takeLast(100)
+                                prefs.edit().putString("entries", updated.joinToString("\\n")).apply()
+                                display()
+                            }
+                        }.show()
+                }
+                .setNegativeButton(if (isArabicUi) "إغلاق" else "Close", null)
+                .show()
+        }
+        display()
+    }
+
+    private fun showTripHistory() {
+        val prefs = getSharedPreferences("autodiag_trip_history", MODE_PRIVATE)
+        val history = prefs.getString("entries", "").orEmpty().split("\\n").filter { it.isNotBlank() }
+        val current = buildString {
+            append(if (isArabicUi) "الرحلة الحالية" else "Current trip")
+            append("\\n")
+            append(if (isArabicUi) "المسافة: " else "Distance: ")
+            append("%.2f km".format(tripDistanceKm))
+            append("\\n")
+            append(if (isArabicUi) "الوقود التقديري: " else "Estimated fuel: ")
+            append("%.3f L".format(tripFuelLiters))
+            append("\\n")
+            append(if (isArabicUi) "متوسط الاستهلاك: " else "Average consumption: ")
+            append(latestFuelAverageL100?.let { "%.2f L/100km".format(it) }
+                ?: if (isArabicUi) "غير متاح بعد" else "Not available yet")
+            if (history.isNotEmpty()) {
+                append("\\n\\n")
+                append(if (isArabicUi) "الرحلات المحفوظة" else "Saved trips")
+                append("\\n")
+                append(history.asReversed().joinToString("\\n"))
+            }
+        }
+        AlertDialog.Builder(this)
+            .setTitle(if (isArabicUi) "سجل الرحلات" else "Trip history")
+            .setMessage(current)
+            .setPositiveButton(if (isArabicUi) "حفظ الرحلة الحالية" else "Save current trip") { _, _ ->
+                val stamp = java.text.SimpleDateFormat("yyyy-MM-dd HH:mm", java.util.Locale.getDefault()).format(java.util.Date())
+                val record = "$stamp | %.2f km | %.3f L".format(tripDistanceKm, tripFuelLiters)
+                val updated = (history + record).takeLast(50)
+                prefs.edit().putString("entries", updated.joinToString("\\n")).apply()
+                showResult(if (isArabicUi) "تم حفظ ملخص الرحلة على الجهاز." else "Trip summary saved on this device.")
+            }
+            .setNegativeButton(if (isArabicUi) "إغلاق" else "Close", null)
+            .show()
+    }
+
+    private fun showDataLabInfo() {
+        AlertDialog.Builder(this)
+            .setTitle(if (isArabicUi) "مختبر البيانات" else "Data lab")
+            .setMessage(if (isArabicUi)
+                "يمكنك تصدير تقارير PDF وCSV ومراجعة القراءات المتاحة. لا تُعرض بيانات ECU الموسعة إلا عند دعم السيارة والمحول وتعريف البروتوكول المناسب."
+                else "Export PDF and CSV reports and review available readings. Extended ECU data is shown only when the vehicle, adapter and protocol definition support it.")
+            .setPositiveButton(if (isArabicUi) "حسناً" else "OK", null)
+            .show()
     }
 
     private fun resetTripData() {
