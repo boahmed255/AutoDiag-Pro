@@ -1166,7 +1166,24 @@ class MainActivity : Activity() {
                         // Capture standard freeze-frame and onboard-monitor replies as raw ECU data.
                         // Their availability and decoding vary by ECU; do not infer a result from unsupported replies.
                         val freezeFrame = runCatching { sendCommand("0202") }.getOrElse { "غير مدعوم: ${it.message}" }
+                        // Standard Mode 02 freeze-frame PIDs. Each value is decoded only if the ECU returns it.
+                        val freezeLoad = runCatching { sendCommand("0204") }.getOrNull()
+                        val freezeCoolant = runCatching { sendCommand("0205") }.getOrNull()
+                        val freezeRpm = runCatching { sendCommand("020C") }.getOrNull()
+                        val freezeSpeed = runCatching { sendCommand("020D") }.getOrNull()
+                        val freezeIntake = runCatching { sendCommand("020F") }.getOrNull()
+                        val freezeMaf = runCatching { sendCommand("0210") }.getOrNull()
+                        val freezeMap = runCatching { sendCommand("020B") }.getOrNull()
                         val onboardMonitor = runCatching { sendCommand("0600") }.getOrElse { "غير مدعوم: ${it.message}" }
+                        val freezeFrameSummary = buildList {
+                            freezeLoad?.let { decodePositiveNumber(it, "4204")?.let { v -> add("حمل المحرك: %.1f %%".format(v * 100f / 255f)) } }
+                            freezeCoolant?.let { decodePositiveNumber(it, "4205")?.let { v -> add("حرارة سائل التبريد: ${v - 40} °C") } }
+                            freezeRpm?.let { decodePositiveNumber(it, "420C", 2)?.let { v -> add("سرعة المحرك: %.0f rpm".format(v / 4f)) } }
+                            freezeSpeed?.let { decodePositiveNumber(it, "420D")?.let { v -> add("سرعة المركبة: ${v} km/h") } }
+                            freezeIntake?.let { decodePositiveNumber(it, "420F")?.let { v -> add("حرارة هواء السحب: ${v - 40} °C") } }
+                            freezeMaf?.let { decodePositiveNumber(it, "4210", 2)?.let { v -> add("تدفق الهواء: %.2f g/s".format(v / 100f)) } }
+                            freezeMap?.let { decodePositiveNumber(it, "420B")?.let { v -> add("ضغط مجمع السحب: ${v} kPa") } }
+                        }
                         // Mode 09 PID 02: VIN. PID A6 is an optional odometer PID on supporting ECUs.
                         val vinResponse = runCatching { sendCommand("0902") }.getOrElse { "غير مدعوم: ${it.message}" }
                         val odometerResponse = runCatching { sendCommand("09A6") }.getOrElse { "غير مدعوم: ${it.message}" }
@@ -1183,7 +1200,9 @@ class MainActivity : Activity() {
                             appendLine("عداد المسافة: ${vehicleOdometerKm?.let { "$it km" } ?: "غير مدعوم من وحدة التحكم"}")
                             appendLine("اكتمل فحص OBD-II العام")
                             appendLine("حالة مراقبة الانبعاثات (Mode 01): $readiness")
-                            appendLine("بيانات إطار التجميد (Mode 02 PID 02): $freezeFrame")
+                            appendLine("بيانات إطار التجميد (Mode 02):")
+                            appendLine(if (freezeFrameSummary.isEmpty()) "لا توجد قيم إطار تجميد مفككة؛ قد لا تكون محفوظة أو لا يدعمها ECU." else freezeFrameSummary.joinToString("\\n"))
+                            appendLine("استجابة PID 02: $freezeFrame")
                             appendLine("نتائج مراقبة الأنظمة (Mode 06): $onboardMonitor")
                             appendLine("ملاحظة: بيانات Mode 02 وMode 06 معروضة كما وردت من وحدة التحكم؛ قد لا يدعمها المحول أو السيارة، ولم تُفسّر إلى نتائج قطعية.")
                             appendLine()
@@ -1214,6 +1233,16 @@ class MainActivity : Activity() {
                     }
         
         }.start()
+    }
+
+    private fun decodePositiveNumber(response: String, marker: String, byteCount: Int = if (marker.endsWith("0C") || marker.endsWith("10")) 2 else 1): Int? {
+        val clean = response.uppercase().replace(Regex("[^0-9A-F]"), "")
+        val index = clean.indexOf(marker)
+        if (index < 0) return null
+        val start = index + marker.length
+        val end = start + byteCount * 2
+        if (end > clean.length) return null
+        return clean.substring(start, end).toLongOrNull(16)?.toInt()
     }
 
     private fun decodeCodes(response: String, marker: String): List<String> =
