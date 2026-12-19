@@ -46,7 +46,7 @@ class MainActivity : Activity() {
     private lateinit var rpmGauge: DashboardGauge
     private lateinit var speedGauge: DashboardGauge
     private lateinit var sensorPanel: LinearLayout
-    private lateinit var sensorRows: MutableList<TextView>
+    private lateinit var sensorRows: MutableList<CompactMetricGauge>
     private lateinit var alertSummary: TextView
     private val liveAlerts = mutableListOf<String>()
     private var toneGenerator: ToneGenerator? = null
@@ -360,20 +360,26 @@ class MainActivity : Activity() {
                 textSize = 11f
                 letterSpacing = 0.08f
                 typeface = android.graphics.Typeface.DEFAULT_BOLD
-                setTextColor(Color.rgb(235, 126, 35))
-                setPadding(dp(5), dp(12), dp(5), dp(7))
+                setTextColor(Color.rgb(235, 150, 75))
+                setPadding(dp(5), dp(12), dp(5), dp(8))
             })
             var index = start
             while (index < end) {
-                val pair = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-                pair.addView(sensorRows[index], LinearLayout.LayoutParams(0, -2, 1f).apply { marginEnd = dp(4) })
-                if (index + 1 < end) {
-                    pair.addView(sensorRows[index + 1], LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = dp(4) })
-                } else {
-                    pair.addView(View(this), LinearLayout.LayoutParams(0, dp(1), 1f))
+                val row = LinearLayout(this).apply {
+                    orientation = LinearLayout.HORIZONTAL
+                    gravity = Gravity.CENTER
                 }
-                sensorPanel.addView(pair)
-                index += 2
+                val rowEnd = minOf(index + 3, end)
+                while (index < rowEnd) {
+                    row.addView(sensorRows[index], LinearLayout.LayoutParams(0, dp(108), 1f).apply {
+                        if (index % 3 != 0) marginStart = dp(2)
+                        if (index % 3 != 2) marginEnd = dp(2)
+                    })
+                    index++
+                }
+                val count = row.childCount
+                repeat(3 - count) { row.addView(View(this), LinearLayout.LayoutParams(0, dp(1), 1f)) }
+                sensorPanel.addView(row, LinearLayout.LayoutParams(-1, dp(110)))
             }
         }
         addSensorGroup("المحرك والأداء  ·  ENGINE", 0, 5)
@@ -816,45 +822,22 @@ class MainActivity : Activity() {
         gravity = Gravity.CENTER_VERTICAL; setTextColor(Color.rgb(27, 125, 143))
         setPadding(dp(4), dp(22), dp(4), dp(10))
     }
-    // Consistent two-line cards: bilingual label, readable value and status.
-    private fun sensorLine(ar: String, en: String, initial: String): TextView = TextView(this).apply {
-        tag = if (isArabicUi) ar else en
-        text = "${if (isArabicUi) ar else en}\n$initial"
-        textSize = 13f
-        typeface = android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL)
-        gravity = Gravity.CENTER_VERTICAL
-        minHeight = dp(78)
-        maxLines = 3
-        setLineSpacing(dp(3).toFloat(), 1f)
-        setTextColor(Color.rgb(225, 231, 238))
-        setPadding(dp(10), dp(9), dp(10), dp(9))
-        background = rounded(Color.rgb(34, 40, 49), dp(11), Color.rgb(76, 88, 101), dp(1))
-        layoutParams = LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(8) }
+    // Live sensor values are displayed as compact, colored circular dials.
+    private fun sensorLine(ar: String, en: String, initial: String): CompactMetricGauge {
+        val label = if (isArabicUi) ar else en
+        val palette = intArrayOf(
+            Color.rgb(65, 190, 225), Color.rgb(65, 210, 165),
+            Color.rgb(245, 190, 85), Color.rgb(160, 145, 235),
+            Color.rgb(235, 126, 85)
+        )
+        return CompactMetricGauge(this, label, initial, palette[(ar.hashCode().ushr(1)) % palette.size]).apply {
+            contentDescription = "$label $initial"
+        }
     }
 
     private fun updateSensor(index: Int, value: String, state: String = "normal", alert: String? = null) {
         if (sensorRows.size > index) {
-            val line = sensorRows[index]
-            val label = (line.tag as? String) ?: line.text.toString().substringBefore("\n")
-            val marker = when (state) {
-                "high" -> if (isArabicUi) "🔴 مرتفع" else "🔴 HIGH"
-                "low" -> if (isArabicUi) "🟠 منخفض" else "🟠 LOW"
-                "warning" -> if (isArabicUi) "🟠 تحذير" else "🟠 CHECK"
-                "normal" -> if (isArabicUi) "🟢 طبيعي" else "🟢 NORMAL"
-                else -> if (isArabicUi) "⚪ غير متاح" else "⚪ N/A"
-            }
-            val (foreground, backgroundColor, stroke) = when (state) {
-                "high" -> Triple(Color.rgb(255, 125, 112), Color.rgb(54, 31, 35), Color.rgb(190, 67, 58))
-                "low", "warning" -> Triple(Color.rgb(246, 190, 92), Color.rgb(52, 43, 29), Color.rgb(173, 119, 43))
-                "normal" -> Triple(Color.rgb(111, 214, 164), Color.rgb(27, 48, 41), Color.rgb(54, 116, 83))
-                else -> Triple(Color.rgb(184, 194, 205), Color.rgb(34, 40, 49), Color.rgb(76, 88, 101))
-            }
-            val display = android.text.SpannableString("$label\n$value     $marker")
-            display.setSpan(android.text.style.ForegroundColorSpan(Color.rgb(158, 171, 186)), 0, label.length, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-            display.setSpan(android.text.style.StyleSpan(android.graphics.Typeface.BOLD), label.length + 1, display.length, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-            line.text = display
-            line.setTextColor(foreground)
-            line.background = rounded(backgroundColor, dp(12), stroke, dp(1))
+            sensorRows[index].setStatus(value, state)
             if (alert != null) liveAlerts.add(alert)
         }
     }
@@ -1681,13 +1664,14 @@ private class CompactMetricGauge(
     context: android.content.Context,
     private val label: String,
     initialValue: String,
-    private val accent: Int
+    accent: Int
 ) : View(context) {
+    private var accentColor: Int = accent
     private val track = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         color = Color.rgb(56, 68, 82); style = Paint.Style.STROKE; strokeCap = Paint.Cap.ROUND
     }
     private val progress = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = accent; style = Paint.Style.STROKE; strokeCap = Paint.Cap.ROUND
+        color = accentColor; style = Paint.Style.STROKE; strokeCap = Paint.Cap.ROUND
     }
     private val face = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.rgb(17, 27, 39) }
     private val labelPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -1702,6 +1686,19 @@ private class CompactMetricGauge(
     private var ratio = 0f
     fun setValue(value: String, fraction: Float) {
         valueText = value; ratio = fraction.coerceIn(0f, 1f); invalidate()
+    }
+    fun setStatus(value: String, state: String) {
+        valueText = value
+        accentColor = when (state) {
+            "high" -> Color.rgb(255, 105, 100)
+            "low", "warning" -> Color.rgb(246, 177, 65)
+            "normal" -> Color.rgb(54, 210, 145)
+            else -> Color.rgb(135, 151, 170)
+        }
+        progress.color = accentColor
+        val numeric = Regex("-?\\d+(?:\\.\\d+)?").find(value)?.value?.toFloatOrNull()
+        ratio = if (numeric == null) 0f else (kotlin.math.abs(numeric) / 100f).coerceIn(0.08f, 1f)
+        invalidate()
     }
     override fun onDraw(canvas: Canvas) {
         super.onDraw(canvas)
