@@ -36,6 +36,7 @@ import java.net.Socket
 
 class MainActivity : Activity() {
     private var isArabicUi = true
+    private var isLightTheme = false
     private val adapter by lazy { BluetoothAdapter.getDefaultAdapter() }
     private var socket: BluetoothSocket? = null
     private var wifiSocket: Socket? = null
@@ -100,7 +101,9 @@ class MainActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        isArabicUi = getSharedPreferences("autodiag_settings", MODE_PRIVATE).getString("language", "ar") != "en"
+        val settings = getSharedPreferences("autodiag_settings", MODE_PRIVATE)
+        isArabicUi = settings.getString("language", "ar") != "en"
+        isLightTheme = settings.getBoolean("light_theme", false)
         createScreen()
         requestBluetoothPermissionIfNeeded()
     }
@@ -114,8 +117,10 @@ class MainActivity : Activity() {
 
     private fun createScreen() {
         // Dark metallic dashboard palette with orange highlights, matching the supplied visual reference.
-        val navy = Color.rgb(10, 14, 20)
-        val card = Color.rgb(27, 32, 40)
+        val navy = if (isLightTheme) Color.rgb(241, 245, 249) else Color.rgb(10, 14, 20)
+        val card = if (isLightTheme) Color.rgb(255, 255, 255) else Color.rgb(27, 32, 40)
+        val primaryText = if (isLightTheme) Color.rgb(24, 34, 48) else Color.rgb(242, 245, 249)
+        val secondaryText = if (isLightTheme) Color.rgb(76, 91, 108) else Color.rgb(176, 191, 207)
         val cyan = Color.rgb(235, 126, 35)
         val root = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setBackgroundColor(navy) }
         val scroll = ScrollView(this).apply { clipToPadding = true; isFillViewport = false; setPadding(0, 0, 0, dp(36)) }
@@ -511,14 +516,26 @@ class MainActivity : Activity() {
             background = rounded(Color.rgb(23, 30, 39), dp(16), Color.rgb(72, 84, 98), dp(1))
         }
         appearanceCard.addView(TextView(this).apply {
-            text = "واجهة التطبيق"; textSize = 14f; typeface = android.graphics.Typeface.DEFAULT_BOLD
-            setTextColor(Color.WHITE); setPadding(0, 0, 0, dp(5))
+            text = if (isArabicUi) "مظهر التطبيق" else "App appearance"
+            textSize = 16f; typeface = android.graphics.Typeface.DEFAULT_BOLD
+            setTextColor(primaryText); setPadding(0, 0, 0, dp(5))
         })
         appearanceCard.addView(TextView(this).apply {
-            text = "المظهر الداكن المعدني مع مؤشرات برتقالية نشط."
-            textSize = 12f; setTextColor(Color.rgb(160, 173, 188))
+            text = if (isLightTheme) { if (isArabicUi) "الوضع الفاتح مفعل" else "Light theme is active" }
+            else { if (isArabicUi) "الوضع الداكن مفعل" else "Dark theme is active" }
+            textSize = 13f; setTextColor(secondaryText)
         })
         settingsPage.addView(appearanceCard)
+        settingsPage.addView(Switch(this).apply {
+            text = if (isArabicUi) "استخدام الخلفية الفاتحة" else "Use light background"
+            textSize = 15f; setTextColor(primaryText); isChecked = isLightTheme
+            setPadding(dp(8), dp(12), dp(8), dp(12))
+            setOnCheckedChangeListener { _, enabled ->
+                getSharedPreferences("autodiag_settings", MODE_PRIVATE).edit().putBoolean("light_theme", enabled).apply()
+                isLightTheme = enabled
+                createScreen()
+            }
+        })
         settingsPage.addView(Switch(this).apply {
             text = "التحديث التلقائي للبيانات"; textSize = 15f; setTextColor(Color.WHITE)
             isChecked = prefs.getBoolean("auto_refresh", true)
