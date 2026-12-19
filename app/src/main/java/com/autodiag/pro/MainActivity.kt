@@ -1448,6 +1448,11 @@ class MainActivity : Activity() {
                 listOf("Date", timestamp),
                 listOf("VIN", vehicleVin ?: "غير متاح"),
                 listOf("Odometer km", vehicleOdometerKm?.toString() ?: "غير مدعوم"),
+                listOf("Trip distance km", "%.2f".format(java.util.Locale.US, tripDistanceKm)),
+                listOf("Estimated trip fuel L", "%.3f".format(java.util.Locale.US, tripFuelLiters)),
+                listOf("Average fuel consumption L/100km", latestFuelAverageL100?.let { "%.2f".format(java.util.Locale.US, it) } ?: "غير متاح"),
+                listOf("Current fuel rate L/h", latestFuelRateLph?.let { "%.2f".format(java.util.Locale.US, it) } ?: "غير متاح"),
+                listOf("Current fuel consumption L/100km", latestFuelInstantL100?.let { "%.2f".format(java.util.Locale.US, it) } ?: "غير متاح"),
                 listOf("Diagnostic snapshot", latestDiagnosticSnapshot),
                 listOf("Latest log", results.text?.toString()?.trim().orEmpty().ifBlank { "لا توجد رسائل بعد" })
             )
@@ -1489,7 +1494,9 @@ class MainActivity : Activity() {
             canvas.drawText("AutoDiag Pro - Vehicle Diagnostic Report", 36f, y, paint)
             paint.textSize = 11f; paint.isFakeBoldText = false; y += 28f
             canvas.drawText("VIN: ${vehicleVin ?: "Not available"}", 36f, y, paint); y += 18f
-            canvas.drawText("Odometer: ${vehicleOdometerKm?.let { "$it km" } ?: "Not supported"}", 36f, y, paint); y += 24f
+            canvas.drawText("Odometer: ${vehicleOdometerKm?.let { "$it km" } ?: "Not supported"}", 36f, y, paint); y += 18f
+            canvas.drawText("Trip distance: %.2f km   Estimated fuel: %.3f L".format(java.util.Locale.US, tripDistanceKm, tripFuelLiters), 36f, y, paint); y += 18f
+            canvas.drawText("Average consumption: %s L/100km".format(latestFuelAverageL100?.let { "%.2f".format(java.util.Locale.US, it) } ?: "N/A"), 36f, y, paint); y += 22f
             val body = (latestDiagnosticSnapshot + "\n\n" + results.text?.toString().orEmpty())
             val reportPaint = android.text.TextPaint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
                 color = Color.BLACK
