@@ -3,7 +3,7 @@ name: Build AutoDiag Pro Test APK
 on:
   workflow_dispatch:
   push:
-    branches: [main, 'feature/**'] # validate combined diagnostic feature branch
+    branches: [main, 'feature/**'] # compile and validate Mode 02 freeze-frame decoding
 
 permissions:
   contents: read
