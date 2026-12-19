@@ -64,6 +64,10 @@ class MainActivity : Activity() {
     private var summaryVoltage: TextView? = null
     private var summaryEngineOilTemp: TextView? = null
     private var drivingEngineOilTemp: TextView? = null
+    private var drivingVoltage: CompactMetricGauge? = null
+    private var drivingRpmGauge: CompactMetricGauge? = null
+    private var drivingTempGauge: CompactMetricGauge? = null
+    private var drivingOilGauge: CompactMetricGauge? = null
     private val readInProgress = AtomicBoolean(false)
     @Volatile private var diagnosticScanQueued = false
     private var tripFuelLiters = 0.0
@@ -702,89 +706,75 @@ class MainActivity : Activity() {
     private fun createDrivingScreen() {
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            gravity = Gravity.CENTER
-            setPadding(dp(22), dp(24), dp(22), dp(24))
+            gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL
+            setPadding(dp(18), dp(14), dp(18), dp(12))
             setBackgroundColor(Color.rgb(8, 10, 14))
         }
         root.addView(TextView(this).apply {
-            text = "AUTODIAG PRO  ·  DRIVE"; textSize = 13f
+            text = "AUTODIAG PRO  ·  DRIVE"; textSize = 12f
             gravity = Gravity.CENTER; letterSpacing = 0.12f
             setTextColor(Color.rgb(130, 160, 184))
         })
         status = TextView(this).apply {
-            text = "● غير متصل"; textSize = 14f; gravity = Gravity.CENTER
-            setTextColor(Color.rgb(190, 202, 214))
-            setPadding(0, dp(18), 0, dp(12))
+            text = "● غير متصل"; textSize = 13f; gravity = Gravity.CENTER
+            setTextColor(Color.rgb(190, 202, 214)); setPadding(0, dp(10), 0, dp(3))
         }
         root.addView(status)
         lastUpdatedLabel = TextView(this).apply {
-            text = "التحديث التلقائي: بانتظار الاتصال"
-            textSize = 12f; gravity = Gravity.CENTER
-            setTextColor(Color.rgb(130, 160, 184)); setPadding(0, dp(4), 0, dp(8))
+            text = "التحديث التلقائي: بانتظار الاتصال"; textSize = 11f
+            gravity = Gravity.CENTER; setTextColor(Color.rgb(130, 160, 184))
+            setPadding(0, dp(2), 0, dp(10))
         }
         root.addView(lastUpdatedLabel)
         val speedCard = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER
-            setPadding(dp(12), dp(24), dp(12), dp(24))
-            background = rounded(Color.rgb(17, 27, 39), dp(24))
+            setPadding(dp(10), dp(12), dp(10), dp(12))
+            background = rounded(Color.rgb(17, 27, 39), dp(22))
         }
         speedCard.addView(TextView(this).apply {
-            text = "السرعة"; textSize = 18f; gravity = Gravity.CENTER
+            text = "السرعة"; textSize = 16f; gravity = Gravity.CENTER
             setTextColor(Color.rgb(160, 180, 198))
         })
         drivingSpeed = TextView(this).apply {
-            text = "—"; textSize = 82f; gravity = Gravity.CENTER
+            text = "—"; textSize = 64f; gravity = Gravity.CENTER
             includeFontPadding = false
             typeface = android.graphics.Typeface.create("sans-serif-light", android.graphics.Typeface.NORMAL)
             setTextColor(Color.WHITE)
         }
         speedCard.addView(drivingSpeed!!)
         speedCard.addView(TextView(this).apply {
-            text = "km/h"; textSize = 18f; gravity = Gravity.CENTER
+            text = "km/h"; textSize = 15f; gravity = Gravity.CENTER
             setTextColor(Color.rgb(90, 190, 220))
         })
-        root.addView(speedCard, LinearLayout.LayoutParams(-1, 0, 1.25f).apply {
-            topMargin = dp(16); bottomMargin = dp(14)
+        root.addView(speedCard, LinearLayout.LayoutParams(-1, dp(190)).apply {
+            topMargin = dp(8); bottomMargin = dp(12)
         })
-        val metrics = LinearLayout(this).apply {
+
+        val gaugeRow = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER
         }
-        drivingRpm = TextView(this).apply {
-            text = "— rpm"; textSize = 25f; gravity = Gravity.CENTER
-            setTextColor(Color.rgb(65, 190, 225))
-        }
-        drivingTemp = TextView(this).apply {
-            text = "— °C"; textSize = 25f; gravity = Gravity.CENTER
-            setTextColor(Color.rgb(65, 210, 165))
-        }
-        drivingEngineOilTemp = TextView(this).apply {
-            text = "— °C"; textSize = 23f; gravity = Gravity.CENTER
-            setTextColor(Color.rgb(245, 190, 85))
-        }
-        fun metric(label: String, value: TextView) = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER
-            setPadding(dp(8), dp(18), dp(8), dp(18))
-            background = rounded(Color.rgb(17, 27, 39), dp(18))
-            addView(TextView(this@MainActivity).apply {
-                text = label; textSize = 13f; gravity = Gravity.CENTER
-                setTextColor(Color.rgb(145, 166, 185))
+        drivingRpmGauge = CompactMetricGauge(this, "RPM", "—", Color.rgb(65, 190, 225))
+        drivingTempGauge = CompactMetricGauge(this, "حرارة المحرك", "— °C", Color.rgb(65, 210, 165))
+        drivingOilGauge = CompactMetricGauge(this, "حرارة الزيت", "— °C", Color.rgb(245, 190, 85))
+        drivingVoltage = CompactMetricGauge(this, "البطارية", "— V", Color.rgb(160, 145, 235))
+        listOf(drivingRpmGauge!!, drivingTempGauge!!, drivingOilGauge!!, drivingVoltage!!).forEachIndexed { index, gauge ->
+            gaugeRow.addView(gauge, LinearLayout.LayoutParams(0, dp(94), 1f).apply {
+                if (index > 0) marginStart = dp(3)
+                if (index < 3) marginEnd = dp(3)
             })
-            addView(value)
         }
-        metrics.addView(metric("دوران المحرك", drivingRpm!!), LinearLayout.LayoutParams(0, -2, 1f).apply { marginEnd = dp(7) })
-        metrics.addView(metric("حرارة المحرك", drivingTemp!!), LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = dp(4); marginEnd = dp(4) })
-        metrics.addView(metric("حرارة زيت المحرك", drivingEngineOilTemp!!), LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = dp(4) })
-        root.addView(metrics)
+        root.addView(gaugeRow, LinearLayout.LayoutParams(-1, dp(100)))
         drivingAlert = TextView(this).apply {
-            text = "بانتظار بيانات السيارة"; textSize = 14f; gravity = Gravity.CENTER
+            text = "بانتظار بيانات السيارة"; textSize = 12f; gravity = Gravity.CENTER
             setTextColor(Color.rgb(170, 185, 198))
-            setPadding(dp(10), dp(18), dp(10), dp(18))
+            setPadding(dp(8), dp(8), dp(8), dp(8))
         }
         root.addView(drivingAlert)
         addButton(root, "تحديث القراءات", Color.rgb(27, 92, 125)) { readLiveData() }
         addButton(root, "اتصال بجهاز OBD2", Color.rgb(31, 76, 104)) { chooseConnection() }
         addButton(root, "العودة إلى لوحة الفحص", Color.rgb(47, 58, 72)) {
             drivingSpeed = null; drivingRpm = null; drivingTemp = null; drivingEngineOilTemp = null; drivingAlert = null
+            drivingVoltage = null; drivingRpmGauge = null; drivingTempGauge = null; drivingOilGauge = null
             createScreen()
         }
         setContentView(root)
@@ -1400,10 +1390,11 @@ class MainActivity : Activity() {
                         if (speedValue != null) liveAlerts.add("قراءة السرعة غير منطقية ($speedValue km/h)؛ تحقق من اتصال محول OBD2.")
                     }
                     speedValue?.let { drivingSpeed?.text = it.toString() }
-                    rpmValue?.let { drivingRpm?.text = "$it rpm" }
-                    coolantValue?.let { drivingTemp?.text = "$it °C"; summaryTemp?.text = "$it °C" }
-                    engineOilTempValue?.let { drivingEngineOilTemp?.text = "$it °C"; summaryEngineOilTemp?.text = "$it °C" }
-                        ?: run { drivingEngineOilTemp?.text = "N/A"; summaryEngineOilTemp?.text = "N/A" }
+                    rpmValue?.let { drivingRpm?.text = "$it rpm"; drivingRpmGauge?.setValue("$it", it / 8000f) }
+                    coolantValue?.let { drivingTemp?.text = "$it °C"; summaryTemp?.text = "$it °C"; drivingTempGauge?.setValue("$it °C", it / 120f) }
+                    engineOilTempValue?.let { drivingEngineOilTemp?.text = "$it °C"; summaryEngineOilTemp?.text = "$it °C"; drivingOilGauge?.setValue("$it °C", it / 150f) }
+                        ?: run { drivingEngineOilTemp?.text = "N/A"; summaryEngineOilTemp?.text = "N/A"; drivingOilGauge?.setValue("N/A", 0f) }
+                    voltageValue?.let { drivingVoltage?.setValue("%.1f V".format(it), (it / 16f).coerceIn(0f, 1f)) }
                     throttleValue?.let { summaryThrottle?.text = "%.1f %%".format(it) }
                     voltageValue?.let { summaryVoltage?.text = "%.2f V".format(it) }
 
@@ -1660,5 +1651,51 @@ private class DashboardGauge(context: android.content.Context, private val unit:
         }
         canvas.drawText(valueLabel, cx, cy + side * 0.055f, valuePaint)
         canvas.drawText(if (unit.equals("km/h", true)) "KM/H" else "RPM", cx, cy + side * 0.20f, unitPaint)
+    }
+}
+
+private class CompactMetricGauge(
+    context: android.content.Context,
+    private val label: String,
+    initialValue: String,
+    private val accent: Int
+) : View(context) {
+    private val track = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = Color.rgb(56, 68, 82); style = Paint.Style.STROKE; strokeCap = Paint.Cap.ROUND
+    }
+    private val progress = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = accent; style = Paint.Style.STROKE; strokeCap = Paint.Cap.ROUND
+    }
+    private val face = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.rgb(17, 27, 39) }
+    private val labelPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = Color.rgb(167, 183, 198); textAlign = Paint.Align.CENTER
+        typeface = android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL)
+    }
+    private val valuePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = Color.WHITE; textAlign = Paint.Align.CENTER
+        typeface = android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.BOLD)
+    }
+    private var valueText = initialValue
+    private var ratio = 0f
+    fun setValue(value: String, fraction: Float) {
+        valueText = value; ratio = fraction.coerceIn(0f, 1f); invalidate()
+    }
+    override fun onDraw(canvas: Canvas) {
+        super.onDraw(canvas)
+        val side = minOf(width, height).toFloat()
+        if (side <= 0f) return
+        val cx = width / 2f; val cy = height / 2f
+        val radius = side * 0.43f
+        val stroke = (side * 0.075f).coerceIn(4f, 7f)
+        canvas.drawCircle(cx, cy, radius - stroke / 2f, face)
+        track.strokeWidth = stroke; progress.strokeWidth = stroke
+        val bounds = RectF(cx - radius + stroke, cy - radius + stroke, cx + radius - stroke, cy + radius - stroke)
+        canvas.drawArc(bounds, 135f, 270f, false, track)
+        if (ratio > 0f) canvas.drawArc(bounds, 135f, 270f * ratio, false, progress)
+        labelPaint.textSize = (side * 0.105f).coerceIn(7f, 9f)
+        valuePaint.textSize = (side * 0.16f).coerceIn(10f, 14f)
+        canvas.drawText(label, cx, cy - side * 0.04f, labelPaint)
+        while (valuePaint.measureText(valueText) > side * 0.72f && valuePaint.textSize > 8f) valuePaint.textSize -= 1f
+        canvas.drawText(valueText, cx, cy + side * 0.19f, valuePaint)
     }
 }
