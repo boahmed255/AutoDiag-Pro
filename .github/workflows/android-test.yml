@@ -3,7 +3,7 @@ name: Build AutoDiag Pro Test APK
 on:
   workflow_dispatch:
   push:
-    branches: [main, 'feature/**']
+    branches: [main, 'feature/**'] # validate combined diagnostic feature branch
 
 permissions:
   contents: read
