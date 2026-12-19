@@ -153,13 +153,13 @@ class MainActivity : Activity() {
         })
         page.addView(brandHeader)
         page.addView(TextView(this).apply {
-            text = "مركز ذكي لمراقبة المركبة وتشخيص الأعطال"
+            text = if (isArabicUi) "مركز ذكي لمراقبة المركبة وتشخيص الأعطال" else "SMART VEHICLE DIAGNOSTICS CENTER"
             textSize = 13f; gravity = Gravity.START
             setTextColor(Color.rgb(164, 174, 185)); setPadding(0, dp(3), 0, dp(14))
         })
         // Compact one-line identity strip; reclaimed space is reserved for live vehicle data.
         page.addView(TextView(this).apply {
-            text = "SMART VEHICLE CENTER  ·  OBD2 LIVE  ·  SMART ALERTS"
+            text = if (isArabicUi) "مركز المركبة الذكي · بيانات OBD2 · تنبيهات" else "SMART VEHICLE CENTER  ·  OBD2 LIVE  ·  SMART ALERTS"
             textSize = 10f; gravity = Gravity.CENTER
             letterSpacing = 0.04f
             setTextColor(Color.rgb(235, 126, 35))
@@ -172,17 +172,17 @@ class MainActivity : Activity() {
             background = rounded(Color.rgb(25, 31, 40), dp(18), Color.rgb(86, 96, 108), dp(1))
         }
         connectionCard.addView(TextView(this).apply {
-            text = "VEHICLE CONNECTION"; textSize = 10f; letterSpacing = 0.12f
+            text = if (isArabicUi) "اتصال المركبة" else "VEHICLE CONNECTION"; textSize = 10f; letterSpacing = 0.12f
             gravity = Gravity.CENTER; setTextColor(Color.rgb(147, 160, 176))
             setPadding(0, 0, 0, dp(7))
         })
         status = TextView(this).apply {
-            text = "● غير متصل | DISCONNECTED"; textSize = 14f; gravity = Gravity.CENTER
+            text = if (isArabicUi) "● غير متصل" else "● DISCONNECTED"; textSize = 14f; gravity = Gravity.CENTER
             setTextColor(Color.rgb(190, 72, 67)); setPadding(0, 0, 0, dp(10))
         }
         connectionCard.addView(status)
         connectionCard.addView(Button(this).apply {
-            text = "اتصال بجهاز OBD2  ·  CONNECT"; textSize = 14f; isAllCaps = false
+            text = if (isArabicUi) "اتصال بجهاز OBD2" else "CONNECT OBD2 DEVICE"; textSize = 14f; isAllCaps = false
             setTextColor(Color.WHITE); background = rounded(Color.rgb(197, 101, 29), dp(12))
             setOnClickListener { chooseConnection() }
         }, LinearLayout.LayoutParams(-1, dp(52)))
@@ -242,16 +242,16 @@ class MainActivity : Activity() {
             setPadding(0, dp(13), 0, dp(9))
         }
         overviewTitle.addView(TextView(this).apply {
-            text = "LIVE COCKPIT"; textSize = 12f; letterSpacing = 0.13f
+            text = if (isArabicUi) "لوحة القيادة الحية" else "LIVE COCKPIT"; textSize = 12f; letterSpacing = 0.13f
             typeface = android.graphics.Typeface.DEFAULT_BOLD
             setTextColor(Color.rgb(235, 126, 35))
         }, LinearLayout.LayoutParams(0, -2, 1f))
         overviewTitle.addView(TextView(this).apply {
-            text = "لوحة القيادة"; textSize = 13f
+            text = if (isArabicUi) "لوحة القيادة" else "DASHBOARD"; textSize = 13f
             setTextColor(Color.rgb(194, 201, 210))
         })
         page.addView(overviewTitle)
-        page.addView(sectionTitle("مؤشرات الأداء الرئيسية  /  PERFORMANCE"))
+        page.addView(sectionTitle(if (isArabicUi) "مؤشرات الأداء الرئيسية" else "KEY PERFORMANCE INDICATORS"))
         // Keep the existing diagnostic gauge models initialized for live OBD updates.
         rpmGauge = DashboardGauge(this, "RPM ×1000", 8000f, Color.rgb(235, 126, 35))
         speedGauge = DashboardGauge(this, "km/h", 240f, Color.rgb(65, 190, 225))
@@ -329,14 +329,14 @@ class MainActivity : Activity() {
         })
         page.addView(vehicleInfoCard)
         addButton(page, "وضع القيادة المبسط  ·  SIMPLE DRIVE VIEW", Color.rgb(35, 93, 112)) { createDrivingScreen() }
-        page.addView(sectionTitle("حالة المركبة  /  HEALTH STATUS"))
+        page.addView(sectionTitle(if (isArabicUi) "حالة المركبة" else "VEHICLE HEALTH"))
         alertSummary = TextView(this).apply {
             text = "● بانتظار بيانات الحساسات | WAITING FOR DATA"; textSize = 14f; gravity = Gravity.CENTER
             setTextColor(Color.LTGRAY); setPadding(dp(14), dp(16), dp(14), dp(16))
             background = rounded(Color.rgb(24, 43, 62), dp(14))
         }
         page.addView(alertSummary)
-        page.addView(sectionTitle("البيانات الحية  /  LIVE SENSORS"))
+        page.addView(sectionTitle(if (isArabicUi) "البيانات الحية" else "LIVE DATA"))
         sensorPanel = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             background = rounded(card, dp(16), Color.rgb(72, 81, 92), dp(1))
@@ -471,17 +471,17 @@ class MainActivity : Activity() {
             setPadding(dp(18), dp(22), dp(18), dp(30))
         }
         settingsPage.addView(TextView(this).apply {
-            text = "SETTINGS & VEHICLE"; textSize = 23f; gravity = Gravity.CENTER
+            text = if (isArabicUi) "الإعدادات والمركبة" else "SETTINGS & VEHICLE"; textSize = 23f; gravity = Gravity.CENTER
             setTextColor(Color.rgb(235, 239, 244)); setPadding(0, 0, 0, dp(8))
         })
         settingsPage.addView(TextView(this).apply {
-            text = "إعدادات التطبيق والاتصال والمركبة"; textSize = 14f; gravity = Gravity.CENTER
+            text = if (isArabicUi) "إعدادات التطبيق والاتصال والمركبة" else "APP, CONNECTION & VEHICLE SETTINGS"; textSize = 14f; gravity = Gravity.CENTER
             setTextColor(Color.rgb(164, 174, 185)); setPadding(0, 0, 0, dp(18))
         })
         settingsPage.addView(sectionTitle(if (isArabicUi) "الاتصال" else "CONNECTION"))
         addButton(settingsPage, if (isArabicUi) "اتصال بجهاز OBD2 عبر Bluetooth" else "Connect via Bluetooth OBD2", Color.rgb(197, 101, 29)) { chooseConnection() }
-        addButton(settingsPage, "اتصال Wi-Fi OBD2", Color.rgb(48, 102, 140)) { showWifiDialog() }
-        addButton(settingsPage, "قطع الاتصال", Color.rgb(130, 65, 58)) {
+        addButton(settingsPage, if (isArabicUi) "اتصال Wi-Fi OBD2" else "Connect via Wi-Fi OBD2", Color.rgb(48, 102, 140)) { showWifiDialog() }
+        addButton(settingsPage, if (isArabicUi) "قطع الاتصال" else "Disconnect", Color.rgb(130, 65, 58)) {
             closeConnections(); status.text = "● غير متصل | DISCONNECTED"; showResult("تم إغلاق اتصال OBD2")
         }
         val prefs = getSharedPreferences("autodiag_settings", MODE_PRIVATE)
@@ -537,7 +537,7 @@ class MainActivity : Activity() {
             }
         })
         settingsPage.addView(Switch(this).apply {
-            text = "التحديث التلقائي للبيانات"; textSize = 15f; setTextColor(Color.WHITE)
+            text = if (isArabicUi) "التحديث التلقائي للبيانات" else "Automatic data refresh"; textSize = 15f; setTextColor(primaryText)
             isChecked = prefs.getBoolean("auto_refresh", true)
             setPadding(dp(8), dp(12), dp(8), dp(12))
             setOnCheckedChangeListener { _, enabled ->
@@ -546,17 +546,17 @@ class MainActivity : Activity() {
             }
         })
         settingsPage.addView(Switch(this).apply {
-            text = "التنبيه الصوتي عند اكتشاف مشكلة"; textSize = 15f; setTextColor(Color.WHITE)
+            text = if (isArabicUi) "تنبيه صوتي واحد عند اكتشاف مشكلة" else "Single sound alert when a problem is detected"; textSize = 15f; setTextColor(primaryText)
             isChecked = prefs.getBoolean("alert_sound", true)
             setPadding(dp(8), dp(12), dp(8), dp(12))
             setOnCheckedChangeListener { _, enabled -> prefs.edit().putBoolean("alert_sound", enabled).apply() }
         })
-        settingsPage.addView(sectionTitle("بيانات المركبة  /  VEHICLE"))
-        addButton(settingsPage, "إدخال أو تعديل رقم الشاصي VIN", Color.rgb(62, 104, 135)) { promptForVin() }
-        addButton(settingsPage, "تصفير بيانات الرحلة", Color.rgb(93, 105, 119)) { resetTripData() }
-        settingsPage.addView(sectionTitle("التقارير والمعلومات  /  REPORTS & ABOUT"))
-        addButton(settingsPage, "إنشاء تقرير PDF", Color.rgb(31, 105, 145)) { exportPdfReport() }
-        addButton(settingsPage, "مشاركة تقرير الفحص", Color.rgb(44, 75, 105)) { shareReport() }
+        settingsPage.addView(sectionTitle(if (isArabicUi) "بيانات المركبة" else "VEHICLE DATA"))
+        addButton(settingsPage, if (isArabicUi) "إدخال أو تعديل رقم الهيكل VIN" else "Enter or edit VIN", Color.rgb(62, 104, 135)) { promptForVin() }
+        addButton(settingsPage, if (isArabicUi) "تصفير بيانات الرحلة" else "Reset trip data", Color.rgb(93, 105, 119)) { resetTripData() }
+        settingsPage.addView(sectionTitle(if (isArabicUi) "التقارير والمعلومات" else "REPORTS & ABOUT"))
+        addButton(settingsPage, if (isArabicUi) "إنشاء تقرير PDF" else "Create PDF report", Color.rgb(31, 105, 145)) { exportPdfReport() }
+        addButton(settingsPage, if (isArabicUi) "مشاركة تقرير الفحص" else "Share diagnostic report", Color.rgb(44, 75, 105)) { shareReport() }
         settingsPage.addView(TextView(this).apply {
             text = "AutoDiag Pro 1.3.1\nيدعم محولات OBD-II المتوافقة مع ELM327 عبر Bluetooth أو Wi-Fi.\nقد تختلف الحساسات المتاحة حسب السيارة. القراءات إرشادية ولا تغني عن الفحص الفني المعتمد."
             textSize = 13f; gravity = Gravity.CENTER; setTextColor(Color.rgb(164, 174, 185))
@@ -742,10 +742,10 @@ class MainActivity : Activity() {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL
             setPadding(dp(18), dp(14), dp(18), dp(12))
-            setBackgroundColor(Color.rgb(8, 10, 14))
+            setBackgroundColor(if (isLightTheme) Color.rgb(241, 245, 249) else Color.rgb(8, 10, 14))
         }
         root.addView(TextView(this).apply {
-            text = "AUTODIAG PRO  ·  DRIVE"; textSize = 12f
+            text = if (isArabicUi) "AUTODIAG PRO  ·  القيادة" else "AUTODIAG PRO  ·  DRIVE"; textSize = 12f
             gravity = Gravity.CENTER; letterSpacing = 0.12f
             setTextColor(Color.rgb(130, 160, 184))
         })
@@ -763,11 +763,11 @@ class MainActivity : Activity() {
         val speedCard = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER
             setPadding(dp(10), dp(12), dp(10), dp(12))
-            background = rounded(Color.rgb(17, 27, 39), dp(22))
+            background = rounded(if (isLightTheme) Color.rgb(255, 255, 255) else Color.rgb(17, 27, 39), dp(22), if (isLightTheme) Color.rgb(205, 215, 226) else null, if (isLightTheme) dp(1) else 0)
         }
         speedCard.addView(TextView(this).apply {
-            text = "السرعة"; textSize = 16f; gravity = Gravity.CENTER
-            setTextColor(Color.rgb(160, 180, 198))
+            text = if (isArabicUi) "السرعة" else "SPEED"; textSize = 16f; gravity = Gravity.CENTER
+            setTextColor(if (isLightTheme) Color.rgb(65, 82, 101) else Color.rgb(160, 180, 198))
         })
         drivingSpeed = TextView(this).apply {
             text = "—"; textSize = 64f; gravity = Gravity.CENTER
@@ -797,16 +797,28 @@ class MainActivity : Activity() {
                 if (index < 3) marginEnd = dp(3)
             })
         }
-        root.addView(gaugeRow, LinearLayout.LayoutParams(-1, dp(100)))
+        val gaugeRows = listOf(
+            listOf(drivingRpmGauge!!, drivingTempGauge!!),
+            listOf(drivingOilGauge!!, drivingVoltage!!)
+        )
+        gaugeRows.forEach { rowGauges ->
+            val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER }
+            rowGauges.forEachIndexed { index, gauge ->
+                row.addView(gauge, LinearLayout.LayoutParams(0, dp(132), 1f).apply {
+                    if (index == 0) marginEnd = dp(5) else marginStart = dp(5)
+                })
+            }
+            root.addView(row, LinearLayout.LayoutParams(-1, dp(132)))
+        }
         drivingAlert = TextView(this).apply {
-            text = "بانتظار بيانات السيارة"; textSize = 12f; gravity = Gravity.CENTER
+            text = if (isArabicUi) "بانتظار بيانات السيارة" else "WAITING FOR VEHICLE DATA"; textSize = 12f; gravity = Gravity.CENTER
             setTextColor(Color.rgb(170, 185, 198))
             setPadding(dp(8), dp(8), dp(8), dp(8))
         }
         root.addView(drivingAlert)
-        addButton(root, "تحديث القراءات", Color.rgb(27, 92, 125)) { readLiveData() }
-        addButton(root, "اتصال بجهاز OBD2", Color.rgb(31, 76, 104)) { chooseConnection() }
-        addButton(root, "العودة إلى لوحة الفحص", Color.rgb(47, 58, 72)) {
+        addButton(root, if (isArabicUi) "تحديث القراءات" else "REFRESH READINGS", Color.rgb(27, 92, 125)) { readLiveData() }
+        addButton(root, if (isArabicUi) "اتصال بجهاز OBD2" else "CONNECT OBD2", Color.rgb(31, 76, 104)) { chooseConnection() }
+        addButton(root, if (isArabicUi) "العودة إلى لوحة الفحص" else "BACK TO DASHBOARD", Color.rgb(47, 58, 72)) {
             drivingSpeed = null; drivingRpm = null; drivingTemp = null; drivingEngineOilTemp = null; drivingAlert = null
             drivingVoltage = null; drivingRpmGauge = null; drivingTempGauge = null; drivingOilGauge = null
             createScreen()
