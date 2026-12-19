@@ -56,6 +56,8 @@ class MainActivity : Activity() {
     // One audible notification per app session; live polling never repeats the beep.
     private var alertTonePlayedThisSession = false
     private var drivingSpeed: TextView? = null
+    private var drivingSpeedDial: DashboardGauge? = null
+    private var drivingRpmDial: DashboardGauge? = null
     private var drivingRpm: TextView? = null
     private var drivingTemp: TextView? = null
     private var drivingAlert: TextView? = null
@@ -743,82 +745,88 @@ class MainActivity : Activity() {
     }
 
     private fun createDrivingScreen() {
+        val backgroundColor = if (isLightTheme) Color.rgb(241, 245, 249) else Color.rgb(8, 10, 14)
+        val cardColor = if (isLightTheme) Color.WHITE else Color.rgb(17, 27, 39)
+        val primary = if (isLightTheme) Color.rgb(24, 34, 48) else Color.rgb(242, 245, 249)
+        val muted = if (isLightTheme) Color.rgb(76, 91, 108) else Color.rgb(151, 169, 186)
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL
-            setPadding(dp(18), dp(14), dp(18), dp(12))
-            setBackgroundColor(if (isLightTheme) Color.rgb(241, 245, 249) else Color.rgb(8, 10, 14))
+            setBackgroundColor(backgroundColor)
         }
-        root.addView(TextView(this).apply {
-            text = if (isArabicUi) "AUTODIAG PRO  ·  القيادة" else "AUTODIAG PRO  ·  DRIVE"; textSize = 12f
-            gravity = Gravity.CENTER; letterSpacing = 0.12f
-            setTextColor(Color.rgb(130, 160, 184))
+        val scroll = ScrollView(this).apply {
+            isFillViewport = false
+            clipToPadding = false
+            setPadding(0, 0, 0, dp(18))
+        }
+        val content = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL
+            setPadding(dp(14), dp(12), dp(14), dp(18))
+        }
+        content.addView(TextView(this).apply {
+            text = if (isArabicUi) "AUTODIAG PRO  ·  لوحة القيادة" else "AUTODIAG PRO  ·  LIVE DASHBOARD"
+            textSize = 14f; gravity = Gravity.CENTER; letterSpacing = 0.08f
+            setTextColor(Color.rgb(235, 126, 35))
         })
         status = TextView(this).apply {
-            text = "● غير متصل"; textSize = 13f; gravity = Gravity.CENTER
-            setTextColor(Color.rgb(190, 202, 214)); setPadding(0, dp(10), 0, dp(3))
+            text = if (isArabicUi) "● غير متصل" else "● DISCONNECTED"
+            textSize = 13f; gravity = Gravity.CENTER
+            setTextColor(Color.rgb(190, 72, 67))
+            setPadding(0, dp(7), 0, dp(2))
         }
-        root.addView(status)
+        content.addView(status)
         lastUpdatedLabel = TextView(this).apply {
-            text = "التحديث التلقائي: بانتظار الاتصال"; textSize = 11f
-            gravity = Gravity.CENTER; setTextColor(Color.rgb(130, 160, 184))
-            setPadding(0, dp(2), 0, dp(10))
+            text = if (isArabicUi) "التحديث التلقائي: بانتظار الاتصال" else "AUTO REFRESH: WAITING FOR CONNECTION"
+            textSize = 10f; gravity = Gravity.CENTER; setTextColor(muted)
+            setPadding(0, 0, 0, dp(8))
         }
-        root.addView(lastUpdatedLabel)
-        val speedCard = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER
-            setPadding(dp(10), dp(12), dp(10), dp(12))
-            background = rounded(if (isLightTheme) Color.rgb(255, 255, 255) else Color.rgb(17, 27, 39), dp(22), if (isLightTheme) Color.rgb(205, 215, 226) else null, if (isLightTheme) dp(1) else 0)
+        content.addView(lastUpdatedLabel)
+
+        val primaryRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER
+            background = rounded(cardColor, dp(20), if (isLightTheme) Color.rgb(205, 215, 226) else Color.rgb(58, 73, 90), dp(1))
+            setPadding(dp(6), dp(10), dp(6), dp(10))
         }
-        speedCard.addView(TextView(this).apply {
-            text = if (isArabicUi) "السرعة" else "SPEED"; textSize = 16f; gravity = Gravity.CENTER
-            setTextColor(if (isLightTheme) Color.rgb(65, 82, 101) else Color.rgb(160, 180, 198))
-        })
-        drivingSpeed = TextView(this).apply {
-            text = "—"; textSize = 64f; gravity = Gravity.CENTER
-            includeFontPadding = false
-            typeface = android.graphics.Typeface.create("sans-serif-light", android.graphics.Typeface.NORMAL)
-            setTextColor(Color.WHITE)
-        }
-        speedCard.addView(drivingSpeed!!)
-        speedCard.addView(TextView(this).apply {
-            text = "km/h"; textSize = 15f; gravity = Gravity.CENTER
-            setTextColor(Color.rgb(90, 190, 220))
-        })
-        root.addView(speedCard, LinearLayout.LayoutParams(-1, dp(190)).apply {
-            topMargin = dp(8); bottomMargin = dp(12)
+        drivingSpeedDial = DashboardGauge(this, "km/h", 240f, Color.rgb(34, 190, 225))
+        drivingRpmDial = DashboardGauge(this, "rpm", 8000f, Color.rgb(235, 126, 35))
+        primaryRow.addView(drivingSpeedDial, LinearLayout.LayoutParams(0, dp(174), 1f))
+        primaryRow.addView(drivingRpmDial, LinearLayout.LayoutParams(0, dp(174), 1f))
+        content.addView(primaryRow, LinearLayout.LayoutParams(-1, dp(194)).apply {
+            bottomMargin = dp(10)
         })
 
-        drivingRpmGauge = CompactMetricGauge(this, "RPM", "—", Color.rgb(65, 190, 225))
-        drivingTempGauge = CompactMetricGauge(this, if (isArabicUi) "حرارة المحرك" else "ENGINE TEMP", "— °C", Color.rgb(65, 210, 165))
-        drivingOilGauge = CompactMetricGauge(this, if (isArabicUi) "حرارة الزيت" else "OIL TEMP", "— °C", Color.rgb(245, 190, 85))
-        drivingVoltage = CompactMetricGauge(this, if (isArabicUi) "البطارية" else "BATTERY", "— V", Color.rgb(160, 145, 235))
-        val gaugeRows = listOf(
-            listOf(drivingRpmGauge!!, drivingTempGauge!!),
-            listOf(drivingOilGauge!!, drivingVoltage!!)
-        )
-        gaugeRows.forEach { rowGauges ->
-            val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER }
-            rowGauges.forEachIndexed { index, gauge ->
-                row.addView(gauge, LinearLayout.LayoutParams(0, dp(132), 1f).apply {
-                    if (index == 0) marginEnd = dp(5) else marginStart = dp(5)
-                })
-            }
-            root.addView(row, LinearLayout.LayoutParams(-1, dp(132)))
+        drivingRpmGauge = null
+        drivingTempGauge = CompactMetricGauge(this, if (isArabicUi) "حرارة المحرك" else "ENGINE TEMP", "-- °C", Color.rgb(40, 218, 151))
+        drivingOilGauge = CompactMetricGauge(this, if (isArabicUi) "حرارة الزيت" else "OIL TEMP", "-- °C", Color.rgb(245, 174, 55))
+        drivingVoltage = CompactMetricGauge(this, if (isArabicUi) "جهد البطارية" else "BATTERY VOLTAGE", "-- V", Color.rgb(135, 145, 245))
+        drivingEngineOilTemp = null
+        val metrics = listOf(drivingTempGauge!!, drivingOilGauge!!, drivingVoltage!!)
+        val metricRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER }
+        metrics.forEachIndexed { index, gauge ->
+            metricRow.addView(gauge, LinearLayout.LayoutParams(0, dp(126), 1f).apply {
+                if (index > 0) marginStart = dp(5)
+            })
         }
+        content.addView(metricRow)
+
         drivingAlert = TextView(this).apply {
-            text = if (isArabicUi) "بانتظار بيانات السيارة" else "WAITING FOR VEHICLE DATA"; textSize = 12f; gravity = Gravity.CENTER
-            setTextColor(Color.rgb(170, 185, 198))
-            setPadding(dp(8), dp(8), dp(8), dp(8))
+            text = if (isArabicUi) "بانتظار بيانات السيارة" else "WAITING FOR VEHICLE DATA"
+            textSize = 11f; gravity = Gravity.CENTER
+            setTextColor(muted)
+            setPadding(dp(8), dp(10), dp(8), dp(8))
         }
-        root.addView(drivingAlert)
-        addButton(root, if (isArabicUi) "تحديث القراءات" else "REFRESH READINGS", Color.rgb(27, 92, 125)) { readLiveData() }
-        addButton(root, if (isArabicUi) "اتصال بجهاز OBD2" else "CONNECT OBD2", Color.rgb(31, 76, 104)) { chooseConnection() }
-        addButton(root, if (isArabicUi) "العودة إلى لوحة الفحص" else "BACK TO DASHBOARD", Color.rgb(47, 58, 72)) {
-            drivingSpeed = null; drivingRpm = null; drivingTemp = null; drivingEngineOilTemp = null; drivingAlert = null
+        content.addView(drivingAlert)
+        addButton(content, if (isArabicUi) "تحديث القراءات" else "REFRESH READINGS", Color.rgb(27, 92, 125)) { readLiveData() }
+        addButton(content, if (isArabicUi) "اتصال بجهاز OBD2" else "CONNECT OBD2", Color.rgb(31, 76, 104)) { chooseConnection() }
+        addButton(content, if (isArabicUi) "العودة إلى لوحة الفحص" else "BACK TO HOME", Color.rgb(47, 58, 72)) {
+            drivingSpeed = null; drivingSpeedDial = null; drivingRpmDial = null
+            drivingRpm = null; drivingTemp = null; drivingEngineOilTemp = null; drivingAlert = null
             drivingVoltage = null; drivingRpmGauge = null; drivingTempGauge = null; drivingOilGauge = null
             createScreen()
         }
+        scroll.addView(content)
+        root.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f))
         setContentView(root)
         applySingleLanguage(root)
     }
@@ -1492,8 +1500,8 @@ class MainActivity : Activity() {
                         if (speedValue == null) speedGauge.setUnavailable() else speedGauge.setInvalid("CHECK")
                         if (speedValue != null) liveAlerts.add("قراءة السرعة غير منطقية ($speedValue km/h)؛ تحقق من اتصال محول OBD2.")
                     }
-                    speedValue?.let { drivingSpeed?.text = it.toString() }
-                    rpmValue?.let { drivingRpm?.text = "$it rpm"; drivingRpmGauge?.setValue("$it", it / 8000f) }
+                    speedValue?.let { drivingSpeed?.text = it.toString(); drivingSpeedDial?.setReading(it.toFloat(), "$it") }
+                    rpmValue?.let { drivingRpm?.text = "$it rpm"; drivingRpmGauge?.setValue("$it", it / 8000f); drivingRpmDial?.setReading(it.toFloat(), "$it") }
                     coolantValue?.let {
                         drivingTemp?.text = "$it °C"; summaryTemp?.text = "$it °C"
                         drivingTempGauge?.setValue("$it °C", it / 120f)
