@@ -106,6 +106,12 @@ class MainActivity : Activity() {
         val settings = getSharedPreferences("autodiag_settings", MODE_PRIVATE)
         isArabicUi = settings.getString("language", "ar") != "en"
         isLightTheme = settings.getBoolean("light_theme", false)
+        tripFuelLiters = settings.getString("trip_fuel_liters", "0")?.toDoubleOrNull() ?: 0.0
+        tripDistanceKm = settings.getString("trip_distance_km", "0")?.toDoubleOrNull() ?: 0.0
+        vehicleVin = settings.getString("vehicle_vin", null)
+        vehicleOdometerKm = settings.getLong("vehicle_odometer_km", -1L).takeIf { it >= 0L }
+        latestDiagnosticSnapshot = settings.getString("latest_diagnostic_snapshot", "لم يتم إجراء فحص بعد.") ?: "لم يتم إجراء فحص بعد."
+        latestFuelAverageL100 = if (tripDistanceKm >= 0.1) tripFuelLiters * 100.0 / tripDistanceKm else null
         createScreen()
         requestBluetoothPermissionIfNeeded()
     }
@@ -1202,6 +1208,7 @@ class MainActivity : Activity() {
                         val allCodes = (storedCodes + pendingCodes + permanentCodes).distinct()
                         if (detectedVin != null) vehicleVin = detectedVin
                         if (detectedOdometer != null) vehicleOdometerKm = detectedOdometer
+                        persistVehicleAndTripState()
                         val report = buildString {
                             appendLine("رقم الشاصي VIN: ${vehicleVin ?: "غير متاح — أدخله يدوياً إذا لم تدعمه السيارة"}")
                             appendLine("عداد المسافة: ${vehicleOdometerKm?.let { "$it km" } ?: "غير مدعوم من وحدة التحكم"}")
@@ -1229,6 +1236,8 @@ class MainActivity : Activity() {
                         }
                         runOnUiThread {
                             status.text = "اكتمل فحص OBD-II"
+                            latestDiagnosticSnapshot = report
+                            persistVehicleAndTripState()
                             showResult(report)
                         }
                     } catch (e: Exception) {
@@ -1398,6 +1407,16 @@ class MainActivity : Activity() {
             .show()
     }
 
+    private fun persistVehicleAndTripState() {
+        getSharedPreferences("autodiag_vehicle_data", MODE_PRIVATE).edit()
+            .putString("trip_fuel_liters", tripFuelLiters.toString())
+            .putString("trip_distance_km", tripDistanceKm.toString())
+            .putString("vehicle_vin", vehicleVin)
+            .putLong("vehicle_odometer_km", vehicleOdometerKm ?: -1L)
+            .putString("latest_diagnostic_snapshot", latestDiagnosticSnapshot)
+            .apply()
+    }
+
     private fun resetTripData() {
         AlertDialog.Builder(this)
             .setTitle("تصفير بيانات الرحلة")
@@ -1410,6 +1429,7 @@ class MainActivity : Activity() {
                 latestFuelRateLph = null
                 latestFuelInstantL100 = null
                 latestFuelAverageL100 = null
+                persistVehicleAndTripState()
                 updateSensor(11, "—", "unavailable")
                 updateSensor(12, "تبدأ بعد تجميع بيانات القيادة", "unavailable")
                 showResult("تم تصفير بيانات الرحلة. سيبدأ احتساب المتوسط من القراءات القادمة.")
@@ -1564,6 +1584,7 @@ class MainActivity : Activity() {
                     latestFuelRateLph = fuelRate
                     latestFuelInstantL100 = instantFuel
                     latestFuelAverageL100 = if (tripDistanceKm >= 0.1) tripFuelLiters * 100.0 / tripDistanceKm else null
+                    persistVehicleAndTripState()
                     liveAlerts.clear()
                     val rpmValid = rpmValue != null && rpmValue in 0..8000
                     val speedValid = speedValue != null && speedValue in 0..240
