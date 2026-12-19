@@ -118,7 +118,7 @@ class MainActivity : Activity() {
         val card = Color.rgb(27, 32, 40)
         val cyan = Color.rgb(235, 126, 35)
         val root = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setBackgroundColor(navy) }
-        val scroll = ScrollView(this).apply { clipToPadding = false; isFillViewport = false }
+        val scroll = ScrollView(this).apply { clipToPadding = true; isFillViewport = false; setPadding(0, 0, 0, dp(36)) }
         val page = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(18), dp(20), dp(18), dp(24)) }
         val brandHeader = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
@@ -457,6 +457,8 @@ class MainActivity : Activity() {
         diagnosticsPage.addView(results)
         val diagnosticsScroll = ScrollView(this).apply {
             visibility = View.GONE
+            clipToPadding = true
+            setPadding(0, 0, 0, dp(36))
             addView(diagnosticsPage)
         }
         val settingsPage = LinearLayout(this).apply {
