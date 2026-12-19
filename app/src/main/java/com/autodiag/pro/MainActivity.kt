@@ -68,6 +68,10 @@ class MainActivity : Activity() {
     private var drivingRpmGauge: CompactMetricGauge? = null
     private var drivingTempGauge: CompactMetricGauge? = null
     private var drivingOilGauge: CompactMetricGauge? = null
+    private var homeThrottleGauge: CompactMetricGauge? = null
+    private var homeTempGauge: CompactMetricGauge? = null
+    private var homeOilGauge: CompactMetricGauge? = null
+    private var homeVoltageGauge: CompactMetricGauge? = null
     private val readInProgress = AtomicBoolean(false)
     @Volatile private var diagnosticScanQueued = false
     private var tripFuelLiters = 0.0
@@ -249,31 +253,29 @@ class MainActivity : Activity() {
         })
         page.addView(overviewTitle)
         page.addView(sectionTitle("مؤشرات الأداء الرئيسية  /  PERFORMANCE"))
-        val gaugeCard = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER
-            setPadding(dp(8), dp(12), dp(8), dp(12))
-            background = rounded(Color.rgb(22, 28, 36), dp(22), Color.rgb(82, 94, 108), dp(1))
+        // Compact four-dial cockpit requested for the MAIN dashboard (not only Simple Drive).
+        val homeGaugePanel = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER
+            setPadding(dp(5), dp(7), dp(5), dp(7))
+            background = rounded(Color.rgb(22, 28, 36), dp(18), Color.rgb(82, 94, 108), dp(1))
         }
-        gaugeCard.addView(TextView(this).apply {
-            text = "ENGINE PERFORMANCE"; textSize = 9f; letterSpacing = 0.16f
-            gravity = Gravity.CENTER; setTextColor(Color.rgb(143, 156, 172))
-            setPadding(0, 0, 0, dp(4))
-        })
-        rpmGauge = DashboardGauge(this, "RPM ×1000", 8000f, Color.rgb(235, 126, 35))
-        speedGauge = DashboardGauge(this, "km/h", 240f, Color.rgb(235, 126, 35))
-        // Compact twin circular gauges leave more room for live sensor details.
-        val gaugeRow = LinearLayout(this).apply {
+        homeThrottleGauge = CompactMetricGauge(this, "دواسة الوقود", "-- %", Color.rgb(65, 190, 225))
+        homeTempGauge = CompactMetricGauge(this, "حرارة المحرك", "-- °C", Color.rgb(65, 210, 165))
+        homeOilGauge = CompactMetricGauge(this, "حرارة الزيت", "-- °C", Color.rgb(245, 190, 85))
+        homeVoltageGauge = CompactMetricGauge(this, "جهد البطارية", "-- V", Color.rgb(160, 145, 235))
+        val homeGaugeRow = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER
         }
-        gaugeRow.addView(rpmGauge, LinearLayout.LayoutParams(0, dp(146), 1f).apply {
-            marginEnd = dp(4)
-        })
-        gaugeRow.addView(speedGauge, LinearLayout.LayoutParams(0, dp(146), 1f).apply {
-            marginStart = dp(4)
-        })
-        gaugeCard.addView(gaugeRow, LinearLayout.LayoutParams(-1, dp(146)))
-        page.addView(gaugeCard)
+        listOf(homeThrottleGauge!!, homeTempGauge!!, homeOilGauge!!, homeVoltageGauge!!).forEachIndexed { index, gauge ->
+            homeGaugeRow.addView(gauge, LinearLayout.LayoutParams(0, dp(82), 1f).apply {
+                if (index > 0) marginStart = dp(2)
+                if (index < 3) marginEnd = dp(2)
+            })
+        }
+        homeGaugePanel.addView(homeGaugeRow, LinearLayout.LayoutParams(-1, dp(86)))
+        page.addView(homeGaugePanel)
         lastUpdatedLabel = TextView(this).apply {
             text = "التحديث التلقائي: ينتظر الاتصال بجهاز OBD2"
             textSize = 12f; gravity = Gravity.CENTER
@@ -1391,12 +1393,30 @@ class MainActivity : Activity() {
                     }
                     speedValue?.let { drivingSpeed?.text = it.toString() }
                     rpmValue?.let { drivingRpm?.text = "$it rpm"; drivingRpmGauge?.setValue("$it", it / 8000f) }
-                    coolantValue?.let { drivingTemp?.text = "$it °C"; summaryTemp?.text = "$it °C"; drivingTempGauge?.setValue("$it °C", it / 120f) }
-                    engineOilTempValue?.let { drivingEngineOilTemp?.text = "$it °C"; summaryEngineOilTemp?.text = "$it °C"; drivingOilGauge?.setValue("$it °C", it / 150f) }
-                        ?: run { drivingEngineOilTemp?.text = "N/A"; summaryEngineOilTemp?.text = "N/A"; drivingOilGauge?.setValue("N/A", 0f) }
-                    voltageValue?.let { drivingVoltage?.setValue("%.1f V".format(it), (it / 16f).coerceIn(0f, 1f)) }
-                    throttleValue?.let { summaryThrottle?.text = "%.1f %%".format(it) }
-                    voltageValue?.let { summaryVoltage?.text = "%.2f V".format(it) }
+                    coolantValue?.let {
+                        drivingTemp?.text = "$it °C"; summaryTemp?.text = "$it °C"
+                        drivingTempGauge?.setValue("$it °C", it / 120f)
+                        homeTempGauge?.setValue("$it °C", it / 120f)
+                    }
+                    engineOilTempValue?.let {
+                        drivingEngineOilTemp?.text = "$it °C"; summaryEngineOilTemp?.text = "$it °C"
+                        drivingOilGauge?.setValue("$it °C", it / 150f)
+                        homeOilGauge?.setValue("$it °C", it / 150f)
+                    } ?: run {
+                        drivingEngineOilTemp?.text = "N/A"; summaryEngineOilTemp?.text = "N/A"
+                        drivingOilGauge?.setValue("N/A", 0f); homeOilGauge?.setValue("N/A", 0f)
+                    }
+                    voltageValue?.let {
+                        drivingVoltage?.setValue("%.1f V".format(it), (it / 16f).coerceIn(0f, 1f))
+                        homeVoltageGauge?.setValue("%.2f V".format(it), (it / 16f).coerceIn(0f, 1f))
+                    }
+                    throttleValue?.let {
+                        summaryThrottle?.text = "%.1f %%".format(it)
+                        homeThrottleGauge?.setValue("%.1f %%".format(it), (it / 100f).coerceIn(0f, 1f))
+                    }
+                    if (throttleValue == null) homeThrottleGauge?.setValue("N/A", 0f)
+                    if (coolantValue == null) homeTempGauge?.setValue("N/A", 0f)
+                    if (voltageValue == null) homeVoltageGauge?.setValue("N/A", 0f)
 
                     val coolantState = sensorState(coolantValue?.toFloat(), high = 105f, criticalHigh = 115f)
                     updateSensor(0, coolantValue?.let { "$it °C" } ?: "غير مدعوم", coolantState,
