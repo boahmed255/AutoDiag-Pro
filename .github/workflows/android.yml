@@ -1,6 +1,7 @@
 name: Build AutoDiag Pro APK
 
 on:
+  # validate supported PID discovery
   workflow_dispatch:
   push:
     branches: [main, 'feature/**'] # compile and validate Mode 02 freeze-frame decoding
