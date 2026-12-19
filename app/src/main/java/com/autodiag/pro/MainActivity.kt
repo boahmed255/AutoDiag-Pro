@@ -139,7 +139,7 @@ class MainActivity : Activity() {
                 setTextColor(Color.rgb(242, 245, 249)); letterSpacing = 0.06f
             })
             addView(TextView(this@MainActivity).apply {
-                text = "SMART VEHICLE DIAGNOSTICS  ·  v1.3.1"
+                text = if (isArabicUi) "تشخيص المركبات الذكي  ·  v1.3.1" else "SMART VEHICLE DIAGNOSTICS  ·  v1.3.1"
                 textSize = 9f; letterSpacing = 0.08f
                 setTextColor(Color.rgb(151, 163, 178))
             })
@@ -169,7 +169,7 @@ class MainActivity : Activity() {
         val connectionCard = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER
             setPadding(dp(16), dp(14), dp(16), dp(14))
-            background = rounded(Color.rgb(25, 31, 40), dp(18), Color.rgb(86, 96, 108), dp(1))
+            background = rounded(if (isLightTheme) Color.WHITE else Color.rgb(25, 31, 40), dp(18), if (isLightTheme) Color.rgb(205, 215, 226) else Color.rgb(86, 96, 108), dp(1))
         }
         connectionCard.addView(TextView(this).apply {
             text = if (isArabicUi) "اتصال المركبة" else "VEHICLE CONNECTION"; textSize = 10f; letterSpacing = 0.12f
@@ -199,7 +199,7 @@ class MainActivity : Activity() {
                 isClickable = true
                 isFocusable = true
                 setPadding(dp(5), dp(12), dp(5), dp(10))
-                background = rounded(Color.rgb(25, 33, 43), dp(16), Color.rgb(66, 82, 99), dp(1))
+                background = rounded(if (isLightTheme) Color.WHITE else Color.rgb(25, 33, 43), dp(16), if (isLightTheme) Color.rgb(205, 215, 226) else Color.rgb(66, 82, 99), dp(1))
                 addView(TextView(this@MainActivity).apply {
                     text = symbol; textSize = 29f; gravity = Gravity.CENTER
                     setTextColor(Color.rgb(66, 190, 218))
@@ -207,7 +207,7 @@ class MainActivity : Activity() {
                 }, LinearLayout.LayoutParams(-1, dp(42)))
                 addView(TextView(this@MainActivity).apply {
                     text = label; textSize = 12f; gravity = Gravity.CENTER
-                    setTextColor(Color.rgb(225, 231, 238))
+                    setTextColor(if (isLightTheme) Color.rgb(24, 34, 48) else Color.rgb(225, 231, 238))
                     maxLines = 2
                 }, LinearLayout.LayoutParams(-1, dp(38)))
                 contentDescription = label
@@ -260,7 +260,7 @@ class MainActivity : Activity() {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER
             setPadding(dp(5), dp(7), dp(5), dp(7))
-            background = rounded(Color.rgb(22, 28, 36), dp(18), Color.rgb(82, 94, 108), dp(1))
+            background = rounded(if (isLightTheme) Color.rgb(255, 255, 255) else Color.rgb(22, 28, 36), dp(18), if (isLightTheme) Color.rgb(205, 215, 226) else Color.rgb(82, 94, 108), dp(1))
         }
         homeThrottleGauge = CompactMetricGauge(this, "دواسة الوقود", "-- %", Color.rgb(65, 190, 225))
         homeTempGauge = CompactMetricGauge(this, "حرارة المحرك", "-- °C", Color.rgb(65, 210, 165))
@@ -312,19 +312,19 @@ class MainActivity : Activity() {
         val vehicleInfoCard = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(14), dp(12), dp(14), dp(12))
-            background = rounded(Color.rgb(23, 30, 39), dp(16), Color.rgb(72, 84, 98), dp(1))
+            background = rounded(if (isLightTheme) Color.WHITE else Color.rgb(23, 30, 39), dp(16), if (isLightTheme) Color.rgb(205, 215, 226) else Color.rgb(72, 84, 98), dp(1))
         }
         vehicleInfoCard.addView(TextView(this).apply {
-            text = "VEHICLE PROFILE"; textSize = 10f; letterSpacing = 0.13f
+            text = if (isArabicUi) "ملف المركبة" else "VEHICLE PROFILE"; textSize = 10f; letterSpacing = 0.13f
             setTextColor(Color.rgb(235, 126, 35))
         })
         vehicleInfoCard.addView(TextView(this).apply {
-            text = "رقم الهيكل VIN: " + (vehicleVin ?: "لم تتم إضافته بعد")
+            text = if (isArabicUi) "رقم الهيكل VIN: " + (vehicleVin ?: "لم تتم إضافته بعد") else "VIN: " + (vehicleVin ?: "Not added yet")
             textSize = 13f; setTextColor(Color.rgb(224, 230, 237))
             setPadding(0, dp(7), 0, dp(3))
         })
         vehicleInfoCard.addView(TextView(this).apply {
-            text = "عداد المسافة: " + (vehicleOdometerKm?.let { "$it كم" } ?: "غير متاح من وحدة التحكم")
+            text = if (isArabicUi) "عداد المسافة: " + (vehicleOdometerKm?.let { "$it كم" } ?: "غير متاح من وحدة التحكم") else "Odometer: " + (vehicleOdometerKm?.let { "$it km" } ?: "Not available from ECU")
             textSize = 12f; setTextColor(Color.rgb(153, 166, 181))
         })
         page.addView(vehicleInfoCard)
@@ -332,8 +332,8 @@ class MainActivity : Activity() {
         page.addView(sectionTitle(if (isArabicUi) "حالة المركبة" else "VEHICLE HEALTH"))
         alertSummary = TextView(this).apply {
             text = "● بانتظار بيانات الحساسات | WAITING FOR DATA"; textSize = 14f; gravity = Gravity.CENTER
-            setTextColor(Color.LTGRAY); setPadding(dp(14), dp(16), dp(14), dp(16))
-            background = rounded(Color.rgb(24, 43, 62), dp(14))
+            setTextColor(if (isLightTheme) Color.rgb(40, 56, 72) else Color.LTGRAY); setPadding(dp(14), dp(16), dp(14), dp(16))
+            background = rounded(if (isLightTheme) Color.rgb(232, 239, 246) else Color.rgb(24, 43, 62), dp(14))
         }
         page.addView(alertSummary)
         page.addView(sectionTitle(if (isArabicUi) "البيانات الحية" else "LIVE DATA"))
