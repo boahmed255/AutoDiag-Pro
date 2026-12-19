@@ -155,7 +155,7 @@ class MainActivity : Activity() {
         page.addView(TextView(this).apply {
             text = if (isArabicUi) "مركز ذكي لمراقبة المركبة وتشخيص الأعطال" else "SMART VEHICLE DIAGNOSTICS CENTER"
             textSize = 13f; gravity = Gravity.START
-            setTextColor(Color.rgb(164, 174, 185)); setPadding(0, dp(3), 0, dp(14))
+            setTextColor(secondaryText); setPadding(0, dp(3), 0, dp(14))
         })
         // Compact one-line identity strip; reclaimed space is reserved for live vehicle data.
         page.addView(TextView(this).apply {
@@ -248,7 +248,7 @@ class MainActivity : Activity() {
         }, LinearLayout.LayoutParams(0, -2, 1f))
         overviewTitle.addView(TextView(this).apply {
             text = if (isArabicUi) "لوحة القيادة" else "DASHBOARD"; textSize = 13f
-            setTextColor(Color.rgb(194, 201, 210))
+            setTextColor(secondaryText)
         })
         page.addView(overviewTitle)
         page.addView(sectionTitle(if (isArabicUi) "مؤشرات الأداء الرئيسية" else "KEY PERFORMANCE INDICATORS"))
@@ -294,10 +294,10 @@ class MainActivity : Activity() {
             orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER
             setPadding(0, dp(5), 0, dp(3))
         }
-        summaryTemp = TextView(this).apply { text = "-- °C"; textSize = 27f; gravity = Gravity.CENTER; setTextColor(Color.rgb(235, 239, 244)) }
-        summaryThrottle = TextView(this).apply { text = "-- %"; textSize = 27f; gravity = Gravity.CENTER; setTextColor(Color.rgb(235, 239, 244)) }
-        summaryVoltage = TextView(this).apply { text = "-- V"; textSize = 27f; gravity = Gravity.CENTER; setTextColor(Color.rgb(235, 239, 244)) }
-        summaryEngineOilTemp = TextView(this).apply { text = "-- °C"; textSize = 27f; gravity = Gravity.CENTER; setTextColor(Color.rgb(235, 239, 244)) }
+        summaryTemp = TextView(this).apply { text = "-- °C"; textSize = 27f; gravity = Gravity.CENTER; setTextColor(primaryText) }
+        summaryThrottle = TextView(this).apply { text = "-- %"; textSize = 27f; gravity = Gravity.CENTER; setTextColor(primaryText) }
+        summaryVoltage = TextView(this).apply { text = "-- V"; textSize = 27f; gravity = Gravity.CENTER; setTextColor(primaryText) }
+        summaryEngineOilTemp = TextView(this).apply { text = "-- °C"; textSize = 27f; gravity = Gravity.CENTER; setTextColor(primaryText) }
         val metricRow1 = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
         metricRow1.gravity = Gravity.CENTER
         metricRow1.addView(quickMetric("حرارة المحرك", summaryTemp!!), LinearLayout.LayoutParams(0, dp(108), 1f))
@@ -417,12 +417,12 @@ class MainActivity : Activity() {
         reportPage.addView(TextView(this).apply {
             text = "REPORT CENTER"; textSize = 23f; gravity = Gravity.CENTER
             typeface = android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL)
-            setTextColor(Color.rgb(235, 239, 244)); setPadding(0, 0, 0, dp(8))
+            setTextColor(primaryText); setPadding(0, 0, 0, dp(8))
         })
         reportPage.addView(TextView(this).apply {
             text = "تقارير الفحص · تصدير PDF · مشاركة النتائج"
             textSize = 14f; gravity = Gravity.CENTER
-            setTextColor(Color.rgb(164, 174, 185)); setPadding(0, 0, 0, dp(18))
+            setTextColor(secondaryText); setPadding(0, 0, 0, dp(18))
         })
         addButton(reportPage, "إنشاء تقرير PDF  ·  EXPORT PDF", Color.rgb(31, 105, 145)) { exportPdfReport() }
         addButton(reportPage, "تصدير البيانات CSV  ·  EXPORT CSV", Color.rgb(34, 116, 88)) { exportCsvReport() }
@@ -443,12 +443,12 @@ class MainActivity : Activity() {
         diagnosticsPage.addView(TextView(this).apply {
             text = "DIAGNOSTICS CENTER"; textSize = 23f; gravity = Gravity.CENTER
             typeface = android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL)
-            setTextColor(Color.rgb(235, 239, 244)); setPadding(0, 0, 0, dp(8))
+            setTextColor(primaryText); setPadding(0, 0, 0, dp(8))
         })
         diagnosticsPage.addView(TextView(this).apply {
             text = "الفحوصات المتقدمة · أكواد الأعطال · التقارير"
             textSize = 15f; gravity = Gravity.CENTER
-            setTextColor(Color.rgb(164, 174, 185)); setPadding(0, 0, 0, dp(18))
+            setTextColor(secondaryText); setPadding(0, 0, 0, dp(18))
         })
         val sensorEnd = page.indexOfChild(sensorPanel) + 1
         while (page.childCount > sensorEnd) {
@@ -472,11 +472,11 @@ class MainActivity : Activity() {
         }
         settingsPage.addView(TextView(this).apply {
             text = if (isArabicUi) "الإعدادات والمركبة" else "SETTINGS & VEHICLE"; textSize = 23f; gravity = Gravity.CENTER
-            setTextColor(Color.rgb(235, 239, 244)); setPadding(0, 0, 0, dp(8))
+            setTextColor(primaryText); setPadding(0, 0, 0, dp(8))
         })
         settingsPage.addView(TextView(this).apply {
             text = if (isArabicUi) "إعدادات التطبيق والاتصال والمركبة" else "APP, CONNECTION & VEHICLE SETTINGS"; textSize = 14f; gravity = Gravity.CENTER
-            setTextColor(Color.rgb(164, 174, 185)); setPadding(0, 0, 0, dp(18))
+            setTextColor(secondaryText); setPadding(0, 0, 0, dp(18))
         })
         settingsPage.addView(sectionTitle(if (isArabicUi) "الاتصال" else "CONNECTION"))
         addButton(settingsPage, if (isArabicUi) "اتصال بجهاز OBD2 عبر Bluetooth" else "Connect via Bluetooth OBD2", Color.rgb(197, 101, 29)) { chooseConnection() }
@@ -559,7 +559,7 @@ class MainActivity : Activity() {
         addButton(settingsPage, if (isArabicUi) "مشاركة تقرير الفحص" else "Share diagnostic report", Color.rgb(44, 75, 105)) { shareReport() }
         settingsPage.addView(TextView(this).apply {
             text = "AutoDiag Pro 1.3.1\nيدعم محولات OBD-II المتوافقة مع ELM327 عبر Bluetooth أو Wi-Fi.\nقد تختلف الحساسات المتاحة حسب السيارة. القراءات إرشادية ولا تغني عن الفحص الفني المعتمد."
-            textSize = 13f; gravity = Gravity.CENTER; setTextColor(Color.rgb(164, 174, 185))
+            textSize = 13f; gravity = Gravity.CENTER; setTextColor(secondaryText)
             setPadding(dp(12), dp(18), dp(12), dp(18))
             background = rounded(Color.rgb(27, 32, 40), dp(14), Color.rgb(72, 81, 92), dp(1))
         })
@@ -596,7 +596,7 @@ class MainActivity : Activity() {
                 textSize = 22f
                 gravity = Gravity.CENTER
                 includeFontPadding = false
-                setTextColor(Color.rgb(194, 201, 210))
+                setTextColor(secondaryText)
             }
             val label = TextView(this).apply {
                 text = navNames[index]
@@ -604,7 +604,7 @@ class MainActivity : Activity() {
                 gravity = Gravity.CENTER
                 maxLines = 1
                 includeFontPadding = false
-                setTextColor(Color.rgb(194, 201, 210))
+                setTextColor(secondaryText)
                 typeface = android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL)
             }
             item.addView(symbol, LinearLayout.LayoutParams(-1, dp(27)))
