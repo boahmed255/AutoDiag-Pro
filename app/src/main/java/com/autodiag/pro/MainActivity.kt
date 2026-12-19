@@ -374,37 +374,37 @@ class MainActivity : Activity() {
                     orientation = LinearLayout.HORIZONTAL
                     gravity = Gravity.CENTER
                 }
-                val rowEnd = minOf(index + 3, end)
+                val rowEnd = minOf(index + 2, end)
                 while (index < rowEnd) {
-                    row.addView(sensorRows[index], LinearLayout.LayoutParams(0, dp(108), 1f).apply {
-                        if (index % 3 != 0) marginStart = dp(2)
-                        if (index % 3 != 2) marginEnd = dp(2)
+                    row.addView(sensorRows[index], LinearLayout.LayoutParams(0, dp(132), 1f).apply {
+                        if (index % 2 != 0) marginStart = dp(4)
+                        if (index % 2 == 0) marginEnd = dp(4)
                     })
                     index++
                 }
                 val count = row.childCount
-                repeat(3 - count) { row.addView(View(this), LinearLayout.LayoutParams(0, dp(1), 1f)) }
-                sensorPanel.addView(row, LinearLayout.LayoutParams(-1, dp(110)))
+                repeat(2 - count) { row.addView(View(this), LinearLayout.LayoutParams(0, dp(1), 1f)) }
+                sensorPanel.addView(row, LinearLayout.LayoutParams(-1, dp(134)))
             }
         }
-        addSensorGroup("المحرك والأداء  ·  ENGINE", 0, 5)
-        addSensorGroup("الكهرباء والشحن  ·  ELECTRICAL", 5, 6)
-        addSensorGroup("الوقود والاحتراق  ·  FUEL", 6, 9)
-        addSensorGroup("الحرارة والأنظمة  ·  SYSTEMS", 9, 11)
-        addSensorGroup("استهلاك الوقود والخزان  ·  ECONOMY", 11, 15)
+        addSensorGroup(if (isArabicUi) "المحرك والأداء" else "ENGINE & PERFORMANCE", 0, 5)
+        addSensorGroup(if (isArabicUi) "الكهرباء والشحن" else "ELECTRICAL & CHARGING", 5, 6)
+        addSensorGroup(if (isArabicUi) "الوقود والاحتراق" else "FUEL & COMBUSTION", 6, 9)
+        addSensorGroup(if (isArabicUi) "الحرارة والأنظمة" else "TEMPERATURE & SYSTEMS", 9, 11)
+        addSensorGroup(if (isArabicUi) "استهلاك الوقود والخزان" else "FUEL ECONOMY & TANK", 11, 15)
         page.addView(sensorPanel)
-        page.addView(sectionTitle("أدوات التشخيص  /  DIAGNOSTICS"))
-        addButton(page, "▶ بدء الفحص الشامل OBD-II  ·  FULL SCAN", Color.rgb(17, 145, 125)) { scanAllDiagnostics() }
-        addButton(page, "تحديث البيانات الحية  ·  REFRESH", cyan) { readLiveData() }
-        addButton(page, "إدخال أو تعديل رقم الشاصي VIN", Color.rgb(62, 104, 135)) { promptForVin() }
-        addButton(page, "تصفير بيانات الرحلة والاستهلاك", Color.rgb(93, 105, 119)) { resetTripData() }
-        addButton(page, "قراءة أكواد الأعطال  ·  READ DTC", Color.rgb(28, 117, 190)) {
+        page.addView(sectionTitle(if (isArabicUi) "أدوات التشخيص" else "DIAGNOSTICS"))
+        addButton(page, if (isArabicUi) "▶ بدء الفحص الشامل OBD-II" else "▶ START FULL OBD-II SCAN", Color.rgb(17, 145, 125)) { scanAllDiagnostics() }
+        addButton(page, if (isArabicUi) "تحديث البيانات الحية" else "REFRESH LIVE DATA", cyan) { readLiveData() }
+        addButton(page, if (isArabicUi) "إدخال أو تعديل رقم الهيكل VIN" else "ENTER OR EDIT VIN", Color.rgb(62, 104, 135)) { promptForVin() }
+        addButton(page, if (isArabicUi) "تصفير بيانات الرحلة والاستهلاك" else "RESET TRIP DATA", Color.rgb(93, 105, 119)) { resetTripData() }
+        addButton(page, if (isArabicUi) "قراءة أكواد الأعطال" else "READ DTC", Color.rgb(28, 117, 190)) {
             execute("03") { response ->
                 val codes = decodeCodes(response, "43")
                 showResult(if (codes.isEmpty()) "لم يتم استلام أكواد أعطال عامة. تحقق من دعم السيارة." else codes.joinToString("\n\n") { "$it\n${describeCode(it)}" })
             }
         }
-        addButton(page, "مسح أكواد الأعطال  ·  CLEAR DTC", Color.rgb(156, 65, 55)) {
+        addButton(page, if (isArabicUi) "مسح أكواد الأعطال" else "CLEAR DTC", Color.rgb(156, 65, 55)) {
             AlertDialog.Builder(this).setTitle("مسح أكواد الأعطال")
                 .setMessage("احفظ تقرير الفحص أولاً. مسح الأكواد لا يصلح سبب العطل. هل تريد المتابعة؟")
                 .setNegativeButton("إلغاء", null)
