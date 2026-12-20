@@ -585,16 +585,27 @@ class MainActivity : Activity() {
             section.visibility = View.VISIBLE
             pagesRow.addView(section, LinearLayout.LayoutParams(-1, -1))
         }
+        // Keep the pager's mechanics LTR so Android's RTL scroll origin cannot
+        // shift every page partly off-screen. Individual page content remains RTL for Arabic.
+        pagesRow.layoutDirection = View.LAYOUT_DIRECTION_LTR
+        sectionPages.forEach { it.layoutDirection = if (isArabicUi) View.LAYOUT_DIRECTION_RTL else View.LAYOUT_DIRECTION_LTR }
         val pager = object : HorizontalScrollView(this) {
             override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
                 super.onSizeChanged(w, h, oldw, oldh)
-                for (i in 0 until pagesRow.childCount) {
-                    val child = pagesRow.getChildAt(i)
-                    child.layoutParams = child.layoutParams.apply { width = w; height = h }
+                if (w > 0) {
+                    pagesRow.layoutParams = pagesRow.layoutParams.apply {
+                        width = w * pagesRow.childCount
+                        height = h
+                    }
+                    for (i in 0 until pagesRow.childCount) {
+                        val child = pagesRow.getChildAt(i)
+                        child.layoutParams = child.layoutParams.apply { width = w; height = h }
+                    }
+                    post { scrollTo(currentSection * w, 0) }
                 }
-                if (w > 0) post { scrollTo(currentSection * w, 0) }
             }
         }.apply {
+            layoutDirection = View.LAYOUT_DIRECTION_LTR
             isHorizontalScrollBarEnabled = false
             isFillViewport = true
             overScrollMode = View.OVER_SCROLL_NEVER
@@ -694,7 +705,10 @@ class MainActivity : Activity() {
             insets
         }
         setContentView(root)
-        root.layoutDirection = if (isArabicUi) View.LAYOUT_DIRECTION_RTL else View.LAYOUT_DIRECTION_LTR
+        // The root hosts a horizontally paged layout; keep it LTR and apply RTL
+        // only to the page contents to prevent horizontal clipping on Arabic devices.
+        root.layoutDirection = View.LAYOUT_DIRECTION_LTR
+        navigation.layoutDirection = if (isArabicUi) View.LAYOUT_DIRECTION_RTL else View.LAYOUT_DIRECTION_LTR
         applySingleLanguage(root)
     }
 
