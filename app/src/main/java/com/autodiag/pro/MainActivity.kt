@@ -120,12 +120,12 @@ class MainActivity : Activity() {
 
     private fun createScreen() {
         window.clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-        // Dark metallic dashboard palette with orange highlights, matching the supplied visual reference.
-        val navy = if (isColorTheme) Color.rgb(18, 35, 51) else Color.rgb(28, 39, 52)
-        val card = if (isColorTheme) Color.rgb(27, 49, 67) else Color.rgb(37, 52, 67)
-        val primaryText = Color.rgb(244, 248, 252)
-        val secondaryText = Color.rgb(190, 207, 221)
-        val cyan = Color.rgb(235, 126, 35)
+        // Calm premium blue-grey workspace with dark instrument faces for strong readability.
+        val navy = Color.rgb(224, 233, 238)
+        val card = Color.rgb(244, 248, 250)
+        val primaryText = Color.rgb(27, 48, 62)
+        val secondaryText = Color.rgb(79, 103, 119)
+        val cyan = Color.rgb(20, 126, 143)
         val root = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setBackgroundColor(navy) }
         val scroll = ScrollView(this).apply { clipToPadding = true; isFillViewport = false; setPadding(0, 0, 0, dp(36)) }
         val page = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(18), dp(20), dp(18), dp(24)) }
@@ -347,7 +347,7 @@ class MainActivity : Activity() {
         page.addView(alertSummary)
         sensorPanel = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            background = rounded(card, dp(18), if (isLightTheme) Color.rgb(205, 215, 226) else Color.rgb(72, 81, 92), dp(1))
+            background = rounded(card, dp(18), Color.rgb(174, 194, 205), dp(1))
             setPadding(dp(6), dp(6), dp(6), dp(6))
         }
         sensorRows = mutableListOf(
@@ -2013,7 +2013,7 @@ private class CompactMetricGauge(
     private val progress = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeCap = Paint.Cap.ROUND }
     private val tick = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.rgb(126, 145, 163); strokeCap = Paint.Cap.ROUND }
     private val labelPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = Color.rgb(211, 226, 239); textAlign = Paint.Align.CENTER
+        color = Color.rgb(218, 231, 240); textAlign = Paint.Align.CENTER
         typeface = android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL)
     }
     private val valuePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -2057,8 +2057,8 @@ private class CompactMetricGauge(
         // Premium instrument face with a fine outer bezel and a colored live arc.
         canvas.drawCircle(cx, cy, radius, outer.apply { strokeWidth = (side * 0.018f).coerceAtLeast(1f) })
         val tint = if (unavailable) baseAccentColor else accentColor
-        val baseR = 24; val baseG = 42; val baseB = 58
-        face.color = Color.rgb((baseR * 0.78f + Color.red(tint) * 0.22f).toInt(), (baseG * 0.78f + Color.green(tint) * 0.22f).toInt(), (baseB * 0.78f + Color.blue(tint) * 0.22f).toInt())
+        val baseR = 25; val baseG = 47; val baseB = 63
+        face.color = Color.rgb((baseR * 0.88f + Color.red(tint) * 0.12f).toInt(), (baseG * 0.88f + Color.green(tint) * 0.12f).toInt(), (baseB * 0.88f + Color.blue(tint) * 0.12f).toInt())
         canvas.drawCircle(cx, cy, radius - stroke * 0.72f, face)
         track.strokeWidth = stroke
         progress.strokeWidth = stroke
