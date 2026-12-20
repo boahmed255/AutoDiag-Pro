@@ -343,7 +343,6 @@ class MainActivity : Activity() {
             background = rounded(if (isLightTheme) Color.rgb(232, 239, 246) else Color.rgb(24, 43, 62), dp(14))
         }
         page.addView(alertSummary)
-        page.addView(sectionTitle(if (isArabicUi) "البيانات الحية" else "LIVE DATA"))
         sensorPanel = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             background = rounded(card, dp(18), if (isLightTheme) Color.rgb(205, 215, 226) else Color.rgb(72, 81, 92), dp(1))
