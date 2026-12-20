@@ -67,23 +67,49 @@ object ObdProtocol {
         return codes.distinct()
     }
 
-    /** Parses ISO-TP multi-frame Mode 09 PID 02 VIN responses. */
-    fun parseVin(response: String): String? {
-        val tokens = response.uppercase().split(Regex("[^0-9A-F]+")).filter { it.isNotBlank() }
-        val bytes = mutableListOf<Int>()
-        var i = 0
-        while (i + 2 < tokens.size) {
-            if (tokens[i] == "49" && tokens[i + 1] == "02") {
-                i += 3 // Skip ISO-TP frame sequence byte.
-                while (i < tokens.size && tokens[i] != "49") {
-                    tokens[i].toIntOrNull(16)?.let { bytes.add(it) }
-                    i++
+    /** Decode the four-byte SAE J1979 supported-PID bitmap for 01 00/20/40/60. */
+    fun decodeSupportedPids(response: String, requestedBase: String): List<Int> {
+        if (!requestedBase.matches(Regex("[0-9A-Fa-f]{2}"))) return emptyList()
+        val base = requestedBase.toIntOrNull(16) ?: return emptyList()
+        val clean = normalizeHex(response)
+        val marker = "41" + requestedBase.uppercase()
+        val index = clean.indexOf(marker)
+        if (index < 0) return emptyList()
+        val start = index + marker.length
+        if (clean.length < start + 8) return emptyList()
+        val bitmap = clean.substring(start, start + 8).chunked(2).mapNotNull { it.toIntOrNull(16) }
+        if (bitmap.size != 4) return emptyList()
+        return buildList {
+            bitmap.forEachIndexed { byteIndex, byte ->
+                for (bit in 7 downTo 0) {
+                    if ((byte and (1 shl bit)) != 0) add(base + byteIndex * 8 + (8 - bit))
                 }
-            } else i++
+            }
         }
-        val vin = bytes.mapNotNull { it.takeIf { b -> b in 0x20..0x7E }?.toChar() }
-            .joinToString("").filter { it.isLetterOrDigit() }
-        return vin.takeIf { it.length == 17 }
+    }
+
+    /** Parses ISO-TP multi-frame Mode 09 PID 02 VIN responses, ignoring frame-control bytes. */
+    fun parseVin(response: String): String? {
+        val tokens = response.uppercase().split(Regex("[^0-9A-F]+"))
+            .filter { it.isNotBlank() }
+        val bytes = tokens.flatMap { token ->
+            if (token.length >= 2 && token.length % 2 == 0) token.chunked(2).mapNotNull { it.toIntOrNull(16) }
+            else emptyList()
+        }
+        val start = (0 until bytes.size - 1).firstOrNull { bytes[it] == 0x49 && bytes[it + 1] == 0x02 }
+            ?: return null
+        var index = start + 2
+        // The first ISO-TP data frame begins with sequence/length byte 01.
+        if (index < bytes.size && bytes[index] == 0x01) index++
+        val vin = StringBuilder()
+        while (index < bytes.size && vin.length < 17) {
+            val value = bytes[index++]
+            // Skip subsequent ISO-TP consecutive-frame headers (21, 22, ...).
+            if (value in 0x21..0x2F || value in 0x10..0x1F) continue
+            if (value in 0x30..0x39 || value in 0x41..0x5A) vin.append(value.toChar())
+        }
+        val result = vin.toString()
+        return result.takeIf { it.length == 17 && it.matches(Regex("[A-HJ-NPR-Z0-9]{17}")) }
     }
 
     fun isElmNegativeResponse(response: String): Boolean {

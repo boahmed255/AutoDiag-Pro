@@ -56,6 +56,8 @@ class MainActivity : Activity() {
     // One audible notification per app session; live polling never repeats the beep.
     private var alertTonePlayedThisSession = false
     private var drivingSpeed: TextView? = null
+    private var drivingSpeedDial: DashboardGauge? = null
+    private var drivingRpmDial: DashboardGauge? = null
     private var drivingRpm: TextView? = null
     private var drivingTemp: TextView? = null
     private var drivingAlert: TextView? = null
@@ -104,6 +106,13 @@ class MainActivity : Activity() {
         val settings = getSharedPreferences("autodiag_settings", MODE_PRIVATE)
         isArabicUi = settings.getString("language", "ar") != "en"
         isLightTheme = settings.getBoolean("light_theme", false)
+        val vehicleData = getSharedPreferences("autodiag_vehicle_data", MODE_PRIVATE)
+        tripFuelLiters = vehicleData.getString("trip_fuel_liters", "0")?.toDoubleOrNull() ?: 0.0
+        tripDistanceKm = vehicleData.getString("trip_distance_km", "0")?.toDoubleOrNull() ?: 0.0
+        vehicleVin = vehicleData.getString("vehicle_vin", null)
+        vehicleOdometerKm = vehicleData.getLong("vehicle_odometer_km", -1L).takeIf { it >= 0L }
+        latestDiagnosticSnapshot = vehicleData.getString("latest_diagnostic_snapshot", "لم يتم إجراء فحص بعد.") ?: "لم يتم إجراء فحص بعد."
+        latestFuelAverageL100 = if (tripDistanceKm >= 0.1) tripFuelLiters * 100.0 / tripDistanceKm else null
         createScreen()
         requestBluetoothPermissionIfNeeded()
     }
@@ -282,11 +291,11 @@ class MainActivity : Activity() {
                 gravity = Gravity.CENTER
             }
             gauges.forEachIndexed { index, gauge ->
-                row.addView(gauge, LinearLayout.LayoutParams(0, dp(142), 1f).apply {
+                row.addView(gauge, LinearLayout.LayoutParams(0, dp(112), 1f).apply {
                     if (index == 0) marginEnd = dp(5) else marginStart = dp(5)
                 })
             }
-            homeGaugePanel.addView(row, LinearLayout.LayoutParams(-1, dp(142)))
+            homeGaugePanel.addView(row, LinearLayout.LayoutParams(-1, dp(112)))
         }
         page.addView(homeGaugePanel)
         lastUpdatedLabel = TextView(this).apply {
@@ -362,7 +371,13 @@ class MainActivity : Activity() {
             sensorLine("استهلاك الوقود اللحظي", "ESTIMATED INSTANT FUEL · L/100 KM", "--"),
             sensorLine("متوسط استهلاك الرحلة", "TRIP FUEL AVERAGE · L/100 KM", "--"),
             sensorLine("نسبة الوقود في الخزان", "FUEL TANK LEVEL · PID 2F", "-- %"),
-            sensorLine("ضغط الوقود", "FUEL PRESSURE · PID 0A", "-- kPa")
+            sensorLine("ضغط الوقود", "FUEL PRESSURE · PID 0A", "-- kPa"),
+            sensorLine("حمل المحرك", "ENGINE LOAD · PID 04", "-- %"),
+            sensorLine("توقيت الإشعال", "TIMING ADVANCE · PID 0E", "-- °"),
+            sensorLine("نسبة صمام EGR", "COMMANDED EGR · PID 2C", "-- %"),
+            sensorLine("حرارة الجو الخارجية", "AMBIENT AIR TEMP · PID 46", "-- °C"),
+            sensorLine("الضغط الجوي", "BAROMETRIC PRESSURE · PID 33", "-- kPa"),
+            sensorLine("مدة تشغيل المحرك", "ENGINE RUN TIME · PID 1F", "-- min")
         )
         fun addSensorGroup(title: String, start: Int, end: Int) {
             sensorPanel.addView(TextView(this).apply {
@@ -397,6 +412,7 @@ class MainActivity : Activity() {
         addSensorGroup(if (isArabicUi) "الوقود والاحتراق" else "FUEL & COMBUSTION", 6, 9)
         addSensorGroup(if (isArabicUi) "الحرارة والأنظمة" else "TEMPERATURE & SYSTEMS", 9, 11)
         addSensorGroup(if (isArabicUi) "استهلاك الوقود والخزان" else "FUEL ECONOMY & TANK", 11, 15)
+        addSensorGroup(if (isArabicUi) "أداء المحرك والبيئة" else "ENGINE LOAD & ENVIRONMENT", 15, 21)
         page.addView(sensorPanel)
         page.addView(sectionTitle(if (isArabicUi) "أدوات التشخيص" else "DIAGNOSTICS"))
         addButton(page, if (isArabicUi) "▶ بدء الفحص الشامل OBD-II" else "▶ START FULL OBD-II SCAN", Color.rgb(17, 145, 125)) { scanAllDiagnostics() }
@@ -743,82 +759,88 @@ class MainActivity : Activity() {
     }
 
     private fun createDrivingScreen() {
+        val backgroundColor = if (isLightTheme) Color.rgb(241, 245, 249) else Color.rgb(8, 10, 14)
+        val cardColor = if (isLightTheme) Color.WHITE else Color.rgb(17, 27, 39)
+        val primary = if (isLightTheme) Color.rgb(24, 34, 48) else Color.rgb(242, 245, 249)
+        val muted = if (isLightTheme) Color.rgb(76, 91, 108) else Color.rgb(151, 169, 186)
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL
-            setPadding(dp(18), dp(14), dp(18), dp(12))
-            setBackgroundColor(if (isLightTheme) Color.rgb(241, 245, 249) else Color.rgb(8, 10, 14))
+            setBackgroundColor(backgroundColor)
         }
-        root.addView(TextView(this).apply {
-            text = if (isArabicUi) "AUTODIAG PRO  ·  القيادة" else "AUTODIAG PRO  ·  DRIVE"; textSize = 12f
-            gravity = Gravity.CENTER; letterSpacing = 0.12f
-            setTextColor(Color.rgb(130, 160, 184))
+        val scroll = ScrollView(this).apply {
+            isFillViewport = false
+            clipToPadding = false
+            setPadding(0, 0, 0, dp(18))
+        }
+        val content = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL
+            setPadding(dp(14), dp(12), dp(14), dp(18))
+        }
+        content.addView(TextView(this).apply {
+            text = if (isArabicUi) "AUTODIAG PRO  ·  لوحة القيادة" else "AUTODIAG PRO  ·  LIVE DASHBOARD"
+            textSize = 14f; gravity = Gravity.CENTER; letterSpacing = 0.08f
+            setTextColor(Color.rgb(235, 126, 35))
         })
         status = TextView(this).apply {
-            text = "● غير متصل"; textSize = 13f; gravity = Gravity.CENTER
-            setTextColor(Color.rgb(190, 202, 214)); setPadding(0, dp(10), 0, dp(3))
+            text = if (isArabicUi) "● غير متصل" else "● DISCONNECTED"
+            textSize = 13f; gravity = Gravity.CENTER
+            setTextColor(Color.rgb(190, 72, 67))
+            setPadding(0, dp(7), 0, dp(2))
         }
-        root.addView(status)
+        content.addView(status)
         lastUpdatedLabel = TextView(this).apply {
-            text = "التحديث التلقائي: بانتظار الاتصال"; textSize = 11f
-            gravity = Gravity.CENTER; setTextColor(Color.rgb(130, 160, 184))
-            setPadding(0, dp(2), 0, dp(10))
+            text = if (isArabicUi) "التحديث التلقائي: بانتظار الاتصال" else "AUTO REFRESH: WAITING FOR CONNECTION"
+            textSize = 10f; gravity = Gravity.CENTER; setTextColor(muted)
+            setPadding(0, 0, 0, dp(8))
         }
-        root.addView(lastUpdatedLabel)
-        val speedCard = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER
-            setPadding(dp(10), dp(12), dp(10), dp(12))
-            background = rounded(if (isLightTheme) Color.rgb(255, 255, 255) else Color.rgb(17, 27, 39), dp(22), if (isLightTheme) Color.rgb(205, 215, 226) else null, if (isLightTheme) dp(1) else 0)
+        content.addView(lastUpdatedLabel)
+
+        val primaryRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER
+            background = rounded(cardColor, dp(20), if (isLightTheme) Color.rgb(205, 215, 226) else Color.rgb(58, 73, 90), dp(1))
+            setPadding(dp(6), dp(10), dp(6), dp(10))
         }
-        speedCard.addView(TextView(this).apply {
-            text = if (isArabicUi) "السرعة" else "SPEED"; textSize = 16f; gravity = Gravity.CENTER
-            setTextColor(if (isLightTheme) Color.rgb(65, 82, 101) else Color.rgb(160, 180, 198))
-        })
-        drivingSpeed = TextView(this).apply {
-            text = "—"; textSize = 64f; gravity = Gravity.CENTER
-            includeFontPadding = false
-            typeface = android.graphics.Typeface.create("sans-serif-light", android.graphics.Typeface.NORMAL)
-            setTextColor(Color.WHITE)
-        }
-        speedCard.addView(drivingSpeed!!)
-        speedCard.addView(TextView(this).apply {
-            text = "km/h"; textSize = 15f; gravity = Gravity.CENTER
-            setTextColor(Color.rgb(90, 190, 220))
-        })
-        root.addView(speedCard, LinearLayout.LayoutParams(-1, dp(190)).apply {
-            topMargin = dp(8); bottomMargin = dp(12)
+        drivingSpeedDial = DashboardGauge(this, "km/h", 240f, Color.rgb(34, 190, 225))
+        drivingRpmDial = DashboardGauge(this, "rpm", 8000f, Color.rgb(235, 126, 35))
+        primaryRow.addView(drivingSpeedDial, LinearLayout.LayoutParams(0, dp(142), 1f))
+        primaryRow.addView(drivingRpmDial, LinearLayout.LayoutParams(0, dp(142), 1f))
+        content.addView(primaryRow, LinearLayout.LayoutParams(-1, dp(162)).apply {
+            bottomMargin = dp(10)
         })
 
-        drivingRpmGauge = CompactMetricGauge(this, "RPM", "—", Color.rgb(65, 190, 225))
-        drivingTempGauge = CompactMetricGauge(this, if (isArabicUi) "حرارة المحرك" else "ENGINE TEMP", "— °C", Color.rgb(65, 210, 165))
-        drivingOilGauge = CompactMetricGauge(this, if (isArabicUi) "حرارة الزيت" else "OIL TEMP", "— °C", Color.rgb(245, 190, 85))
-        drivingVoltage = CompactMetricGauge(this, if (isArabicUi) "البطارية" else "BATTERY", "— V", Color.rgb(160, 145, 235))
-        val gaugeRows = listOf(
-            listOf(drivingRpmGauge!!, drivingTempGauge!!),
-            listOf(drivingOilGauge!!, drivingVoltage!!)
-        )
-        gaugeRows.forEach { rowGauges ->
-            val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER }
-            rowGauges.forEachIndexed { index, gauge ->
-                row.addView(gauge, LinearLayout.LayoutParams(0, dp(132), 1f).apply {
-                    if (index == 0) marginEnd = dp(5) else marginStart = dp(5)
-                })
-            }
-            root.addView(row, LinearLayout.LayoutParams(-1, dp(132)))
+        drivingRpmGauge = null
+        drivingTempGauge = CompactMetricGauge(this, if (isArabicUi) "حرارة المحرك" else "ENGINE TEMP", "-- °C", Color.rgb(40, 218, 151))
+        drivingOilGauge = CompactMetricGauge(this, if (isArabicUi) "حرارة الزيت" else "OIL TEMP", "-- °C", Color.rgb(245, 174, 55))
+        drivingVoltage = CompactMetricGauge(this, if (isArabicUi) "جهد البطارية" else "BATTERY VOLTAGE", "-- V", Color.rgb(135, 145, 245))
+        drivingEngineOilTemp = null
+        val metrics = listOf(drivingTempGauge!!, drivingOilGauge!!, drivingVoltage!!)
+        val metricRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER }
+        metrics.forEachIndexed { index, gauge ->
+            metricRow.addView(gauge, LinearLayout.LayoutParams(0, dp(104), 1f).apply {
+                if (index > 0) marginStart = dp(5)
+            })
         }
+        content.addView(metricRow)
+
         drivingAlert = TextView(this).apply {
-            text = if (isArabicUi) "بانتظار بيانات السيارة" else "WAITING FOR VEHICLE DATA"; textSize = 12f; gravity = Gravity.CENTER
-            setTextColor(Color.rgb(170, 185, 198))
-            setPadding(dp(8), dp(8), dp(8), dp(8))
+            text = if (isArabicUi) "بانتظار بيانات السيارة" else "WAITING FOR VEHICLE DATA"
+            textSize = 11f; gravity = Gravity.CENTER
+            setTextColor(muted)
+            setPadding(dp(8), dp(10), dp(8), dp(8))
         }
-        root.addView(drivingAlert)
-        addButton(root, if (isArabicUi) "تحديث القراءات" else "REFRESH READINGS", Color.rgb(27, 92, 125)) { readLiveData() }
-        addButton(root, if (isArabicUi) "اتصال بجهاز OBD2" else "CONNECT OBD2", Color.rgb(31, 76, 104)) { chooseConnection() }
-        addButton(root, if (isArabicUi) "العودة إلى لوحة الفحص" else "BACK TO DASHBOARD", Color.rgb(47, 58, 72)) {
-            drivingSpeed = null; drivingRpm = null; drivingTemp = null; drivingEngineOilTemp = null; drivingAlert = null
+        content.addView(drivingAlert)
+        addButton(content, if (isArabicUi) "تحديث القراءات" else "REFRESH READINGS", Color.rgb(27, 92, 125)) { readLiveData() }
+        addButton(content, if (isArabicUi) "اتصال بجهاز OBD2" else "CONNECT OBD2", Color.rgb(31, 76, 104)) { chooseConnection() }
+        addButton(content, if (isArabicUi) "العودة إلى لوحة الفحص" else "BACK TO HOME", Color.rgb(47, 58, 72)) {
+            drivingSpeed = null; drivingSpeedDial = null; drivingRpmDial = null
+            drivingRpm = null; drivingTemp = null; drivingEngineOilTemp = null; drivingAlert = null
             drivingVoltage = null; drivingRpmGauge = null; drivingTempGauge = null; drivingOilGauge = null
             createScreen()
         }
+        scroll.addView(content)
+        root.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f))
         setContentView(root)
         applySingleLanguage(root)
     }
@@ -1145,13 +1167,37 @@ class MainActivity : Activity() {
         Thread {
                     try {
                         val readiness = runCatching { sendCommand("0101") }.getOrElse { "غير متاح: ${it.message}" }
+                        // SAE J1979 supported-PID bitmap discovery (01 00, 20, 40).
+                        val supportedPidReplies = listOf("0100", "0120", "0140").map { command ->
+                            command to runCatching { sendCommand(command) }.getOrNull()
+                        }
+                        val supportedPids = supportedPidReplies.flatMap { (command, response) ->
+                            response?.let { ObdProtocol.decodeSupportedPids(it, command.drop(2)) }.orEmpty()
+                        }.distinct().sorted()
                         val stored = runCatching { sendCommand("03") }.getOrElse { "خطأ: ${it.message}" }
                         val pending = runCatching { sendCommand("07") }.getOrElse { "خطأ: ${it.message}" }
                         val permanent = runCatching { sendCommand("0A") }.getOrElse { "خطأ: ${it.message}" }
                         // Capture standard freeze-frame and onboard-monitor replies as raw ECU data.
                         // Their availability and decoding vary by ECU; do not infer a result from unsupported replies.
                         val freezeFrame = runCatching { sendCommand("0202") }.getOrElse { "غير مدعوم: ${it.message}" }
+                        // Standard Mode 02 freeze-frame PIDs. Each value is decoded only if the ECU returns it.
+                        val freezeLoad = runCatching { sendCommand("0204") }.getOrNull()
+                        val freezeCoolant = runCatching { sendCommand("0205") }.getOrNull()
+                        val freezeRpm = runCatching { sendCommand("020C") }.getOrNull()
+                        val freezeSpeed = runCatching { sendCommand("020D") }.getOrNull()
+                        val freezeIntake = runCatching { sendCommand("020F") }.getOrNull()
+                        val freezeMaf = runCatching { sendCommand("0210") }.getOrNull()
+                        val freezeMap = runCatching { sendCommand("020B") }.getOrNull()
                         val onboardMonitor = runCatching { sendCommand("0600") }.getOrElse { "غير مدعوم: ${it.message}" }
+                        val freezeFrameSummary = buildList {
+                            freezeLoad?.let { decodePositiveNumber(it, "4204")?.let { v -> add("حمل المحرك: %.1f %%".format(v * 100f / 255f)) } }
+                            freezeCoolant?.let { decodePositiveNumber(it, "4205")?.let { v -> add("حرارة سائل التبريد: ${v - 40} °C") } }
+                            freezeRpm?.let { decodePositiveNumber(it, "420C", 2)?.let { v -> add("سرعة المحرك: %.0f rpm".format(v / 4f)) } }
+                            freezeSpeed?.let { decodePositiveNumber(it, "420D")?.let { v -> add("سرعة المركبة: ${v} km/h") } }
+                            freezeIntake?.let { decodePositiveNumber(it, "420F")?.let { v -> add("حرارة هواء السحب: ${v - 40} °C") } }
+                            freezeMaf?.let { decodePositiveNumber(it, "4210", 2)?.let { v -> add("تدفق الهواء: %.2f g/s".format(v / 100f)) } }
+                            freezeMap?.let { decodePositiveNumber(it, "420B")?.let { v -> add("ضغط مجمع السحب: ${v} kPa") } }
+                        }
                         // Mode 09 PID 02: VIN. PID A6 is an optional odometer PID on supporting ECUs.
                         val vinResponse = runCatching { sendCommand("0902") }.getOrElse { "غير مدعوم: ${it.message}" }
                         val odometerResponse = runCatching { sendCommand("09A6") }.getOrElse { "غير مدعوم: ${it.message}" }
@@ -1163,12 +1209,17 @@ class MainActivity : Activity() {
                         val allCodes = (storedCodes + pendingCodes + permanentCodes).distinct()
                         if (detectedVin != null) vehicleVin = detectedVin
                         if (detectedOdometer != null) vehicleOdometerKm = detectedOdometer
+                        persistVehicleAndTripState()
                         val report = buildString {
                             appendLine("رقم الشاصي VIN: ${vehicleVin ?: "غير متاح — أدخله يدوياً إذا لم تدعمه السيارة"}")
                             appendLine("عداد المسافة: ${vehicleOdometerKm?.let { "$it km" } ?: "غير مدعوم من وحدة التحكم"}")
                             appendLine("اكتمل فحص OBD-II العام")
                             appendLine("حالة مراقبة الانبعاثات (Mode 01): $readiness")
-                            appendLine("بيانات إطار التجميد (Mode 02 PID 02): $freezeFrame")
+                            appendLine("PIDs القياسية التي أعلنت وحدة التحكم دعمها: ${if (supportedPids.isEmpty()) "لم يتمكن المحول من تأكيدها" else supportedPids.joinToString(", ") { "%02X".format(it) }}")
+                            appendLine("ملاحظة: إعلان الدعم لا يضمن أن كل PID سيعيد قيمة صالحة في كل ظروف التشغيل.")
+                            appendLine("بيانات إطار التجميد (Mode 02):")
+                            appendLine(if (freezeFrameSummary.isEmpty()) "لا توجد قيم إطار تجميد مفككة؛ قد لا تكون محفوظة أو لا يدعمها ECU." else freezeFrameSummary.joinToString("\\n"))
+                            appendLine("استجابة PID 02: $freezeFrame")
                             appendLine("نتائج مراقبة الأنظمة (Mode 06): $onboardMonitor")
                             appendLine("ملاحظة: بيانات Mode 02 وMode 06 معروضة كما وردت من وحدة التحكم؛ قد لا يدعمها المحول أو السيارة، ولم تُفسّر إلى نتائج قطعية.")
                             appendLine()
@@ -1186,6 +1237,8 @@ class MainActivity : Activity() {
                         }
                         runOnUiThread {
                             status.text = "اكتمل فحص OBD-II"
+                            latestDiagnosticSnapshot = report
+                            persistVehicleAndTripState()
                             showResult(report)
                         }
                     } catch (e: Exception) {
@@ -1201,10 +1254,20 @@ class MainActivity : Activity() {
         }.start()
     }
 
+    private fun decodePositiveNumber(response: String, marker: String, byteCount: Int = if (marker.endsWith("0C") || marker.endsWith("10")) 2 else 1): Int? {
+        val clean = response.uppercase().replace(Regex("[^0-9A-F]"), "")
+        val index = clean.indexOf(marker)
+        if (index < 0) return null
+        val start = index + marker.length
+        val end = start + byteCount * 2
+        if (end > clean.length) return null
+        return clean.substring(start, end).toLongOrNull(16)?.toInt()
+    }
+
     private fun decodeCodes(response: String, marker: String): List<String> =
         ObdProtocol.decodeDtc(response, marker)
 
-    private fun describeCode(code: String): String = DtcDecoder.describeArabic(code)
+    private fun describeCode(code: String): String = DtcDecoder.describe(code, isArabicUi)
 
     private fun parseVin(response: String): String? = ObdProtocol.parseVin(response)
 
@@ -1326,6 +1389,16 @@ class MainActivity : Activity() {
             .show()
     }
 
+    private fun persistVehicleAndTripState() {
+        getSharedPreferences("autodiag_vehicle_data", MODE_PRIVATE).edit()
+            .putString("trip_fuel_liters", tripFuelLiters.toString())
+            .putString("trip_distance_km", tripDistanceKm.toString())
+            .putString("vehicle_vin", vehicleVin)
+            .putLong("vehicle_odometer_km", vehicleOdometerKm ?: -1L)
+            .putString("latest_diagnostic_snapshot", latestDiagnosticSnapshot)
+            .apply()
+    }
+
     private fun resetTripData() {
         AlertDialog.Builder(this)
             .setTitle("تصفير بيانات الرحلة")
@@ -1338,6 +1411,7 @@ class MainActivity : Activity() {
                 latestFuelRateLph = null
                 latestFuelInstantL100 = null
                 latestFuelAverageL100 = null
+                persistVehicleAndTripState()
                 updateSensor(11, "—", "unavailable")
                 updateSensor(12, "تبدأ بعد تجميع بيانات القيادة", "unavailable")
                 showResult("تم تصفير بيانات الرحلة. سيبدأ احتساب المتوسط من القراءات القادمة.")
@@ -1355,6 +1429,11 @@ class MainActivity : Activity() {
                 listOf("Date", timestamp),
                 listOf("VIN", vehicleVin ?: "غير متاح"),
                 listOf("Odometer km", vehicleOdometerKm?.toString() ?: "غير مدعوم"),
+                listOf("Trip distance km", "%.2f".format(java.util.Locale.US, tripDistanceKm)),
+                listOf("Estimated trip fuel L", "%.3f".format(java.util.Locale.US, tripFuelLiters)),
+                listOf("Average fuel consumption L/100km", latestFuelAverageL100?.let { "%.2f".format(java.util.Locale.US, it) } ?: "غير متاح"),
+                listOf("Current fuel rate L/h", latestFuelRateLph?.let { "%.2f".format(java.util.Locale.US, it) } ?: "غير متاح"),
+                listOf("Current fuel consumption L/100km", latestFuelInstantL100?.let { "%.2f".format(java.util.Locale.US, it) } ?: "غير متاح"),
                 listOf("Diagnostic snapshot", latestDiagnosticSnapshot),
                 listOf("Latest log", results.text?.toString()?.trim().orEmpty().ifBlank { "لا توجد رسائل بعد" })
             )
@@ -1396,7 +1475,9 @@ class MainActivity : Activity() {
             canvas.drawText("AutoDiag Pro - Vehicle Diagnostic Report", 36f, y, paint)
             paint.textSize = 11f; paint.isFakeBoldText = false; y += 28f
             canvas.drawText("VIN: ${vehicleVin ?: "Not available"}", 36f, y, paint); y += 18f
-            canvas.drawText("Odometer: ${vehicleOdometerKm?.let { "$it km" } ?: "Not supported"}", 36f, y, paint); y += 24f
+            canvas.drawText("Odometer: ${vehicleOdometerKm?.let { "$it km" } ?: "Not supported"}", 36f, y, paint); y += 18f
+            canvas.drawText("Trip distance: %.2f km   Estimated fuel: %.3f L".format(java.util.Locale.US, tripDistanceKm, tripFuelLiters), 36f, y, paint); y += 18f
+            canvas.drawText("Average consumption: %s L/100km".format(latestFuelAverageL100?.let { "%.2f".format(java.util.Locale.US, it) } ?: "N/A"), 36f, y, paint); y += 22f
             val body = (latestDiagnosticSnapshot + "\n\n" + results.text?.toString().orEmpty())
             val reportPaint = android.text.TextPaint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
                 color = Color.BLACK
@@ -1446,6 +1527,13 @@ class MainActivity : Activity() {
                 val map = sendCommand("010B"); val voltage = sendCommand("0142"); val stft = sendCommand("0106")
                 val ltft = sendCommand("0107"); val o2 = sendCommand("0114")
                 val engineOilTemp = sendCommand("015C")
+                // Additional SAE J1979 standard Mode 01 PIDs; unsupported values remain unavailable.
+                val engineLoad = runCatching { sendCommand("0104") }.getOrNull()
+                val timingAdvance = runCatching { sendCommand("010E") }.getOrNull()
+                val commandedEgr = runCatching { sendCommand("012C") }.getOrNull()
+                val ambientTemp = runCatching { sendCommand("0146") }.getOrNull()
+                val barometricPressure = runCatching { sendCommand("0133") }.getOrNull()
+                val engineRunTime = runCatching { sendCommand("011F") }.getOrNull()
                 val fuelLevel = runCatching { sendCommand("012F") }.getOrNull()
                 val fuelPressure = runCatching { sendCommand("010A") }.getOrNull()
                 val rpmValue = decodeNumber(rpm, "410C")?.let { it / 4 }
@@ -1461,6 +1549,12 @@ class MainActivity : Activity() {
                 val o2Value = decodeNumber(o2, "4114")?.let { it / 200f }
                 // SAE J1979 Mode 01 PID 5C: engine oil temperature in °C = A - 40.
                 val engineOilTempValue = decodeNumber(engineOilTemp, "415C")?.minus(40)
+                val engineLoadValue = decodeNumber(engineLoad.orEmpty(), "4104")?.let { it * 100f / 255f }
+                val timingAdvanceValue = decodeNumber(timingAdvance.orEmpty(), "410E")?.let { it / 2f - 64f }
+                val commandedEgrValue = decodeNumber(commandedEgr.orEmpty(), "412C")?.let { it * 100f / 255f }
+                val ambientTempValue = decodeNumber(ambientTemp.orEmpty(), "4146")?.minus(40)
+                val barometricPressureValue = decodeNumber(barometricPressure.orEmpty(), "4133")
+                val engineRunTimeValue = decodeNumber(engineRunTime.orEmpty(), "411F", 2)
                 val fuelLevelValue = decodeNumber(fuelLevel.orEmpty(), "412F")?.let { it * 100f / 255f }
                 val fuelPressureValue = decodeNumber(fuelPressure.orEmpty(), "410A")?.let { it * 3 }
                 runOnUiThread {
@@ -1479,6 +1573,7 @@ class MainActivity : Activity() {
                     latestFuelRateLph = fuelRate
                     latestFuelInstantL100 = instantFuel
                     latestFuelAverageL100 = if (tripDistanceKm >= 0.1) tripFuelLiters * 100.0 / tripDistanceKm else null
+                    persistVehicleAndTripState()
                     liveAlerts.clear()
                     val rpmValid = rpmValue != null && rpmValue in 0..8000
                     val speedValid = speedValue != null && speedValue in 0..240
@@ -1492,8 +1587,8 @@ class MainActivity : Activity() {
                         if (speedValue == null) speedGauge.setUnavailable() else speedGauge.setInvalid("CHECK")
                         if (speedValue != null) liveAlerts.add("قراءة السرعة غير منطقية ($speedValue km/h)؛ تحقق من اتصال محول OBD2.")
                     }
-                    speedValue?.let { drivingSpeed?.text = it.toString() }
-                    rpmValue?.let { drivingRpm?.text = "$it rpm"; drivingRpmGauge?.setValue("$it", it / 8000f) }
+                    speedValue?.let { drivingSpeed?.text = it.toString(); drivingSpeedDial?.setReading(it.toFloat(), "$it") }
+                    rpmValue?.let { drivingRpm?.text = "$it rpm"; drivingRpmGauge?.setValue("$it", it / 8000f); drivingRpmDial?.setReading(it.toFloat(), "$it") }
                     coolantValue?.let {
                         drivingTemp?.text = "$it °C"; summaryTemp?.text = "$it °C"
                         drivingTempGauge?.setValue("$it °C", it / 120f)
@@ -1572,6 +1667,12 @@ class MainActivity : Activity() {
                     updateSensor(12, fuelAverageText, if (latestFuelAverageL100 == null) "unavailable" else "normal")
                     updateSensor(13, fuelLevelValue?.let { "%.1f %%".format(it) } ?: "غير مدعوم", if (fuelLevelValue == null) "unavailable" else "normal")
                     updateSensor(14, fuelPressureValue?.let { "$it kPa" } ?: "غير مدعوم", if (fuelPressureValue == null) "unavailable" else "normal")
+                    updateSensor(15, engineLoadValue?.let { "%.1f %%".format(it) } ?: "غير مدعوم", if (engineLoadValue == null) "unavailable" else "normal")
+                    updateSensor(16, timingAdvanceValue?.let { "%.1f °".format(it) } ?: "غير مدعوم", if (timingAdvanceValue == null) "unavailable" else "normal")
+                    updateSensor(17, commandedEgrValue?.let { "%.1f %%".format(it) } ?: "غير مدعوم", if (commandedEgrValue == null) "unavailable" else "normal")
+                    updateSensor(18, ambientTempValue?.let { "$it °C" } ?: "غير مدعوم", if (ambientTempValue == null) "unavailable" else "normal")
+                    updateSensor(19, barometricPressureValue?.let { "$it kPa" } ?: "غير مدعوم", if (barometricPressureValue == null) "unavailable" else "normal")
+                    updateSensor(20, engineRunTimeValue?.let { "%d min".format(it / 60) } ?: "غير مدعوم", if (engineRunTimeValue == null) "unavailable" else "normal")
                     latestDiagnosticSnapshot = buildString {
                         appendLine("تقرير AutoDiag Pro الشامل")
                         appendLine("السرعة: ${speedValue?.let { "$it km/h" } ?: "غير متاح"}")
@@ -1598,9 +1699,9 @@ class MainActivity : Activity() {
                         if (ltftState != "normal" && ltftState != "unavailable") "تصحيح الوقود الطويل خارج النطاق الإرشادي: %.1f %%".format(ltftValue) else null)
                     updateSensor(8, o2Value?.let { "%.3f V".format(it) } ?: "غير مدعوم",
                         if (o2Value == null) "unavailable" else "normal")
-                    val transmissionState = sensorState(engineOilTempValue?.toFloat(), high = 120f, criticalHigh = 130f)
-                    updateSensor(9, engineOilTempValue?.let { "$it °C" } ?: "غير مدعوم", transmissionState,
-                        if (transmissionState == "high") "درجة حرارة زيت المحرك مرتفعة جداً: $engineOilTempValue °C — أوقف السيارة بأمان وافحص النظام." else if (transmissionState == "warning") "درجة حرارة زيت المحرك مرتفعة: $engineOilTempValue °C — راجع مواصفات الشركة المصنعة." else null)
+                    val oilTempState = sensorState(engineOilTempValue?.toFloat(), high = 120f, criticalHigh = 130f)
+                    updateSensor(9, engineOilTempValue?.let { "$it °C" } ?: "غير مدعوم", oilTempState,
+                        if (oilTempState == "high") "درجة حرارة زيت المحرك مرتفعة جداً: $engineOilTempValue °C — أوقف السيارة بأمان وافحص النظام." else if (oilTempState == "warning") "درجة حرارة زيت المحرك مرتفعة: $engineOilTempValue °C — راجع مواصفات الشركة المصنعة." else null)
 
                     refreshAlertSummary()
                     playAlertToneIfNeeded()
@@ -1625,8 +1726,8 @@ class MainActivity : Activity() {
             }
         }.start()
     }
-    private fun decodeNumber(response: String, marker: String): Int? =
-        ObdProtocol.decodeMode01(response, marker)
+    private fun decodeNumber(response: String, marker: String, byteCount: Int = if (marker.endsWith("0C") || marker.endsWith("10") || marker.endsWith("42") || marker.endsWith("1F")) 2 else 1): Int? =
+        ObdProtocol.parseMode01(response, marker.substring(2), byteCount)?.raw
 
     private fun shareReport() {
         val report = results.text?.toString()?.trim().orEmpty()
@@ -1793,7 +1894,7 @@ private class CompactMetricGauge(
     }
     private val valuePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         color = Color.WHITE; textAlign = Paint.Align.CENTER
-        typeface = android.graphics.Typeface.create("sans-serif", android.graphics.Typeface.BOLD)
+        typeface = android.graphics.Typeface.create("sans-serif", android.graphics.Typeface.NORMAL)
     }
     private var valueText = initialValue
     private var ratio = 0f

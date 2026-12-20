@@ -1,9 +1,10 @@
 name: Build AutoDiag Pro Test APK
 
 on:
+  # validate supported PID discovery
   workflow_dispatch:
   push:
-    branches: [main]
+    branches: [main, 'feature/**'] # compile and validate Mode 02 freeze-frame decoding
 
 permissions:
   contents: read
@@ -39,7 +40,10 @@ jobs:
           gradle-version: "8.9"
 
       - name: Build test APK
-        run: gradle --no-daemon clean assembleDebug
+        run: gradle --no-daemon clean testDebugUnitTest assembleDebug
+
+      - name: Verify unit test report exists
+        run: test -d app/build/reports/tests/testDebugUnitTest
 
       - name: Verify test APK exists
         run: test -s app/build/outputs/apk/debug/app-debug.apk
