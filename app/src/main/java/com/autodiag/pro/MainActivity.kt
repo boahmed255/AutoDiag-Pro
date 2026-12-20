@@ -603,7 +603,8 @@ class MainActivity : Activity() {
 
         // Four full-width, horizontally swipeable sections. Each section scrolls vertically
         // only when its own content is taller than the available viewport.
-        var currentSection = 0
+        // Open directly on the complete live sensor/gauge page at every app launch.
+        var currentSection = 1
         var updateSectionNavigation: (Int) -> Unit = {}
         val pagesRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
         val sectionPages = listOf(scroll, diagnosticsScroll, reportScroll, settingsScroll)
@@ -667,8 +668,8 @@ class MainActivity : Activity() {
         val navIcons = mutableListOf<TextView>()
         val navLabels = mutableListOf<TextView>()
         val navNames = if (isArabicUi)
-            listOf("الرئيسية", "الفحص", "التقارير", "الإعدادات")
-        else listOf("Home", "Scan", "Reports", "Settings")
+            listOf("الرئيسية", "القراءات", "التقارير", "الإعدادات")
+        else listOf("Home", "Live Data", "Reports", "Settings")
         val navSymbols = listOf("⌂", "⌕", "▤", "⚙")
         fun makeNavItem(index: Int): LinearLayout {
             val item = LinearLayout(this).apply {
@@ -736,6 +737,7 @@ class MainActivity : Activity() {
         }
         updateSectionNavigation = { selected -> refreshNavigation(selected) }
         addNavigationItems()
+        refreshNavigation(currentSection)
         pager.setOnScrollChangeListener { _, _, _, _, _ -> selectSectionFromSwipe() }
 
         root.addView(pager, LinearLayout.LayoutParams(-1, 0, 1f))
