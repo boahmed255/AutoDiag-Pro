@@ -46,9 +46,21 @@ object DtcDecoder {
         "P0715" to Entry("عطل دائرة حساس سرعة دخل ناقل الحركة", "Input/Turbine Speed Sensor Circuit", "حساس سرعة الإدخال أو الأسلاك أو مشكلة داخل ناقل الحركة.")
     )
 
-    fun describeArabic(code: String): String {
+    fun describe(code: String, arabic: Boolean): String {
         val entry = entries[code.uppercase()]
-            ?: return "الوصف غير متوفر في قاعدة البيانات الأولية.\nEnglish: Description not available in the built-in reference.\nالأسباب المحتملة: يلزم الرجوع إلى دليل الشركة وبيانات السيارة."
-        return "${entry.ar}\nEnglish: ${entry.en}\nالأسباب المحتملة: ${entry.causes}"
+        if (entry == null) {
+            return if (arabic) {
+                "الوصف غير متوفر في قاعدة البيانات الأولية.\\nالأسباب المحتملة: يلزم الرجوع إلى دليل الشركة وبيانات السيارة."
+            } else {
+                "Description is not available in the built-in reference.\\nPossible causes: consult the vehicle manufacturer's service information."
+            }
+        }
+        return if (arabic) {
+            "${entry.ar}\\nالأسباب المحتملة: ${entry.causes}"
+        } else {
+            "${entry.en}\\nPossible causes: verify the related sensor, wiring and vehicle-specific service information."
+        }
     }
+
+    fun describeArabic(code: String): String = describe(code, arabic = true)
 }
