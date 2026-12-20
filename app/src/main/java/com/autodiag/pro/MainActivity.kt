@@ -284,7 +284,7 @@ class MainActivity : Activity() {
         addFeatureRow(listOf(
             Triple("✓", if (isArabicUi) "جاهزية I/M" else "I/M readiness", { runObdFeature(if (isArabicUi) "جاهزية أنظمة الانبعاثات" else "I/M readiness", "0101") }),
             Triple("▣", if (isArabicUi) "الإطار المجمد" else "Freeze frame", { runObdFeature(if (isArabicUi) "بيانات الإطار المجمد" else "Freeze frame data", "020200") }),
-            Triple("◉", if (isArabicUi) "حساسات الأكسجين" else "Oxygen sensors", { runObdFeature(if (isArabicUi) "اختبار حساسات الأكسجين" else "Oxygen sensor test", "0101") })
+            Triple("◉", if (isArabicUi) "اختبارات حساسات الأكسجين" else "Oxygen sensor tests", { runObdFeature(if (isArabicUi) "نتائج مراقبة حساسات الأكسجين" else "Oxygen sensor monitoring results", "0501") })
         ))
         page.addView(featureGrid)
         val overviewTitle = LinearLayout(this).apply {
