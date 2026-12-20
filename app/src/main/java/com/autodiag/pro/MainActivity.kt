@@ -88,6 +88,8 @@ class MainActivity : Activity() {
     private var vehicleOdometerKm: Long? = null
     private val refreshHandler = Handler(Looper.getMainLooper())
     @Volatile private var autoRefreshEnabled = false
+    @Volatile private var bluetoothConnectInProgress = false
+    private var autoConnectAttemptedThisResume = false
     private val autoRefreshTask = object : Runnable {
         override fun run() {
             if (!autoRefreshEnabled) return
@@ -109,6 +111,40 @@ class MainActivity : Activity() {
         isColorTheme = settings.getBoolean("color_dashboard", true)
         createScreen()
         requestBluetoothPermissionIfNeeded()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        autoConnectAttemptedThisResume = false
+        refreshHandler.postDelayed({ tryAutoConnectSavedDevice() }, 500L)
+    }
+
+    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode == 100 && grantResults.isNotEmpty() && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
+            refreshHandler.postDelayed({ tryAutoConnectSavedDevice() }, 400L)
+        }
+    }
+
+    private fun tryAutoConnectSavedDevice() {
+        if (autoConnectAttemptedThisResume || isConnected() || bluetoothConnectInProgress) return
+        autoConnectAttemptedThisResume = true
+        val prefs = getSharedPreferences("autodiag_settings", MODE_PRIVATE)
+        if (!prefs.getBoolean("auto_reconnect", true)) return
+        if (Build.VERSION.SDK_INT >= 31 && checkSelfPermission(Manifest.permission.BLUETOOTH_CONNECT) != PackageManager.PERMISSION_GRANTED) return
+        val address = prefs.getString("last_obd_bluetooth_address", null) ?: return
+        val bt = adapter ?: return
+        try {
+            if (!bt.isEnabled) {
+                if (::status.isInitialized) status.text = if (isArabicUi) "فعّل Bluetooth للاتصال التلقائي" else "Enable Bluetooth for auto-connect"
+                return
+            }
+            val device = bt.bondedDevices.firstOrNull { it.address == address } ?: return
+            if (::status.isInitialized) status.text = if (isArabicUi) "جارٍ إعادة الاتصال بمحول OBD2 المحفوظ..." else "Reconnecting to saved OBD2 adapter..."
+            connect(device)
+        } catch (_: SecurityException) {
+            if (::status.isInitialized) status.text = if (isArabicUi) "يلزم السماح بصلاحية Bluetooth" else "Bluetooth permission is required"
+        }
     }
 
     private fun requestBluetoothPermissionIfNeeded() {
@@ -546,6 +582,19 @@ class MainActivity : Activity() {
             closeConnections(); status.text = "● غير متصل | DISCONNECTED"; showResult("تم إغلاق اتصال OBD2")
         }
         val prefs = getSharedPreferences("autodiag_settings", MODE_PRIVATE)
+        settingsPage.addView(Switch(this).apply {
+            text = if (isArabicUi) "إعادة الاتصال تلقائياً بآخر محول OBD2" else "Automatically reconnect to last OBD2 adapter"
+            textSize = 15f; setTextColor(primaryText)
+            isChecked = prefs.getBoolean("auto_reconnect", true)
+            setPadding(dp(8), dp(12), dp(8), dp(12))
+            setOnCheckedChangeListener { _, enabled ->
+                prefs.edit().putBoolean("auto_reconnect", enabled).apply()
+                if (enabled) {
+                    autoConnectAttemptedThisResume = false
+                    tryAutoConnectSavedDevice()
+                }
+            }
+        })
         settingsPage.addView(sectionTitle(if (isArabicUi) "اللغة" else "LANGUAGE"))
         val languageRow = TextView(this).apply {
             text = if (isArabicUi) "لغة التطبيق: العربية  ▾" else "App language: English  ▾"
@@ -1146,7 +1195,12 @@ class MainActivity : Activity() {
                 }
                 val ecuProbe = sendCommand("0100", 8000L)
                 ecuResponding = ecuProbe.replace(" ", "").contains("4100")
+                if (ecuResponding) {
+                    getSharedPreferences("autodiag_settings", MODE_PRIVATE).edit()
+                        .putString("last_obd_bluetooth_address", device.address).apply()
+                }
                 runOnUiThread {
+                    bluetoothConnectInProgress = false
                     status.text = if (ecuResponding) "المحول وكمبيوتر السيارة متصلان" else "المحول متصل · لا توجد استجابة من ECU"
                     if (ecuResponding) startAutoRefresh()
                     showResult(if (ecuResponding) "تم الاتصال بالمحول واستلمنا استجابة من كمبيوتر السيارة ECU."
@@ -1220,7 +1274,9 @@ class MainActivity : Activity() {
     }
 
     private fun connect(device: BluetoothDevice) {
-        status.text = "جار الاتصال..."
+        if (bluetoothConnectInProgress) return
+        bluetoothConnectInProgress = true
+        status.text = if (isArabicUi) "جار الاتصال..." else "Connecting..."
         Thread {
             try {
                 socket?.close()
@@ -1243,6 +1299,7 @@ class MainActivity : Activity() {
                 }
             } catch (e: Exception) {
                 try { socket?.close() } catch (_: Exception) {}
+                bluetoothConnectInProgress = false
                 runOnUiThread {
                     status.text = "فشل الاتصال"
                     showResult(e.message ?: "Connection error")
