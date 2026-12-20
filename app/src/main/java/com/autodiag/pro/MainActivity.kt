@@ -462,6 +462,9 @@ class MainActivity : Activity() {
             page.removeViewAt(sensorEnd)
             diagnosticsPage.addView(child)
         }
+        // Attach the home content to its ScrollView. Without this, the first tab
+        // renders as an empty dark page while the bottom navigation remains visible.
+        scroll.addView(page)
         // Keep diagnostic feedback on the diagnostics screen, where users trigger commands.
         reportPage.removeView(results)
         diagnosticsPage.addView(sectionTitle(if (isArabicUi) "سجل التشخيص" else "DIAGNOSTIC LOG"))
