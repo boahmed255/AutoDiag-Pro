@@ -429,9 +429,9 @@ class MainActivity : Activity() {
             textSize = 14f; gravity = Gravity.CENTER
             setTextColor(secondaryText); setPadding(0, 0, 0, dp(18))
         })
-        addButton(reportPage, "إنشاء تقرير PDF  ·  EXPORT PDF", Color.rgb(31, 105, 145)) { exportPdfReport() }
-        addButton(reportPage, "تصدير البيانات CSV  ·  EXPORT CSV", Color.rgb(34, 116, 88)) { exportCsvReport() }
-        addButton(reportPage, "مشاركة تقرير الفحص  ·  SHARE REPORT", Color.rgb(44, 75, 105)) { shareReport() }
+        addButton(reportPage, if (isArabicUi) "إنشاء تقرير PDF" else "Create PDF report", Color.rgb(31, 105, 145)) { exportPdfReport() }
+        addButton(reportPage, if (isArabicUi) "تصدير البيانات CSV" else "Export CSV data", Color.rgb(34, 116, 88)) { exportCsvReport() }
+        addButton(reportPage, if (isArabicUi) "مشاركة تقرير الفحص" else "Share diagnostic report", Color.rgb(44, 75, 105)) { shareReport() }
         reportPage.addView(sectionTitle(if (isArabicUi) "سجل التشخيص" else "DIAGNOSTIC LOG"))
         results = TextView(this).apply {
             text = if (isArabicUi) "التطبيق جاهز. اتصل بمحول OBD2 لبدء التشخيص." else "Ready. Connect an OBD2 adapter to start diagnostics."; textSize = 14f
@@ -590,22 +590,40 @@ class MainActivity : Activity() {
         pagesRow.layoutDirection = View.LAYOUT_DIRECTION_LTR
         sectionPages.forEach { it.layoutDirection = if (isArabicUi) View.LAYOUT_DIRECTION_RTL else View.LAYOUT_DIRECTION_LTR }
         val pager = object : HorizontalScrollView(this) {
+            private fun sizePages(viewportWidth: Int, viewportHeight: Int) {
+                if (viewportWidth <= 0 || pagesRow.childCount == 0) return
+                // Explicitly size every page to the actual visible viewport. Match-parent
+                // children inside a horizontal row can otherwise be measured as half-width
+                // on RTL devices, exposing two adjacent pages at the same time.
+                pagesRow.layoutParams = pagesRow.layoutParams.apply {
+                    width = viewportWidth * pagesRow.childCount
+                    height = viewportHeight
+                }
+                for (i in 0 until pagesRow.childCount) {
+                    val child = pagesRow.getChildAt(i)
+                    child.layoutParams = child.layoutParams.apply {
+                        width = viewportWidth
+                        height = viewportHeight
+                    }
+                    child.minimumWidth = viewportWidth
+                    child.clipToPadding = true
+                }
+                pagesRow.requestLayout()
+                requestLayout()
+                post { scrollTo(currentSection * viewportWidth, 0) }
+            }
             override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
                 super.onSizeChanged(w, h, oldw, oldh)
-                if (w > 0) {
-                    pagesRow.layoutParams = pagesRow.layoutParams.apply {
-                        width = w * pagesRow.childCount
-                        height = h
-                    }
-                    for (i in 0 until pagesRow.childCount) {
-                        val child = pagesRow.getChildAt(i)
-                        child.layoutParams = child.layoutParams.apply { width = w; height = h }
-                    }
-                    post { scrollTo(currentSection * w, 0) }
-                }
+                sizePages(w, h)
+            }
+            override fun onAttachedToWindow() {
+                super.onAttachedToWindow()
+                post { sizePages(width, height) }
             }
         }.apply {
             layoutDirection = View.LAYOUT_DIRECTION_LTR
+            clipChildren = true
+            clipToPadding = true
             isHorizontalScrollBarEnabled = false
             isFillViewport = true
             overScrollMode = View.OVER_SCROLL_NEVER
