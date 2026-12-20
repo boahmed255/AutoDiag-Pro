@@ -1507,13 +1507,25 @@ class MainActivity : Activity() {
         status.text = "جار تحديث الحساسات تلقائياً..."
         Thread {
             try {
-                val rpm = sendCommand("010C"); val speed = sendCommand("010D"); val coolant = sendCommand("0105")
-                val throttle = sendCommand("0111"); val intake = sendCommand("010F"); val maf = sendCommand("0110")
-                val map = sendCommand("010B"); val voltage = sendCommand("0142"); val stft = sendCommand("0106")
-                val ltft = sendCommand("0107"); val o2 = sendCommand("0114")
-                val engineOilTemp = sendCommand("015C")
-                val fuelLevel = runCatching { sendCommand("012F") }.getOrNull()
-                val fuelPressure = runCatching { sendCommand("010A") }.getOrNull()
+                // Query every PID independently. Many vehicles do not implement every
+                // optional PID; one timeout/unsupported sensor must never cancel the entire
+                // live-data cycle or leave every gauge blank.
+                fun queryPid(command: String): String? =
+                    runCatching { sendCommand(command) }.getOrNull()
+                val rpm = queryPid("010C")
+                val speed = queryPid("010D")
+                val coolant = queryPid("0105")
+                val throttle = queryPid("0111")
+                val intake = queryPid("010F")
+                val maf = queryPid("0110")
+                val map = queryPid("010B")
+                val voltage = queryPid("0142")
+                val stft = queryPid("0106")
+                val ltft = queryPid("0107")
+                val o2 = queryPid("0114")
+                val engineOilTemp = queryPid("015C")
+                val fuelLevel = queryPid("012F")
+                val fuelPressure = queryPid("010A")
                 val rpmValue = decodeNumber(rpm, "410C")?.let { it / 4 }
                 val speedValue = decodeNumber(speed, "410D")
                 val coolantValue = decodeNumber(coolant, "4105")?.minus(40)
@@ -1529,6 +1541,11 @@ class MainActivity : Activity() {
                 val engineOilTempValue = decodeNumber(engineOilTemp, "415C")?.minus(40)
                 val fuelLevelValue = decodeNumber(fuelLevel.orEmpty(), "412F")?.let { it * 100f / 255f }
                 val fuelPressureValue = decodeNumber(fuelPressure.orEmpty(), "410A")?.let { it * 3 }
+                val validPidCount = listOf(
+                    rpmValue, speedValue, coolantValue, throttleValue, intakeValue,
+                    mafValue, mapValue, voltageValue, stftValue, ltftValue, o2Value,
+                    engineOilTempValue, fuelLevelValue, fuelPressureValue
+                ).count { it != null }
                 runOnUiThread {
                     val nowMs = android.os.SystemClock.elapsedRealtime()
                     val mafForFuel = mafValue?.toDouble()
@@ -1640,6 +1657,7 @@ class MainActivity : Activity() {
                     updateSensor(14, fuelPressureValue?.let { "$it kPa" } ?: "غير مدعوم", if (fuelPressureValue == null) "unavailable" else "normal")
                     latestDiagnosticSnapshot = buildString {
                         appendLine("تقرير AutoDiag Pro الشامل")
+                        appendLine("عدد القراءات الصالحة المستلمة: $validPidCount من 14")
                         appendLine("السرعة: ${speedValue?.let { "$it km/h" } ?: "غير متاح"}")
                         appendLine("دوران المحرك: ${rpmValue?.let { "$it rpm" } ?: "غير متاح"}")
                         appendLine("حرارة المحرك: ${coolantValue?.let { "$it °C" } ?: "غير متاح"}")
@@ -1675,10 +1693,16 @@ class MainActivity : Activity() {
                         text = critical ?: if (liveAlerts.isEmpty()) "القراءات ضمن الحدود الإرشادية" else "يوجد تنبيه يحتاج إلى فحص بعد التوقف"
                         setTextColor(if (critical != null) Color.rgb(255, 115, 105) else if (liveAlerts.isEmpty()) Color.rgb(100, 210, 160) else Color.rgb(235, 180, 95))
                     }
-                    status.text = "متصل | تحديث تلقائي"
                     val updatedAt = java.text.SimpleDateFormat("HH:mm:ss", java.util.Locale.getDefault()).format(java.util.Date())
-                    lastUpdatedLabel?.text = "● تحديث تلقائي نشط · آخر قراءة: $updatedAt"
-                    showResult(if (liveAlerts.isEmpty()) "اكتملت القراءة: لا توجد تنبيهات ضمن حدود المراقبة العامة." else "اكتملت القراءة مع ${liveAlerts.size} تنبيه/تنبيهات. راجع لوحة التنبيهات.")
+                    if (validPidCount == 0) {
+                        status.text = "المحول متصل — لا توجد استجابة من ECU"
+                        lastUpdatedLabel?.text = "لم تصل قراءات من كمبيوتر السيارة"
+                        showResult("تم الاتصال بالمحول، لكن لم تصل أي قراءة صالحة من كمبيوتر السيارة ECU. تحقق من تشغيل السويتش على ON أو تشغيل المحرك، وتوافق المحول مع OBD-II، ومنفذ الاتصال. لم يتم إنشاء نتائج فحص وهمية.")
+                    } else {
+                        status.text = "متصل | تحديث تلقائي"
+                        lastUpdatedLabel?.text = "● تم استلام $validPidCount قراءة · آخر تحديث: $updatedAt"
+                        showResult(if (liveAlerts.isEmpty()) "اكتملت القراءة: $validPidCount قراءة صالحة. لا توجد تنبيهات ضمن حدود المراقبة العامة." else "اكتملت القراءة: $validPidCount قراءة صالحة مع ${liveAlerts.size} تنبيه/تنبيهات. راجع لوحة التنبيهات.")
+                    }
                 }
             } catch (e: Exception) {
                 runOnUiThread { status.text = "تعذر تحديث البيانات"; showResult(e.message ?: "Sensor read error") }
