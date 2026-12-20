@@ -62,7 +62,7 @@ object ObdProtocol {
             if (a == 0 && b == 0) continue
             val family = listOf("P", "C", "B", "U")[(a shr 6) and 0x03]
             val digit = (a shr 4) and 0x03
-            codes += String.format("%s%d%02X%02X", family, digit, a and 0x0F, b)
+            codes += String.format("%s%d%X%02X", family, digit, a and 0x0F, b)
         }
         return codes.distinct()
     }
