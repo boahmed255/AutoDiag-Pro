@@ -1047,13 +1047,55 @@ class MainActivity : Activity() {
     }
 
     private fun addButton(root: LinearLayout, label: String, color: Int = Color.rgb(24, 110, 190), action: () -> Unit) {
-        val button = Button(this).apply {
-            text = label; textSize = 13f; isAllCaps = false
-            setTextColor(Color.WHITE); background = rounded(color, dp(12))
+        val symbol = when {
+            label.contains("اتصال") || label.contains("CONNECT", true) -> "◉"
+            label.contains("فحص") || label.contains("SCAN", true) -> "⌕"
+            label.contains("تقرير") || label.contains("REPORT", true) -> "▤"
+            label.contains("VIN", true) || label.contains("هيكل") -> "⌖"
+            label.contains("مسح") || label.contains("CLEAR", true) -> "×"
+            label.contains("تحديث") || label.contains("REFRESH", true) -> "↻"
+            label.contains("رحلة") || label.contains("TRIP", true) -> "◷"
+            label.contains("صيانة") || label.contains("MAINTENANCE", true) -> "⚒"
+            else -> "◇"
+        }
+        val surface = if (isLightTheme) Color.rgb(255, 255, 255) else Color.rgb(25, 33, 43)
+        val border = if (isLightTheme) Color.rgb(207, 217, 228) else Color.rgb(62, 77, 94)
+        val foreground = if (isLightTheme) Color.rgb(28, 42, 58) else Color.rgb(232, 238, 245)
+        val button = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(14), dp(3), dp(14), dp(3))
+            background = rounded(surface, dp(14), border, dp(1))
+            isClickable = true
+            isFocusable = true
+            contentDescription = label
             setOnClickListener { action() }
+            addView(TextView(this@MainActivity).apply {
+                text = symbol
+                textSize = 20f
+                gravity = Gravity.CENTER
+                setTextColor(color)
+                includeFontPadding = false
+            }, LinearLayout.LayoutParams(dp(34), -1))
+            addView(TextView(this@MainActivity).apply {
+                text = label
+                textSize = 13f
+                typeface = android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL)
+                gravity = if (isArabicUi) Gravity.CENTER_VERTICAL or Gravity.RIGHT else Gravity.CENTER_VERTICAL or Gravity.LEFT
+                setTextColor(foreground)
+                maxLines = 2
+                setPadding(dp(8), 0, dp(8), 0)
+            }, LinearLayout.LayoutParams(0, -1, 1f))
+            addView(TextView(this@MainActivity).apply {
+                text = if (isArabicUi) "‹" else "›"
+                textSize = 22f
+                gravity = Gravity.CENTER
+                setTextColor(if (isLightTheme) Color.rgb(126, 143, 162) else Color.rgb(130, 150, 170))
+            }, LinearLayout.LayoutParams(dp(22), -1))
         }
         root.addView(button, LinearLayout.LayoutParams(-1, dp(52)).apply {
-            topMargin = dp(5); bottomMargin = dp(5)
+            topMargin = dp(5)
+            bottomMargin = dp(5)
         })
     }
 
