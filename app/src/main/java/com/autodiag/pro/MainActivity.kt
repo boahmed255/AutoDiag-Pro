@@ -606,7 +606,6 @@ class MainActivity : Activity() {
                         height = viewportHeight
                     }
                     child.minimumWidth = viewportWidth
-                    child.clipToPadding = true
                 }
                 pagesRow.requestLayout()
                 requestLayout()
@@ -1526,19 +1525,19 @@ class MainActivity : Activity() {
                 val engineOilTemp = queryPid("015C")
                 val fuelLevel = queryPid("012F")
                 val fuelPressure = queryPid("010A")
-                val rpmValue = decodeNumber(rpm, "410C")?.let { it / 4 }
-                val speedValue = decodeNumber(speed, "410D")
-                val coolantValue = decodeNumber(coolant, "4105")?.minus(40)
-                val throttleValue = decodeNumber(throttle, "4111")?.let { it * 100f / 255f }
-                val intakeValue = decodeNumber(intake, "410F")?.minus(40)
-                val mafValue = decodeNumber(maf, "4110")?.let { it / 100f }
-                val mapValue = decodeNumber(map, "410B")
-                val voltageValue = decodeNumber(voltage, "4142")?.let { it / 1000f }
-                val stftValue = decodeNumber(stft, "4106")?.let { (it - 128) * 100f / 128f }
-                val ltftValue = decodeNumber(ltft, "4107")?.let { (it - 128) * 100f / 128f }
-                val o2Value = decodeNumber(o2, "4114")?.let { it / 200f }
+                val rpmValue = decodeNumber(rpm.orEmpty(), "410C")?.let { it / 4 }
+                val speedValue = decodeNumber(speed.orEmpty(), "410D")
+                val coolantValue = decodeNumber(coolant.orEmpty(), "4105")?.minus(40)
+                val throttleValue = decodeNumber(throttle.orEmpty(), "4111")?.let { it * 100f / 255f }
+                val intakeValue = decodeNumber(intake.orEmpty(), "410F")?.minus(40)
+                val mafValue = decodeNumber(maf.orEmpty(), "4110")?.let { it / 100f }
+                val mapValue = decodeNumber(map.orEmpty(), "410B")
+                val voltageValue = decodeNumber(voltage.orEmpty(), "4142")?.let { it / 1000f }
+                val stftValue = decodeNumber(stft.orEmpty(), "4106")?.let { (it - 128) * 100f / 128f }
+                val ltftValue = decodeNumber(ltft.orEmpty(), "4107")?.let { (it - 128) * 100f / 128f }
+                val o2Value = decodeNumber(o2.orEmpty(), "4114")?.let { it / 200f }
                 // SAE J1979 Mode 01 PID 5C: engine oil temperature in °C = A - 40.
-                val engineOilTempValue = decodeNumber(engineOilTemp, "415C")?.minus(40)
+                val engineOilTempValue = decodeNumber(engineOilTemp.orEmpty(), "415C")?.minus(40)
                 val fuelLevelValue = decodeNumber(fuelLevel.orEmpty(), "412F")?.let { it * 100f / 255f }
                 val fuelPressureValue = decodeNumber(fuelPressure.orEmpty(), "410A")?.let { it * 3 }
                 val validPidCount = listOf(
