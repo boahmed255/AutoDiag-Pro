@@ -568,11 +568,39 @@ class MainActivity : Activity() {
             setPadding(dp(12), dp(18), dp(12), dp(18))
             background = rounded(if (isLightTheme) Color.WHITE else Color.rgb(27, 32, 40), dp(14), if (isLightTheme) Color.rgb(205, 215, 226) else Color.rgb(72, 81, 92), dp(1))
         })
-        val settingsScroll = ScrollView(this).apply { visibility = View.GONE; addView(settingsPage) }
-        val reportScroll = ScrollView(this).apply { visibility = View.GONE; addView(reportPage) }
-        scroll.addView(page)
+        val settingsScroll = ScrollView(this).apply { addView(settingsPage) }
+        val reportScroll = ScrollView(this).apply { addView(reportPage) }
+        scroll.isFillViewport = true
+        diagnosticsScroll.isFillViewport = true
+        reportScroll.isFillViewport = true
+        settingsScroll.isFillViewport = true
 
-        // Larger bottom navigation with separate icon and readable label.
+        // Four full-width, horizontally swipeable sections. Each section scrolls vertically
+        // only when its own content is taller than the available viewport.
+        val pagesRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        val sectionPages = listOf(scroll, diagnosticsScroll, reportScroll, settingsScroll)
+        sectionPages.forEach { section ->
+            section.visibility = View.VISIBLE
+            pagesRow.addView(section, LinearLayout.LayoutParams(-1, -1))
+        }
+        val pager = object : HorizontalScrollView(this) {
+            override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
+                super.onSizeChanged(w, h, oldw, oldh)
+                for (i in 0 until pagesRow.childCount) {
+                    val child = pagesRow.getChildAt(i)
+                    child.layoutParams = child.layoutParams.apply { width = w; height = h }
+                }
+                if (w > 0) post { scrollTo(currentSection * w, 0) }
+            }
+        }.apply {
+            isHorizontalScrollBarEnabled = false
+            isFillViewport = true
+            overScrollMode = View.OVER_SCROLL_NEVER
+            isSmoothScrollingEnabled = true
+            addView(pagesRow, HorizontalScrollView.LayoutParams(-2, -1))
+        }
+
+        // Bottom navigation doubles as a page selector; swiping updates its selected state.
         val navigation = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER
@@ -586,49 +614,55 @@ class MainActivity : Activity() {
             listOf("الرئيسية", "الفحص", "التقارير", "الإعدادات")
         else listOf("Home", "Scan", "Reports", "Settings")
         val navSymbols = listOf("⌂", "⌕", "▤", "⚙")
+        var currentSection = 0
         fun makeNavItem(index: Int): LinearLayout {
             val item = LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL
                 gravity = Gravity.CENTER
                 isClickable = true
                 isFocusable = true
-                setPadding(dp(2), dp(5), dp(2), dp(5))
-                background = rounded(if (isLightTheme) Color.rgb(220, 228, 237) else Color.rgb(48, 55, 65), dp(12))
-                contentDescription = navNames[index]
+                setPadding(dp(3), dp(5), dp(3), dp(5))
+                background = rounded(if (index == 0) Color.rgb(197, 101, 29) else if (isLightTheme) Color.rgb(242, 246, 250) else Color.rgb(39, 47, 58), dp(12))
             }
-            val symbol = TextView(this).apply {
-                text = navSymbols[index]
-                textSize = 22f
-                gravity = Gravity.CENTER
-                includeFontPadding = false
-                setTextColor(secondaryText)
+            val icon = TextView(this).apply {
+                text = navSymbols[index]; textSize = 20f; gravity = Gravity.CENTER
+                setTextColor(if (index == 0) Color.WHITE else if (isLightTheme) Color.rgb(69, 84, 101) else Color.rgb(164, 176, 190))
             }
             val label = TextView(this).apply {
-                text = navNames[index]
-                textSize = 11f
-                gravity = Gravity.CENTER
+                text = navNames[index]; textSize = 10f; gravity = Gravity.CENTER
+                setTextColor(if (index == 0) Color.WHITE else if (isLightTheme) Color.rgb(69, 84, 101) else Color.rgb(164, 176, 190))
                 maxLines = 1
-                includeFontPadding = false
-                setTextColor(secondaryText)
-                typeface = android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL)
             }
-            item.addView(symbol, LinearLayout.LayoutParams(-1, dp(27)))
-            item.addView(label, LinearLayout.LayoutParams(-1, dp(20)))
-            navItems.add(item)
-            navIcons.add(symbol)
+            item.addView(icon)
+            item.addView(label)
+            navIcons.add(icon)
             navLabels.add(label)
+            navItems.add(item)
+            item.contentDescription = navNames[index]
+            item.setOnClickListener {
+                currentSection = index
+                pager.smoothScrollTo(index * pager.width, 0)
+                updateSectionNavigation(index)
+            }
             return item
         }
-        for (index in 0..3) {
-            navigation.addView(makeNavItem(index), LinearLayout.LayoutParams(0, dp(62), 1f).apply {
-                if (index > 0) marginStart = dp(5)
-            })
+        fun addNavigationItems() {
+            for (index in 0..3) {
+                navigation.addView(makeNavItem(index), LinearLayout.LayoutParams(0, dp(62), 1f).apply {
+                    if (index > 0) marginStart = dp(5)
+                })
+            }
         }
-        fun selectTab(selected: Int) {
-            scroll.visibility = if (selected == 0) View.VISIBLE else View.GONE
-            diagnosticsScroll.visibility = if (selected == 1) View.VISIBLE else View.GONE
-            reportScroll.visibility = if (selected == 2) View.VISIBLE else View.GONE
-            settingsScroll.visibility = if (selected == 3) View.VISIBLE else View.GONE
+        fun selectSectionFromSwipe() {
+            if (pager.width <= 0) return
+            val selected = ((pager.scrollX.toFloat() / pager.width) + 0.5f).toInt().coerceIn(0, 3)
+            if (selected != currentSection) {
+                currentSection = selected
+                updateSectionNavigation(selected)
+            }
+        }
+        // Defined after the navigation views exist; keeps icons and labels synchronized.
+        fun refreshNavigation(selected: Int) {
             navItems.forEachIndexed { index, item ->
                 val active = index == selected
                 item.background = rounded(
@@ -645,19 +679,18 @@ class MainActivity : Activity() {
                 } else ""
             }
         }
-        navItems.forEachIndexed { index, item -> item.setOnClickListener { selectTab(index) } }
-        root.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f))
-        root.addView(diagnosticsScroll, LinearLayout.LayoutParams(-1, 0, 1f))
-        root.addView(reportScroll, LinearLayout.LayoutParams(-1, 0, 1f))
-        root.addView(settingsScroll, LinearLayout.LayoutParams(-1, 0, 1f))
-        val navigationParams = LinearLayout.LayoutParams(-1, dp(82))
+        // Kotlin local function references are resolved in the enclosing scope.
+        fun updateSectionNavigation(selected: Int) = refreshNavigation(selected)
+        addNavigationItems()
+        pager.setOnScrollChangeListener { _, _, _, _, _ -> selectSectionFromSwipe() }
+
+        root.addView(pager, LinearLayout.LayoutParams(-1, 0, 1f))
+        val navigationParams = LinearLayout.LayoutParams(-1, dp(72))
         root.addView(navigation, navigationParams)
-        // Reserve the system gesture/navigation area outside the bar so its labels remain visible.
         root.setOnApplyWindowInsetsListener { _, insets ->
             val bottomInset = insets.systemWindowInsetBottom.coerceAtLeast(0)
-            navigationParams.height = dp(82) + bottomInset
+            navigationParams.height = dp(72) + bottomInset
             navigation.layoutParams = navigationParams
-            navigation.setPadding(dp(7), dp(7), dp(7), dp(7))
             insets
         }
         setContentView(root)
