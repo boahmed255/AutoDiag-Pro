@@ -2,6 +2,8 @@ package com.autodiag.pro
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Assert.assertFalse
 import org.junit.Test
 
 class ObdProtocolTest {
@@ -61,14 +63,14 @@ class DtcDecoderLanguageTest {
     @Test
     fun englishDtcDescriptionDoesNotMixArabicText() {
         val description = DtcDecoder.describe("P0300", arabic = false)
-        assert(description.contains("Random/Multiple Cylinder Misfire"))
-        assert(!description.contains("اختلال"))
+        assertTrue(description.contains("Random/Multiple Cylinder Misfire"))
+        assertFalse(description.contains("اختلال"))
     }
 
     @Test
     fun arabicDtcDescriptionUsesArabicText() {
         val description = DtcDecoder.describe("P0300", arabic = true)
-        assert(description.contains("اختلال احتراق"))
-        assert(!description.contains("Random/Multiple"))
+        assertTrue(description.contains("اختلال احتراق"))
+        assertFalse(description.contains("Random/Multiple"))
     }
 }
