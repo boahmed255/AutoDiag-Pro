@@ -389,7 +389,15 @@ class MainActivity : Activity() {
                     index++
                 }
                 val count = row.childCount
-                repeat(2 - count) { row.addView(View(this), LinearLayout.LayoutParams(0, dp(1), 1f)) }
+                if (count == 1) {
+                    // Center a lone gauge in its category instead of leaving it
+                    // stranded in the right/left column in RTL layouts.
+                    val gauge = row.getChildAt(0)
+                    row.removeAllViews()
+                    row.addView(View(this), LinearLayout.LayoutParams(0, dp(1), 0.5f))
+                    row.addView(gauge, LinearLayout.LayoutParams(0, dp(104), 1f))
+                    row.addView(View(this), LinearLayout.LayoutParams(0, dp(1), 0.5f))
+                }
                 sensorPanel.addView(row, LinearLayout.LayoutParams(-1, dp(106)))
             }
         }
