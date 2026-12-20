@@ -267,14 +267,13 @@ class MainActivity : Activity() {
             setPadding(dp(8), dp(8), dp(8), dp(8))
             background = rounded(if (isLightTheme) Color.rgb(255, 255, 255) else Color.rgb(22, 28, 36), dp(18), if (isLightTheme) Color.rgb(205, 215, 226) else Color.rgb(82, 94, 108), dp(1))
         }
-        homeThrottleGauge = CompactMetricGauge(this, if (isArabicUi) "دواسة الوقود" else "THROTTLE", "-- %", Color.rgb(65, 190, 225))
-        homeTempGauge = CompactMetricGauge(this, if (isArabicUi) "حرارة المحرك" else "ENGINE TEMP", "-- °C", Color.rgb(65, 210, 165))
+        homeThrottleGauge = CompactMetricGauge(this, if (isArabicUi) "الدواسة" else "THROTTLE", "-- %", Color.rgb(65, 190, 225))
+        homeTempGauge = CompactMetricGauge(this, if (isArabicUi) "حرارة المحرك" else "COOLANT", "-- °C", Color.rgb(65, 210, 165))
         homeOilGauge = CompactMetricGauge(this, if (isArabicUi) "حرارة الزيت" else "OIL TEMP", "-- °C", Color.rgb(245, 190, 85))
-        homeVoltageGauge = CompactMetricGauge(this, if (isArabicUi) "جهد البطارية" else "BATTERY", "-- V", Color.rgb(160, 145, 235))
-        // Two-by-two cockpit layout: larger circular dials with readable live values.
+        homeVoltageGauge = CompactMetricGauge(this, if (isArabicUi) "البطارية" else "BATTERY", "-- V", Color.rgb(160, 145, 235))
+        // Four compact circular live instruments share one row on the home cockpit.
         val homeGaugeRows = listOf(
-            listOf(homeThrottleGauge!!, homeTempGauge!!),
-            listOf(homeOilGauge!!, homeVoltageGauge!!)
+            listOf(homeThrottleGauge!!, homeTempGauge!!, homeOilGauge!!, homeVoltageGauge!!)
         )
         homeGaugeRows.forEach { gauges ->
             val row = LinearLayout(this).apply {
@@ -282,11 +281,12 @@ class MainActivity : Activity() {
                 gravity = Gravity.CENTER
             }
             gauges.forEachIndexed { index, gauge ->
-                row.addView(gauge, LinearLayout.LayoutParams(0, dp(116), 1f).apply {
-                    if (index == 0) marginEnd = dp(5) else marginStart = dp(5)
+                row.addView(gauge, LinearLayout.LayoutParams(0, dp(104), 1f).apply {
+                    if (index > 0) marginStart = dp(2)
+                    if (index < gauges.lastIndex) marginEnd = dp(2)
                 })
             }
-            homeGaugePanel.addView(row, LinearLayout.LayoutParams(-1, dp(116)))
+            homeGaugePanel.addView(row, LinearLayout.LayoutParams(-1, dp(104)))
         }
         page.addView(homeGaugePanel)
         lastUpdatedLabel = TextView(this).apply {
@@ -823,21 +823,22 @@ class MainActivity : Activity() {
         })
 
         drivingRpmGauge = CompactMetricGauge(this, "RPM", "—", Color.rgb(65, 190, 225))
-        drivingTempGauge = CompactMetricGauge(this, if (isArabicUi) "حرارة المحرك" else "ENGINE TEMP", "— °C", Color.rgb(65, 210, 165))
+        drivingTempGauge = CompactMetricGauge(this, if (isArabicUi) "الحرارة" else "COOLANT", "— °C", Color.rgb(65, 210, 165))
         drivingOilGauge = CompactMetricGauge(this, if (isArabicUi) "حرارة الزيت" else "OIL TEMP", "— °C", Color.rgb(245, 190, 85))
         drivingVoltage = CompactMetricGauge(this, if (isArabicUi) "البطارية" else "BATTERY", "— V", Color.rgb(160, 145, 235))
+        // Keep all four compact circular secondary readings visible in one row.
         val gaugeRows = listOf(
-            listOf(drivingRpmGauge!!, drivingTempGauge!!),
-            listOf(drivingOilGauge!!, drivingVoltage!!)
+            listOf(drivingRpmGauge!!, drivingTempGauge!!, drivingOilGauge!!, drivingVoltage!!)
         )
         gaugeRows.forEach { rowGauges ->
             val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER }
             rowGauges.forEachIndexed { index, gauge ->
-                row.addView(gauge, LinearLayout.LayoutParams(0, dp(132), 1f).apply {
-                    if (index == 0) marginEnd = dp(5) else marginStart = dp(5)
+                row.addView(gauge, LinearLayout.LayoutParams(0, dp(108), 1f).apply {
+                    if (index > 0) marginStart = dp(2)
+                    if (index < rowGauges.lastIndex) marginEnd = dp(2)
                 })
             }
-            root.addView(row, LinearLayout.LayoutParams(-1, dp(132)))
+            root.addView(row, LinearLayout.LayoutParams(-1, dp(108)))
         }
         drivingAlert = TextView(this).apply {
             text = if (isArabicUi) "بانتظار بيانات السيارة" else "WAITING FOR VEHICLE DATA"; textSize = 12f; gravity = Gravity.CENTER
