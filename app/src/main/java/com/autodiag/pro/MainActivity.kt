@@ -1238,7 +1238,7 @@ class MainActivity : Activity() {
     }
 
     private fun isConnected(): Boolean =
-        (socket?.let { it.isConnected && !it.isClosed } == true) ||
+        (socket?.isConnected == true) ||
             (wifiSocket?.let { it.isConnected && !it.isClosed } == true)
 
     private fun showDevices() {
