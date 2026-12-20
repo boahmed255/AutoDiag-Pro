@@ -37,6 +37,7 @@ import java.net.Socket
 class MainActivity : Activity() {
     private var isArabicUi = true
     private var isLightTheme = false
+    private var isColorTheme = true
     private val adapter by lazy { BluetoothAdapter.getDefaultAdapter() }
     private var socket: BluetoothSocket? = null
     @Volatile private var ecuResponding = false
@@ -104,7 +105,8 @@ class MainActivity : Activity() {
         super.onCreate(savedInstanceState)
         val settings = getSharedPreferences("autodiag_settings", MODE_PRIVATE)
         isArabicUi = settings.getString("language", "ar") != "en"
-        isLightTheme = settings.getBoolean("light_theme", false)
+        isLightTheme = false
+        isColorTheme = settings.getBoolean("color_dashboard", true)
         createScreen()
         requestBluetoothPermissionIfNeeded()
     }
@@ -119,10 +121,10 @@ class MainActivity : Activity() {
     private fun createScreen() {
         window.clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         // Dark metallic dashboard palette with orange highlights, matching the supplied visual reference.
-        val navy = if (isLightTheme) Color.rgb(241, 245, 249) else Color.rgb(10, 14, 20)
-        val card = if (isLightTheme) Color.rgb(255, 255, 255) else Color.rgb(27, 32, 40)
-        val primaryText = if (isLightTheme) Color.rgb(24, 34, 48) else Color.rgb(242, 245, 249)
-        val secondaryText = if (isLightTheme) Color.rgb(76, 91, 108) else Color.rgb(176, 191, 207)
+        val navy = if (isColorTheme) Color.rgb(18, 35, 51) else Color.rgb(28, 39, 52)
+        val card = if (isColorTheme) Color.rgb(27, 49, 67) else Color.rgb(37, 52, 67)
+        val primaryText = Color.rgb(244, 248, 252)
+        val secondaryText = Color.rgb(190, 207, 221)
         val cyan = Color.rgb(235, 126, 35)
         val root = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setBackgroundColor(navy) }
         val scroll = ScrollView(this).apply { clipToPadding = true; isFillViewport = false; setPadding(0, 0, 0, dp(36)) }
@@ -579,18 +581,18 @@ class MainActivity : Activity() {
             setTextColor(primaryText); setPadding(0, 0, 0, dp(5))
         })
         appearanceCard.addView(TextView(this).apply {
-            text = if (isLightTheme) { if (isArabicUi) "الوضع الفاتح مفعل" else "Light theme is active" }
-            else { if (isArabicUi) "الوضع الداكن مفعل" else "Dark theme is active" }
+            text = if (isArabicUi) "لوحة أزرق رمادي مريحة مع عدادات ملونة وأرقام عالية التباين" else "Comfortable blue-slate dashboard with colored gauges and high-contrast readings"
             textSize = 13f; setTextColor(secondaryText)
         })
         settingsPage.addView(appearanceCard)
         settingsPage.addView(Switch(this).apply {
-            text = if (isArabicUi) "استخدام الخلفية الفاتحة" else "Use light background"
-            textSize = 15f; setTextColor(primaryText); isChecked = isLightTheme
+            text = if (isArabicUi) "تغيير درجة لون لوحة العدادات" else "Change dashboard color tone"
+            textSize = 15f; setTextColor(primaryText); isChecked = isColorTheme
             setPadding(dp(8), dp(12), dp(8), dp(12))
             setOnCheckedChangeListener { _, enabled ->
-                getSharedPreferences("autodiag_settings", MODE_PRIVATE).edit().putBoolean("light_theme", enabled).apply()
-                isLightTheme = enabled
+                getSharedPreferences("autodiag_settings", MODE_PRIVATE).edit().putBoolean("color_dashboard", enabled).apply()
+                isColorTheme = enabled
+                isLightTheme = false
                 createScreen()
             }
         })
@@ -1892,7 +1894,7 @@ private class DashboardGauge(context: android.content.Context, private val unit:
     private val ringProgress = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE; strokeCap = Paint.Cap.ROUND
     }
-    private val facePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.rgb(35, 41, 50) }
+    private val facePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.rgb(28, 50, 68) }
     private val tickPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         color = Color.rgb(111, 122, 135); strokeWidth = 1.6f; strokeCap = Paint.Cap.ROUND
     }
@@ -2003,17 +2005,17 @@ private class CompactMetricGauge(
     accent: Int
 ) : View(context) {
     private var accentColor: Int = accent
-    private val face = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.rgb(18, 27, 39) }
+    private val face = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.rgb(25, 48, 66) }
     private val outer = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; color = Color.rgb(67, 82, 99) }
     private val track = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeCap = Paint.Cap.ROUND; color = Color.rgb(51, 65, 81) }
     private val progress = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeCap = Paint.Cap.ROUND }
     private val tick = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.rgb(126, 145, 163); strokeCap = Paint.Cap.ROUND }
     private val labelPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = Color.rgb(176, 191, 207); textAlign = Paint.Align.CENTER
+        color = Color.rgb(211, 226, 239); textAlign = Paint.Align.CENTER
         typeface = android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL)
     }
     private val valuePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = Color.WHITE; textAlign = Paint.Align.CENTER
+        color = Color.rgb(250, 252, 255); textAlign = Paint.Align.CENTER
         typeface = android.graphics.Typeface.create("sans-serif", android.graphics.Typeface.NORMAL)
     }
     private var valueText = initialValue
