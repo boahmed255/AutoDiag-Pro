@@ -264,7 +264,7 @@ class MainActivity : Activity() {
         val homeGaugePanel = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER
-            setPadding(dp(5), dp(7), dp(5), dp(7))
+            setPadding(dp(8), dp(8), dp(8), dp(8))
             background = rounded(if (isLightTheme) Color.rgb(255, 255, 255) else Color.rgb(22, 28, 36), dp(18), if (isLightTheme) Color.rgb(205, 215, 226) else Color.rgb(82, 94, 108), dp(1))
         }
         homeThrottleGauge = CompactMetricGauge(this, if (isArabicUi) "دواسة الوقود" else "THROTTLE", "-- %", Color.rgb(65, 190, 225))
@@ -282,11 +282,11 @@ class MainActivity : Activity() {
                 gravity = Gravity.CENTER
             }
             gauges.forEachIndexed { index, gauge ->
-                row.addView(gauge, LinearLayout.LayoutParams(0, dp(142), 1f).apply {
+                row.addView(gauge, LinearLayout.LayoutParams(0, dp(116), 1f).apply {
                     if (index == 0) marginEnd = dp(5) else marginStart = dp(5)
                 })
             }
-            homeGaugePanel.addView(row, LinearLayout.LayoutParams(-1, dp(142)))
+            homeGaugePanel.addView(row, LinearLayout.LayoutParams(-1, dp(116)))
         }
         page.addView(homeGaugePanel)
         lastUpdatedLabel = TextView(this).apply {
@@ -381,7 +381,7 @@ class MainActivity : Activity() {
                 }
                 val rowEnd = minOf(index + 2, end)
                 while (index < rowEnd) {
-                    row.addView(sensorRows[index], LinearLayout.LayoutParams(0, dp(132), 1f).apply {
+                    row.addView(sensorRows[index], LinearLayout.LayoutParams(0, dp(104), 1f).apply {
                         if (index % 2 != 0) marginStart = dp(4)
                         if (index % 2 == 0) marginEnd = dp(4)
                     })
@@ -389,7 +389,7 @@ class MainActivity : Activity() {
                 }
                 val count = row.childCount
                 repeat(2 - count) { row.addView(View(this), LinearLayout.LayoutParams(0, dp(1), 1f)) }
-                sensorPanel.addView(row, LinearLayout.LayoutParams(-1, dp(134)))
+                sensorPanel.addView(row, LinearLayout.LayoutParams(-1, dp(106)))
             }
         }
         addSensorGroup(if (isArabicUi) "المحرك والأداء" else "ENGINE & PERFORMANCE", 0, 5)
@@ -1854,12 +1854,12 @@ private class CompactMetricGauge(
         }
 
         // Larger text: the previous 22px cap made readings too small on modern phones.
-        labelPaint.textSize = (side * 0.135f).coerceIn(17f, 27f)
+        labelPaint.textSize = (side * 0.115f).coerceIn(13f, 20f)
         // Prioritize legibility on a phone-mounted dashboard: substantially larger live numerals.
-        valuePaint.textSize = (side * 0.34f).coerceIn(38f, 64f)
+        valuePaint.textSize = (side * 0.29f).coerceIn(29f, 48f)
         val shortLabel = if (label.length > 18) label.take(17) + "…" else label
         canvas.drawText(shortLabel, cx, cy - side * 0.075f, labelPaint)
-        while (valuePaint.measureText(valueText) > side * 0.70f && valuePaint.textSize > 11f) valuePaint.textSize -= 0.5f
+        while (valuePaint.measureText(valueText) > side * 0.76f && valuePaint.textSize > 18f) valuePaint.textSize -= 0.5f
         canvas.drawText(valueText, cx, cy + side * 0.17f, valuePaint)
         val dot = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = if (unavailable) Color.rgb(112, 124, 140) else accentColor }
         canvas.drawCircle(cx, cy + side * 0.285f, (side * 0.022f).coerceAtLeast(1.5f), dot)
