@@ -36,7 +36,7 @@ import java.net.Socket
 
 class MainActivity : Activity() {
     private var isArabicUi = true
-    private var isLightTheme = false
+    private var isLightTheme = true
     private var isColorTheme = true
     private val adapter by lazy { BluetoothAdapter.getDefaultAdapter() }
     private var socket: BluetoothSocket? = null
@@ -107,7 +107,7 @@ class MainActivity : Activity() {
         super.onCreate(savedInstanceState)
         val settings = getSharedPreferences("autodiag_settings", MODE_PRIVATE)
         isArabicUi = settings.getString("language", "ar") != "en"
-        isLightTheme = false
+        isLightTheme = settings.getBoolean("light_theme", true)
         isColorTheme = settings.getBoolean("color_dashboard", true)
         createScreen()
         requestBluetoothPermissionIfNeeded()
@@ -280,6 +280,11 @@ class MainActivity : Activity() {
             Triple("⚒", if (isArabicUi) "سجل الصيانة" else "Maintenance", { showMaintenanceLog() }),
             Triple("◷", if (isArabicUi) "سجل الرحلات" else "Trip history", { showTripHistory() }),
             Triple("▦", if (isArabicUi) "مختبر البيانات" else "Data lab", { showDataLabInfo() })
+        ))
+        addFeatureRow(listOf(
+            Triple("✓", if (isArabicUi) "جاهزية I/M" else "I/M readiness", { runObdFeature(if (isArabicUi) "جاهزية أنظمة الانبعاثات" else "I/M readiness", "0101") }),
+            Triple("▣", if (isArabicUi) "الإطار المجمد" else "Freeze frame", { runObdFeature(if (isArabicUi) "بيانات الإطار المجمد" else "Freeze frame data", "020200") }),
+            Triple("◉", if (isArabicUi) "حساسات الأكسجين" else "Oxygen sensors", { runObdFeature(if (isArabicUi) "اختبار حساسات الأكسجين" else "Oxygen sensor test", "0101") })
         ))
         page.addView(featureGrid)
         val overviewTitle = LinearLayout(this).apply {
@@ -637,13 +642,12 @@ class MainActivity : Activity() {
         })
         settingsPage.addView(appearanceCard)
         settingsPage.addView(Switch(this).apply {
-            text = if (isArabicUi) "تغيير درجة لون لوحة العدادات" else "Change dashboard color tone"
-            textSize = 15f; setTextColor(primaryText); isChecked = isColorTheme
+            text = if (isArabicUi) "المظهر الهادئ (فاتح / داكن)" else "Comfortable appearance (light / dark)"
+            textSize = 15f; setTextColor(primaryText); isChecked = isLightTheme
             setPadding(dp(8), dp(12), dp(8), dp(12))
             setOnCheckedChangeListener { _, enabled ->
-                getSharedPreferences("autodiag_settings", MODE_PRIVATE).edit().putBoolean("color_dashboard", enabled).apply()
-                isColorTheme = enabled
-                isLightTheme = false
+                isLightTheme = enabled
+                getSharedPreferences("autodiag_settings", MODE_PRIVATE).edit().putBoolean("light_theme", enabled).apply()
                 createScreen()
             }
         })
@@ -1453,6 +1457,17 @@ class MainActivity : Activity() {
                     }
         
         }.start()
+    }
+
+    private fun runObdFeature(title: String, command: String) {
+        if (!isConnected()) {
+            showResult(if (isArabicUi) "اتصل بمحول OBD2 أولاً لتشغيل $title" else "Connect an OBD2 adapter first to run $title")
+            return
+        }
+        execute(command) { response ->
+            val clean = response.replace(Regex("\\s+"), " ").trim()
+            showResult("$title\\n$clean")
+        }
     }
 
     private fun decodeCodes(response: String, marker: String): List<String> =
