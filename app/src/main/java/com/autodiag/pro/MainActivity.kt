@@ -346,8 +346,8 @@ class MainActivity : Activity() {
         page.addView(sectionTitle(if (isArabicUi) "البيانات الحية" else "LIVE DATA"))
         sensorPanel = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            background = rounded(card, dp(16), Color.rgb(72, 81, 92), dp(1))
-            setPadding(dp(10), dp(10), dp(10), dp(5))
+            background = rounded(card, dp(18), if (isLightTheme) Color.rgb(205, 215, 226) else Color.rgb(72, 81, 92), dp(1))
+            setPadding(dp(6), dp(6), dp(6), dp(6))
         }
         sensorRows = mutableListOf(
             sensorLine("حرارة المحرك", "ENGINE COOLANT", "-- °C"),
@@ -366,56 +366,31 @@ class MainActivity : Activity() {
             sensorLine("نسبة الوقود في الخزان", "FUEL TANK LEVEL · PID 2F", "-- %"),
             sensorLine("ضغط الوقود", "FUEL PRESSURE · PID 0A", "-- kPa")
         )
-        fun addSensorGroup(title: String, start: Int, end: Int) {
-            sensorPanel.addView(TextView(this).apply {
-                text = title
-                textSize = 11f
-                letterSpacing = 0.08f
-                typeface = android.graphics.Typeface.DEFAULT_BOLD
-                setTextColor(Color.rgb(235, 150, 75))
-                setPadding(dp(5), dp(12), dp(5), dp(8))
-            })
-            var index = start
-            while (index < end) {
-                val row = LinearLayout(this).apply {
-                    orientation = LinearLayout.HORIZONTAL
-                    gravity = Gravity.CENTER
-                }
-                // Three-column compact live-sensor grid inspired by Infocar.
-                // Tiles remain connected to real Mode 01 PID readings.
-                val rowEnd = minOf(index + 3, end)
-                while (index < rowEnd) {
-                    row.addView(sensorRows[index], LinearLayout.LayoutParams(0, dp(116), 1f).apply {
-                        if (index % 3 != 0) marginStart = dp(3)
-                        if (index % 3 != 2) marginEnd = dp(3)
-                    })
-                    index++
-                }
-                val count = row.childCount
-                if (count == 1) {
-                    val gauge = row.getChildAt(0)
-                    row.removeAllViews()
-                    row.addView(View(this), LinearLayout.LayoutParams(0, dp(1), 1f))
-                    row.addView(gauge, LinearLayout.LayoutParams(0, dp(116), 1f))
-                    row.addView(View(this), LinearLayout.LayoutParams(0, dp(1), 1f))
-                } else if (count == 2) {
-                    val first = row.getChildAt(0)
-                    val second = row.getChildAt(1)
-                    row.removeAllViews()
-                    row.addView(View(this), LinearLayout.LayoutParams(0, dp(1), 0.5f))
-                    row.addView(first, LinearLayout.LayoutParams(0, dp(116), 1f))
-                    row.addView(second, LinearLayout.LayoutParams(0, dp(116), 1f))
-                    row.addView(View(this), LinearLayout.LayoutParams(0, dp(1), 0.5f))
-                }
-                sensorPanel.addView(row, LinearLayout.LayoutParams(-1, dp(118)))
+        // One cohesive 3-column / 5-row instrument matrix. No scattered groups,
+        // oversized gaps, or extra vertical scrolling between sensor categories.
+        var sensorIndex = 0
+        while (sensorIndex < sensorRows.size) {
+            val row = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER
             }
+            repeat(3) { column ->
+                if (sensorIndex < sensorRows.size) {
+                    row.addView(sensorRows[sensorIndex], LinearLayout.LayoutParams(0, dp(82), 1f).apply {
+                        if (column > 0) marginStart = dp(3)
+                        if (column < 2) marginEnd = dp(3)
+                    })
+                    sensorIndex++
+                } else {
+                    row.addView(View(this), LinearLayout.LayoutParams(0, dp(82), 1f))
+                }
+            }
+            sensorPanel.addView(row, LinearLayout.LayoutParams(-1, dp(84)))
         }
-        addSensorGroup(if (isArabicUi) "المحرك والأداء" else "ENGINE & PERFORMANCE", 0, 5)
-        addSensorGroup(if (isArabicUi) "الكهرباء والشحن" else "ELECTRICAL & CHARGING", 5, 6)
-        addSensorGroup(if (isArabicUi) "الوقود والاحتراق" else "FUEL & COMBUSTION", 6, 9)
-        addSensorGroup(if (isArabicUi) "الحرارة والأنظمة" else "TEMPERATURE & SYSTEMS", 9, 11)
-        addSensorGroup(if (isArabicUi) "استهلاك الوقود والخزان" else "FUEL ECONOMY & TANK", 11, 15)
         page.addView(sensorPanel)
+        // Marker separates the live-data dashboard from diagnostic actions.
+        val diagnosticsContentMarker = View(this).apply { visibility = View.GONE }
+        page.addView(diagnosticsContentMarker)
         page.addView(sectionTitle(if (isArabicUi) "أدوات التشخيص" else "DIAGNOSTICS"))
         addButton(page, if (isArabicUi) "▶ بدء الفحص الشامل OBD-II" else "▶ START FULL OBD-II SCAN", Color.rgb(17, 145, 125)) { scanAllDiagnostics() }
         addButton(page, if (isArabicUi) "تحديث البيانات الحية" else "REFRESH LIVE DATA", cyan) { readLiveData() }
@@ -473,19 +448,64 @@ class MainActivity : Activity() {
             textSize = 15f; gravity = Gravity.CENTER
             setTextColor(secondaryText); setPadding(0, 0, 0, dp(18))
         })
-        val sensorEnd = page.indexOfChild(sensorPanel) + 1
-        while (page.childCount > sensorEnd) {
-            val child = page.getChildAt(sensorEnd)
-            page.removeViewAt(sensorEnd)
-            diagnosticsPage.addView(child)
+        // Build a dedicated full-screen live-data page. All real sensor gauges
+        // are moved together into one aligned matrix instead of being scattered
+        // through the long home screen.
+        val liveDataPage = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL
+            setPadding(dp(10), dp(10), dp(10), dp(8))
         }
-        // Attach the home content to its ScrollView. Without this, the first tab
-        // renders as an empty dark page while the bottom navigation remains visible.
+        liveDataPage.addView(TextView(this).apply {
+            text = if (isArabicUi) "القراءات المباشرة" else "LIVE VEHICLE DATA"
+            textSize = 20f
+            gravity = Gravity.CENTER
+            typeface = android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL)
+            setTextColor(primaryText)
+            setPadding(0, dp(2), 0, dp(2))
+        })
+        liveDataPage.addView(TextView(this).apply {
+            text = if (isArabicUi) "جميع الحساسات في لوحة واحدة · بيانات ECU الحقيقية" else "ALL SENSORS IN ONE VIEW · LIVE ECU DATA"
+            textSize = 10f
+            gravity = Gravity.CENTER
+            letterSpacing = 0.04f
+            setTextColor(secondaryText)
+            setPadding(0, 0, 0, dp(4))
+        })
+        lastUpdatedLabel?.let {
+            page.removeView(it)
+            it.textSize = 10f
+            it.setPadding(0, dp(2), 0, dp(5))
+            liveDataPage.addView(it, LinearLayout.LayoutParams(-1, -2))
+        }
+        page.removeView(sensorPanel)
+        liveDataPage.addView(sensorPanel, LinearLayout.LayoutParams(-1, -2))
+        val liveDataScroll = ScrollView(this).apply {
+            isFillViewport = true
+            clipToPadding = true
+            setPadding(0, 0, 0, dp(4))
+            addView(liveDataPage)
+        }
+
+        // Move all diagnostic actions after the marker into their own section.
+        val markerIndex = page.indexOfChild(diagnosticsContentMarker)
+        while (markerIndex >= 0 && page.childCount > markerIndex) {
+            val child = page.getChildAt(markerIndex)
+            page.removeViewAt(markerIndex)
+            if (child !== diagnosticsContentMarker) diagnosticsPage.addView(child)
+        }
+        // Attach the home content to its ScrollView.
         scroll.addView(page)
         // Keep diagnostic feedback on the diagnostics screen, where users trigger commands.
         reportPage.removeView(results)
         diagnosticsPage.addView(sectionTitle(if (isArabicUi) "سجل التشخيص" else "DIAGNOSTIC LOG"))
         diagnosticsPage.addView(results)
+        // Keep the app to four swipeable sections by combining reports with diagnostics.
+        while (reportPage.childCount > 0) {
+            val child = reportPage.getChildAt(0)
+            reportPage.removeViewAt(0)
+            diagnosticsPage.addView(child)
+        }
         val diagnosticsScroll = ScrollView(this).apply {
             visibility = View.GONE
             clipToPadding = true
@@ -615,7 +635,7 @@ class MainActivity : Activity() {
         var currentSection = 1
         var updateSectionNavigation: (Int) -> Unit = {}
         val pagesRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-        val sectionPages = listOf(scroll, diagnosticsScroll, reportScroll, settingsScroll)
+        val sectionPages = listOf(scroll, liveDataScroll, diagnosticsScroll, settingsScroll)
         sectionPages.forEach { section ->
             section.visibility = View.VISIBLE
             pagesRow.addView(section, LinearLayout.LayoutParams(-1, -1))
@@ -676,8 +696,8 @@ class MainActivity : Activity() {
         val navIcons = mutableListOf<TextView>()
         val navLabels = mutableListOf<TextView>()
         val navNames = if (isArabicUi)
-            listOf("الرئيسية", "القراءات", "التقارير", "الإعدادات")
-        else listOf("Home", "Live Data", "Reports", "Settings")
+            listOf("الرئيسية", "القراءات", "التشخيص", "الإعدادات")
+        else listOf("Home", "Live Data", "Diagnostics", "Settings")
         val navSymbols = listOf("⌂", "⌕", "▤", "⚙")
         fun makeNavItem(index: Int): LinearLayout {
             val item = LinearLayout(this).apply {
@@ -1938,7 +1958,7 @@ private class CompactMetricGauge(
     }
     private val valuePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         color = Color.WHITE; textAlign = Paint.Align.CENTER
-        typeface = android.graphics.Typeface.create("sans-serif", android.graphics.Typeface.BOLD)
+        typeface = android.graphics.Typeface.create("sans-serif", android.graphics.Typeface.NORMAL)
     }
     private var valueText = initialValue
     private var ratio = 0f
