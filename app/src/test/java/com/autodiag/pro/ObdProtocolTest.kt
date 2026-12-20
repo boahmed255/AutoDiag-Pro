@@ -55,3 +55,20 @@ class ObdProtocolTest {
         assertNull(ObdProtocol.parseVin("49 02 01 31 48 47 43"))
     }
 }
+
+class DtcDecoderLanguageTest {
+
+    @Test
+    fun englishDtcDescriptionDoesNotMixArabicText() {
+        val description = DtcDecoder.describe("P0300", arabic = false)
+        assert(description.contains("Random/Multiple Cylinder Misfire"))
+        assert(!description.contains("اختلال"))
+    }
+
+    @Test
+    fun arabicDtcDescriptionUsesArabicText() {
+        val description = DtcDecoder.describe("P0300", arabic = true)
+        assert(description.contains("اختلال احتراق"))
+        assert(!description.contains("Random/Multiple"))
+    }
+}
