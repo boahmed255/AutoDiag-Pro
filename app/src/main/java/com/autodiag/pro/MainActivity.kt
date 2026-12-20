@@ -258,7 +258,7 @@ class MainActivity : Activity() {
             setTextColor(secondaryText)
         })
         page.addView(overviewTitle)
-        page.addView(sectionTitle(if (isArabicUi) "مؤشرات الأداء الرئيسية" else "KEY PERFORMANCE INDICATORS"))
+        // All live instruments are consolidated on the dedicated Live Data page.
         // Keep the existing diagnostic gauge models initialized for live OBD updates.
         rpmGauge = DashboardGauge(this, "RPM ×1000", 8000f, Color.rgb(235, 126, 35))
         speedGauge = DashboardGauge(this, "km/h", 240f, Color.rgb(65, 190, 225))
@@ -290,7 +290,7 @@ class MainActivity : Activity() {
             }
             homeGaugePanel.addView(row, LinearLayout.LayoutParams(-1, dp(104)))
         }
-        page.addView(homeGaugePanel)
+        // The four summary gauges are represented in the complete live-data matrix below.
         lastUpdatedLabel = TextView(this).apply {
             text = "التحديث التلقائي: ينتظر الاتصال بجهاز OBD2"
             textSize = 12f; gravity = Gravity.CENTER
@@ -363,25 +363,38 @@ class MainActivity : Activity() {
             sensorLine("استهلاك الوقود اللحظي", "ESTIMATED INSTANT FUEL · L/100 KM", "--"),
             sensorLine("متوسط استهلاك الرحلة", "TRIP FUEL AVERAGE · L/100 KM", "--"),
             sensorLine("نسبة الوقود في الخزان", "FUEL TANK LEVEL · PID 2F", "-- %"),
-            sensorLine("ضغط الوقود", "FUEL PRESSURE · PID 0A", "-- kPa")
+            sensorLine("ضغط الوقود", "FUEL PRESSURE · PID 0A", "-- kPa"),
+            sensorLine("سرعة المركبة", "VEHICLE SPEED", "-- km/h"),
+            sensorLine("دوران المحرك", "ENGINE RPM", "-- rpm")
         )
         // One cohesive 3-column / 5-row instrument matrix. No scattered groups,
         // oversized gaps, or extra vertical scrolling between sensor categories.
         var sensorIndex = 0
         while (sensorIndex < sensorRows.size) {
+            val remaining = sensorRows.size - sensorIndex
             val row = LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER
             }
-            repeat(3) { column ->
-                if (sensorIndex < sensorRows.size) {
+            if (remaining == 2) {
+                row.addView(View(this), LinearLayout.LayoutParams(0, dp(82), 0.5f))
+                repeat(2) {
                     row.addView(sensorRows[sensorIndex], LinearLayout.LayoutParams(0, dp(82), 1f).apply {
-                        if (column > 0) marginStart = dp(3)
-                        if (column < 2) marginEnd = dp(3)
+                        marginStart = dp(3)
+                        marginEnd = dp(3)
                     })
                     sensorIndex++
-                } else {
-                    row.addView(View(this), LinearLayout.LayoutParams(0, dp(82), 1f))
+                }
+                row.addView(View(this), LinearLayout.LayoutParams(0, dp(82), 0.5f))
+            } else {
+                repeat(3) { column ->
+                    if (sensorIndex < sensorRows.size) {
+                        row.addView(sensorRows[sensorIndex], LinearLayout.LayoutParams(0, dp(82), 1f).apply {
+                            if (column > 0) marginStart = dp(3)
+                            if (column < 2) marginEnd = dp(3)
+                        })
+                        sensorIndex++
+                    }
                 }
             }
             sensorPanel.addView(row, LinearLayout.LayoutParams(-1, dp(84)))
@@ -464,7 +477,7 @@ class MainActivity : Activity() {
             setPadding(0, dp(2), 0, dp(2))
         })
         liveDataPage.addView(TextView(this).apply {
-            text = if (isArabicUi) "جميع الحساسات في لوحة واحدة · بيانات ECU الحقيقية" else "ALL SENSORS IN ONE VIEW · LIVE ECU DATA"
+            text = if (isArabicUi) "17 مؤشراً في لوحة واحدة · بيانات ECU الحقيقية" else "17 LIVE INSTRUMENTS · REAL ECU DATA"
             textSize = 10f
             gravity = Gravity.CENTER
             letterSpacing = 0.04f
@@ -1729,6 +1742,8 @@ class MainActivity : Activity() {
                     updateSensor(12, fuelAverageText, if (latestFuelAverageL100 == null) "unavailable" else "normal")
                     updateSensor(13, fuelLevelValue?.let { "%.1f %%".format(it) } ?: "غير مدعوم", if (fuelLevelValue == null) "unavailable" else "normal")
                     updateSensor(14, fuelPressureValue?.let { "$it kPa" } ?: "غير مدعوم", if (fuelPressureValue == null) "unavailable" else "normal")
+                    updateSensor(15, speedValue?.let { "$it km/h" } ?: "غير مدعوم", if (speedValue == null) "unavailable" else "normal")
+                    updateSensor(16, rpmValue?.let { "$it rpm" } ?: "غير مدعوم", if (rpmValue == null) "unavailable" else "normal")
                     latestDiagnosticSnapshot = buildString {
                         appendLine("تقرير AutoDiag Pro الشامل")
                         appendLine("عدد القراءات الصالحة المستلمة: $validPidCount من 14")
