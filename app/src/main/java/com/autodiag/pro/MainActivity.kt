@@ -1238,7 +1238,8 @@ class MainActivity : Activity() {
     }
 
     private fun isConnected(): Boolean =
-        socket?.isConnected == true || wifiSocket?.isConnected == true
+        (socket?.let { it.isConnected && !it.isClosed } == true) ||
+            (wifiSocket?.let { it.isConnected && !it.isClosed } == true)
 
     private fun showDevices() {
         val bt = adapter
@@ -1289,6 +1290,12 @@ class MainActivity : Activity() {
                 val ecuProbe = sendCommand("0100", 8000L)
                 ecuResponding = ecuProbe.replace(" ", "").contains("4100")
                 runOnUiThread {
+                    // Persist the successfully connected adapter for automatic reconnection.
+                    getSharedPreferences("autodiag_settings", MODE_PRIVATE).edit()
+                        .putString("last_obd_bluetooth_address", device.address)
+                        .putBoolean("auto_reconnect", true)
+                        .apply()
+                    bluetoothConnectInProgress = false
                     status.text = if (ecuResponding) "المحول وكمبيوتر السيارة متصلان" else "المحول متصل · لا توجد استجابة من ECU"
                     if (ecuResponding) startAutoRefresh()
                     showResult(if (ecuResponding) "تم الاتصال بالمحول واستلمنا استجابة من كمبيوتر السيارة ECU."
