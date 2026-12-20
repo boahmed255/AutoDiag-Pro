@@ -599,7 +599,7 @@ class MainActivity : Activity() {
             isFillViewport = true
             overScrollMode = View.OVER_SCROLL_NEVER
             isSmoothScrollingEnabled = true
-            addView(pagesRow, HorizontalScrollView.LayoutParams(-2, -1))
+            addView(pagesRow, android.widget.FrameLayout.LayoutParams(-2, -1))
         }
 
         // Bottom navigation doubles as a page selector; swiping updates its selected state.
