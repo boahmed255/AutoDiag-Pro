@@ -2004,8 +2004,9 @@ private class CompactMetricGauge(
     initialValue: String,
     accent: Int
 ) : View(context) {
+    private val baseAccentColor: Int = accent
     private var accentColor: Int = accent
-    private val face = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.rgb(25, 48, 66) }
+    private val face = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.rgb(31, 57, 75) }
     private val outer = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; color = Color.rgb(67, 82, 99) }
     private val track = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeCap = Paint.Cap.ROUND; color = Color.rgb(51, 65, 81) }
     private val progress = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeCap = Paint.Cap.ROUND }
@@ -2034,7 +2035,7 @@ private class CompactMetricGauge(
         accentColor = when (state) {
             "high" -> Color.rgb(255, 82, 82)
             "low", "warning" -> Color.rgb(255, 174, 55)
-            "normal" -> Color.rgb(40, 218, 151)
+            "normal" -> baseAccentColor
             else -> Color.rgb(112, 139, 164)
         }
         progress.color = accentColor
@@ -2054,6 +2055,9 @@ private class CompactMetricGauge(
 
         // Premium instrument face with a fine outer bezel and a colored live arc.
         canvas.drawCircle(cx, cy, radius, outer.apply { strokeWidth = (side * 0.018f).coerceAtLeast(1f) })
+        val tint = if (unavailable) baseAccentColor else accentColor
+        val baseR = 24; val baseG = 42; val baseB = 58
+        face.color = Color.rgb((baseR * 0.78f + Color.red(tint) * 0.22f).toInt(), (baseG * 0.78f + Color.green(tint) * 0.22f).toInt(), (baseB * 0.78f + Color.blue(tint) * 0.22f).toInt())
         canvas.drawCircle(cx, cy, radius - stroke * 0.72f, face)
         track.strokeWidth = stroke
         progress.strokeWidth = stroke
@@ -2080,7 +2084,11 @@ private class CompactMetricGauge(
         labelPaint.textSize = (side * 0.115f).coerceIn(13f, 20f)
         // Prioritize legibility on a phone-mounted dashboard: substantially larger live numerals.
         valuePaint.textSize = (side * 0.29f).coerceIn(29f, 48f)
-        val shortLabel = if (label.length > 18) label.take(17) + "…" else label
+        var shortLabel = label
+        while (labelPaint.measureText(shortLabel) > side * 0.82f && shortLabel.length > 5) {
+            shortLabel = shortLabel.dropLast(1)
+        }
+        if (shortLabel.length < label.length) shortLabel = shortLabel.trimEnd() + "…"
         canvas.drawText(shortLabel, cx, cy - side * 0.075f, labelPaint)
         while (valuePaint.measureText(valueText) > side * 0.76f && valuePaint.textSize > 18f) valuePaint.textSize -= 0.5f
         canvas.drawText(valueText, cx, cy + side * 0.17f, valuePaint)
