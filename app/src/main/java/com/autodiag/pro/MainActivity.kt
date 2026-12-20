@@ -381,25 +381,33 @@ class MainActivity : Activity() {
                     orientation = LinearLayout.HORIZONTAL
                     gravity = Gravity.CENTER
                 }
-                val rowEnd = minOf(index + 2, end)
+                // Three-column compact live-sensor grid inspired by Infocar.
+                // Tiles remain connected to real Mode 01 PID readings.
+                val rowEnd = minOf(index + 3, end)
                 while (index < rowEnd) {
-                    row.addView(sensorRows[index], LinearLayout.LayoutParams(0, dp(104), 1f).apply {
-                        if (index % 2 != 0) marginStart = dp(4)
-                        if (index % 2 == 0) marginEnd = dp(4)
+                    row.addView(sensorRows[index], LinearLayout.LayoutParams(0, dp(116), 1f).apply {
+                        if (index % 3 != 0) marginStart = dp(3)
+                        if (index % 3 != 2) marginEnd = dp(3)
                     })
                     index++
                 }
                 val count = row.childCount
                 if (count == 1) {
-                    // Center a lone gauge in its category instead of leaving it
-                    // stranded in the right/left column in RTL layouts.
                     val gauge = row.getChildAt(0)
                     row.removeAllViews()
+                    row.addView(View(this), LinearLayout.LayoutParams(0, dp(1), 1f))
+                    row.addView(gauge, LinearLayout.LayoutParams(0, dp(116), 1f))
+                    row.addView(View(this), LinearLayout.LayoutParams(0, dp(1), 1f))
+                } else if (count == 2) {
+                    val first = row.getChildAt(0)
+                    val second = row.getChildAt(1)
+                    row.removeAllViews()
                     row.addView(View(this), LinearLayout.LayoutParams(0, dp(1), 0.5f))
-                    row.addView(gauge, LinearLayout.LayoutParams(0, dp(104), 1f))
+                    row.addView(first, LinearLayout.LayoutParams(0, dp(116), 1f))
+                    row.addView(second, LinearLayout.LayoutParams(0, dp(116), 1f))
                     row.addView(View(this), LinearLayout.LayoutParams(0, dp(1), 0.5f))
                 }
-                sensorPanel.addView(row, LinearLayout.LayoutParams(-1, dp(106)))
+                sensorPanel.addView(row, LinearLayout.LayoutParams(-1, dp(118)))
             }
         }
         addSensorGroup(if (isArabicUi) "المحرك والأداء" else "ENGINE & PERFORMANCE", 0, 5)
