@@ -291,11 +291,11 @@ class MainActivity : Activity() {
                 gravity = Gravity.CENTER
             }
             gauges.forEachIndexed { index, gauge ->
-                row.addView(gauge, LinearLayout.LayoutParams(0, dp(142), 1f).apply {
+                row.addView(gauge, LinearLayout.LayoutParams(0, dp(112), 1f).apply {
                     if (index == 0) marginEnd = dp(5) else marginStart = dp(5)
                 })
             }
-            homeGaugePanel.addView(row, LinearLayout.LayoutParams(-1, dp(142)))
+            homeGaugePanel.addView(row, LinearLayout.LayoutParams(-1, dp(112)))
         }
         page.addView(homeGaugePanel)
         lastUpdatedLabel = TextView(this).apply {
@@ -804,9 +804,9 @@ class MainActivity : Activity() {
         }
         drivingSpeedDial = DashboardGauge(this, "km/h", 240f, Color.rgb(34, 190, 225))
         drivingRpmDial = DashboardGauge(this, "rpm", 8000f, Color.rgb(235, 126, 35))
-        primaryRow.addView(drivingSpeedDial, LinearLayout.LayoutParams(0, dp(174), 1f))
-        primaryRow.addView(drivingRpmDial, LinearLayout.LayoutParams(0, dp(174), 1f))
-        content.addView(primaryRow, LinearLayout.LayoutParams(-1, dp(194)).apply {
+        primaryRow.addView(drivingSpeedDial, LinearLayout.LayoutParams(0, dp(142), 1f))
+        primaryRow.addView(drivingRpmDial, LinearLayout.LayoutParams(0, dp(142), 1f))
+        content.addView(primaryRow, LinearLayout.LayoutParams(-1, dp(162)).apply {
             bottomMargin = dp(10)
         })
 
@@ -818,7 +818,7 @@ class MainActivity : Activity() {
         val metrics = listOf(drivingTempGauge!!, drivingOilGauge!!, drivingVoltage!!)
         val metricRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER }
         metrics.forEachIndexed { index, gauge ->
-            metricRow.addView(gauge, LinearLayout.LayoutParams(0, dp(126), 1f).apply {
+            metricRow.addView(gauge, LinearLayout.LayoutParams(0, dp(104), 1f).apply {
                 if (index > 0) marginStart = dp(5)
             })
         }
@@ -1718,9 +1718,9 @@ class MainActivity : Activity() {
                         if (ltftState != "normal" && ltftState != "unavailable") "تصحيح الوقود الطويل خارج النطاق الإرشادي: %.1f %%".format(ltftValue) else null)
                     updateSensor(8, o2Value?.let { "%.3f V".format(it) } ?: "غير مدعوم",
                         if (o2Value == null) "unavailable" else "normal")
-                    val transmissionState = sensorState(engineOilTempValue?.toFloat(), high = 120f, criticalHigh = 130f)
-                    updateSensor(9, engineOilTempValue?.let { "$it °C" } ?: "غير مدعوم", transmissionState,
-                        if (transmissionState == "high") "درجة حرارة زيت المحرك مرتفعة جداً: $engineOilTempValue °C — أوقف السيارة بأمان وافحص النظام." else if (transmissionState == "warning") "درجة حرارة زيت المحرك مرتفعة: $engineOilTempValue °C — راجع مواصفات الشركة المصنعة." else null)
+                    val oilTempState = sensorState(engineOilTempValue?.toFloat(), high = 120f, criticalHigh = 130f)
+                    updateSensor(9, engineOilTempValue?.let { "$it °C" } ?: "غير مدعوم", oilTempState,
+                        if (oilTempState == "high") "درجة حرارة زيت المحرك مرتفعة جداً: $engineOilTempValue °C — أوقف السيارة بأمان وافحص النظام." else if (oilTempState == "warning") "درجة حرارة زيت المحرك مرتفعة: $engineOilTempValue °C — راجع مواصفات الشركة المصنعة." else null)
 
                     refreshAlertSummary()
                     playAlertToneIfNeeded()
@@ -1913,7 +1913,7 @@ private class CompactMetricGauge(
     }
     private val valuePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         color = Color.WHITE; textAlign = Paint.Align.CENTER
-        typeface = android.graphics.Typeface.create("sans-serif", android.graphics.Typeface.BOLD)
+        typeface = android.graphics.Typeface.create("sans-serif", android.graphics.Typeface.NORMAL)
     }
     private var valueText = initialValue
     private var ratio = 0f
