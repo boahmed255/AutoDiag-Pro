@@ -1267,7 +1267,7 @@ class MainActivity : Activity() {
     private fun decodeCodes(response: String, marker: String): List<String> =
         ObdProtocol.decodeDtc(response, marker)
 
-    private fun describeCode(code: String): String = DtcDecoder.describeArabic(code)
+    private fun describeCode(code: String): String = DtcDecoder.describe(code, isArabicUi)
 
     private fun parseVin(response: String): String? = ObdProtocol.parseVin(response)
 
