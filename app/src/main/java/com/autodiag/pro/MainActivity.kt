@@ -1172,7 +1172,7 @@ class MainActivity : Activity() {
                             command to runCatching { sendCommand(command) }.getOrNull()
                         }
                         val supportedPids = supportedPidReplies.flatMap { (command, response) ->
-                            response?.let { parseSupportedPidBitmap(it, command.drop(2)) }.orEmpty()
+                            response?.let { ObdProtocol.decodeSupportedPids(it, command.drop(2)) }.orEmpty()
                         }.distinct().sorted()
                         val stored = runCatching { sendCommand("03") }.getOrElse { "خطأ: ${it.message}" }
                         val pending = runCatching { sendCommand("07") }.getOrElse { "خطأ: ${it.message}" }
@@ -1262,25 +1262,6 @@ class MainActivity : Activity() {
         val end = start + byteCount * 2
         if (end > clean.length) return null
         return clean.substring(start, end).toLongOrNull(16)?.toInt()
-    }
-
-    private fun parseSupportedPidBitmap(response: String, requestedBase: String): List<Int> {
-        val clean = response.uppercase().replace(Regex("[^0-9A-F]"), "")
-        val marker = "41" + requestedBase.uppercase()
-        val index = clean.indexOf(marker)
-        if (index < 0) return emptyList()
-        val start = index + marker.length
-        if (clean.length < start + 8) return emptyList()
-        val bitmap = clean.substring(start, start + 8).chunked(2).mapNotNull { it.toIntOrNull(16) }
-        if (bitmap.size != 4) return emptyList()
-        val base = requestedBase.toIntOrNull(16) ?: return emptyList()
-        val result = mutableListOf<Int>()
-        bitmap.forEachIndexed { byteIndex, byte ->
-            for (bit in 7 downTo 0) {
-                if ((byte and (1 shl bit)) != 0) result += base + byteIndex * 8 + (8 - bit)
-            }
-        }
-        return result
     }
 
     private fun decodeCodes(response: String, marker: String): List<String> =
