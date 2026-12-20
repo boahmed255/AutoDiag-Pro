@@ -39,6 +39,7 @@ class MainActivity : Activity() {
     private var isLightTheme = false
     private val adapter by lazy { BluetoothAdapter.getDefaultAdapter() }
     private var socket: BluetoothSocket? = null
+    @Volatile private var ecuResponding = false
     private var wifiSocket: Socket? = null
     private var input: InputStream? = null
     private var output: OutputStream? = null
@@ -1021,12 +1022,16 @@ class MainActivity : Activity() {
                 input = s.getInputStream()
                 output = s.getOutputStream()
                 listOf("ATZ", "ATE0", "ATL0", "ATS0", "ATH0", "ATSP0").forEach {
-                    sendCommand(it); Thread.sleep(150)
+                    sendCommand(it, if (it == "ATZ") 6000L else 1800L)
+                    Thread.sleep(150)
                 }
+                val ecuProbe = sendCommand("0100", 8000L)
+                ecuResponding = ecuProbe.replace(" ", "").contains("4100")
                 runOnUiThread {
-                    status.text = "متصل عبر Wi-Fi · تحديث تلقائي"
-                    startAutoRefresh()
-                    showResult("تم الاتصال بمحول OBD2 عبر Wi-Fi: $host:$port")
+                    status.text = if (ecuResponding) "المحول وكمبيوتر السيارة متصلان" else "المحول متصل · لا توجد استجابة من ECU"
+                    if (ecuResponding) startAutoRefresh()
+                    showResult(if (ecuResponding) "تم الاتصال بالمحول واستلمنا استجابة من كمبيوتر السيارة ECU."
+                        else "اتصل الهاتف بالمحول، لكن كمبيوتر السيارة لم يستجب لطلب OBD-II 0100. تحقق من تشغيل المحرك/الإشعال وتوافق المحول ومنفذ OBD.")
                 }
             } catch (e: Exception) {
                 closeConnections()
@@ -1053,6 +1058,7 @@ class MainActivity : Activity() {
 
     private fun closeConnections() {
         stopAutoRefresh()
+        ecuResponding = false
         try { socket?.close() } catch (_: Exception) {}
         try { wifiSocket?.close() } catch (_: Exception) {}
         socket = null
@@ -1105,13 +1111,16 @@ class MainActivity : Activity() {
                 input = newSocket.inputStream
                 output = newSocket.outputStream
                 listOf("ATZ", "ATE0", "ATL0", "ATS0", "ATH0", "ATSP0").forEach {
-                    sendCommand(it)
+                    sendCommand(it, if (it == "ATZ") 6000L else 1800L)
                     Thread.sleep(150)
                 }
+                val ecuProbe = sendCommand("0100", 8000L)
+                ecuResponding = ecuProbe.replace(" ", "").contains("4100")
                 runOnUiThread {
-                    status.text = "متصل | تحديث تلقائي"
-                    startAutoRefresh()
-                    showResult("تم الاتصال بجهاز OBD2 بنجاح. سيبدأ تحديث القراءات تلقائياً.")
+                    status.text = if (ecuResponding) "المحول وكمبيوتر السيارة متصلان" else "المحول متصل · لا توجد استجابة من ECU"
+                    if (ecuResponding) startAutoRefresh()
+                    showResult(if (ecuResponding) "تم الاتصال بالمحول واستلمنا استجابة من كمبيوتر السيارة ECU."
+                        else "تم الاتصال بالمحول فقط، لكن كمبيوتر السيارة لم يستجب لطلب OBD-II 0100. تحقق من تشغيل الإشعال وتوافق المحول.")
                 }
             } catch (e: Exception) {
                 try { socket?.close() } catch (_: Exception) {}
@@ -1124,14 +1133,14 @@ class MainActivity : Activity() {
     }
 
     @Synchronized
-    private fun sendCommand(command: String): String {
+    private fun sendCommand(command: String, timeoutMs: Long = 1800L): String {
         val out = output ?: throw Exception("Not connected")
         val stream = input ?: throw Exception("Not connected")
         out.write((command + "\r").toByteArray())
         out.flush()
         val response = StringBuilder()
         val buffer = ByteArray(256)
-        val deadline = System.currentTimeMillis() + 5000
+        val deadline = System.currentTimeMillis() + timeoutMs
         while (System.currentTimeMillis() < deadline) {
             val available = stream.available()
             if (available > 0) {
@@ -1509,8 +1518,13 @@ class MainActivity : Activity() {
                 // Query every PID independently. Many vehicles do not implement every
                 // optional PID; one timeout/unsupported sensor must never cancel the entire
                 // live-data cycle or leave every gauge blank.
+                if (!ecuResponding) {
+                    val probe = sendCommand("0100", 8000L).replace(" ", "")
+                    ecuResponding = probe.contains("4100")
+                    if (!ecuResponding) throw java.io.IOException("محول OBD2 متصل، لكن لا توجد استجابة من كمبيوتر السيارة ECU")
+                }
                 fun queryPid(command: String): String? =
-                    runCatching { sendCommand(command) }.getOrNull()
+                    runCatching { sendCommand(command, 1800L) }.getOrNull()
                 val rpm = queryPid("010C")
                 val speed = queryPid("010D")
                 val coolant = queryPid("0105")
