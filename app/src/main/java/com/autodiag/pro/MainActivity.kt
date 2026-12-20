@@ -117,6 +117,7 @@ class MainActivity : Activity() {
     }
 
     private fun createScreen() {
+        window.clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         // Dark metallic dashboard palette with orange highlights, matching the supplied visual reference.
         val navy = if (isLightTheme) Color.rgb(241, 245, 249) else Color.rgb(10, 14, 20)
         val card = if (isLightTheme) Color.rgb(255, 255, 255) else Color.rgb(27, 32, 40)
@@ -563,6 +564,19 @@ class MainActivity : Activity() {
             }
         })
         settingsPage.addView(Switch(this).apply {
+            text = if (isArabicUi) "منع إطفاء الشاشة أثناء وضع القيادة" else "Keep screen on in driving mode"
+            textSize = 15f; setTextColor(primaryText)
+            isChecked = prefs.getBoolean("keep_screen_on_driving", true)
+            setPadding(dp(8), dp(12), dp(8), dp(12))
+            setOnCheckedChangeListener { _, enabled ->
+                prefs.edit().putBoolean("keep_screen_on_driving", enabled).apply()
+                if (isDrivingScreenVisible()) {
+                    if (enabled) window.addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+                    else window.clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+                }
+            }
+        })
+        settingsPage.addView(Switch(this).apply {
             text = if (isArabicUi) "تنبيه صوتي واحد عند اكتشاف مشكلة" else "Single sound alert when a problem is detected"; textSize = 15f; setTextColor(primaryText)
             isChecked = prefs.getBoolean("alert_sound", true)
             setPadding(dp(8), dp(12), dp(8), dp(12))
@@ -818,7 +832,14 @@ class MainActivity : Activity() {
         }
     }
 
+    private fun isDrivingScreenVisible(): Boolean = drivingSpeed != null
+
     private fun createDrivingScreen() {
+        if (getSharedPreferences("autodiag_settings", MODE_PRIVATE).getBoolean("keep_screen_on_driving", true)) {
+            window.addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        } else {
+            window.clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        }
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL
