@@ -577,6 +577,8 @@ class MainActivity : Activity() {
 
         // Four full-width, horizontally swipeable sections. Each section scrolls vertically
         // only when its own content is taller than the available viewport.
+        var currentSection = 0
+        var updateSectionNavigation: (Int) -> Unit = {}
         val pagesRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
         val sectionPages = listOf(scroll, diagnosticsScroll, reportScroll, settingsScroll)
         sectionPages.forEach { section ->
@@ -614,7 +616,6 @@ class MainActivity : Activity() {
             listOf("الرئيسية", "الفحص", "التقارير", "الإعدادات")
         else listOf("Home", "Scan", "Reports", "Settings")
         val navSymbols = listOf("⌂", "⌕", "▤", "⚙")
-        var currentSection = 0
         fun makeNavItem(index: Int): LinearLayout {
             val item = LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL
@@ -679,8 +680,7 @@ class MainActivity : Activity() {
                 } else ""
             }
         }
-        // Kotlin local function references are resolved in the enclosing scope.
-        fun updateSectionNavigation(selected: Int) = refreshNavigation(selected)
+        updateSectionNavigation = { selected -> refreshNavigation(selected) }
         addNavigationItems()
         pager.setOnScrollChangeListener { _, _, _, _, _ -> selectSectionFromSwipe() }
 
