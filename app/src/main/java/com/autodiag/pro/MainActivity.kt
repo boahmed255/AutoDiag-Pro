@@ -369,29 +369,30 @@ class MainActivity : Activity() {
             sensorLine("سرعة المركبة", "VEHICLE SPEED", "-- km/h"),
             sensorLine("دوران المحرك", "ENGINE RPM", "-- rpm")
         )
-        // One cohesive 3-column / 5-row instrument matrix. No scattered groups,
-        // oversized gaps, or extra vertical scrolling between sensor categories.
+        // Priority-first cockpit order: RPM, coolant, road speed, then electrical/thermal essentials.
+        // Keep sensorRows in its original PID index order so updateSensor() remains correctly mapped.
+        val displayOrder = listOf(16, 0, 15, 5, 9, 10, 1, 2, 3, 4, 6, 7, 8, 11, 12, 13, 14)
         var sensorIndex = 0
-        while (sensorIndex < sensorRows.size) {
-            val remaining = sensorRows.size - sensorIndex
+        while (sensorIndex < displayOrder.size) {
+            val remaining = displayOrder.size - sensorIndex
             val row = LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER
             }
             if (remaining == 2) {
-                row.addView(View(this), LinearLayout.LayoutParams(0, dp(82), 0.5f))
+                row.addView(View(this), LinearLayout.LayoutParams(0, dp(90), 0.5f))
                 repeat(2) {
-                    row.addView(sensorRows[sensorIndex], LinearLayout.LayoutParams(0, dp(82), 1f).apply {
+                    row.addView(sensorRows[displayOrder[sensorIndex]], LinearLayout.LayoutParams(0, dp(90), 1f).apply {
                         marginStart = dp(3)
                         marginEnd = dp(3)
                     })
                     sensorIndex++
                 }
-                row.addView(View(this), LinearLayout.LayoutParams(0, dp(82), 0.5f))
+                row.addView(View(this), LinearLayout.LayoutParams(0, dp(90), 0.5f))
             } else {
                 repeat(3) { column ->
-                    if (sensorIndex < sensorRows.size) {
-                        row.addView(sensorRows[sensorIndex], LinearLayout.LayoutParams(0, dp(82), 1f).apply {
+                    if (sensorIndex < displayOrder.size) {
+                        row.addView(sensorRows[displayOrder[sensorIndex]], LinearLayout.LayoutParams(0, dp(90), 1f).apply {
                             if (column > 0) marginStart = dp(3)
                             if (column < 2) marginEnd = dp(3)
                         })
@@ -399,7 +400,7 @@ class MainActivity : Activity() {
                     }
                 }
             }
-            sensorPanel.addView(row, LinearLayout.LayoutParams(-1, dp(84)))
+            sensorPanel.addView(row, LinearLayout.LayoutParams(-1, dp(92)))
         }
         page.addView(sensorPanel)
         // Marker separates the live-data dashboard from diagnostic actions.
@@ -2081,16 +2082,16 @@ private class CompactMetricGauge(
         }
 
         // Larger text: the previous 22px cap made readings too small on modern phones.
-        labelPaint.textSize = (side * 0.115f).coerceIn(13f, 20f)
-        // Prioritize legibility on a phone-mounted dashboard: substantially larger live numerals.
-        valuePaint.textSize = (side * 0.29f).coerceIn(29f, 48f)
+        labelPaint.textSize = (side * 0.135f).coerceIn(14f, 22f)
+        // Increase the primary reading while retaining a safe fit inside each circular dial.
+        valuePaint.textSize = (side * 0.32f).coerceIn(31f, 50f)
         var shortLabel = label
         while (labelPaint.measureText(shortLabel) > side * 0.82f && shortLabel.length > 5) {
             shortLabel = shortLabel.dropLast(1)
         }
         if (shortLabel.length < label.length) shortLabel = shortLabel.trimEnd() + "…"
         canvas.drawText(shortLabel, cx, cy - side * 0.075f, labelPaint)
-        while (valuePaint.measureText(valueText) > side * 0.76f && valuePaint.textSize > 18f) valuePaint.textSize -= 0.5f
+        while (valuePaint.measureText(valueText) > side * 0.80f && valuePaint.textSize > 20f) valuePaint.textSize -= 0.5f
         canvas.drawText(valueText, cx, cy + side * 0.17f, valuePaint)
         val dot = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = if (unavailable) Color.rgb(112, 124, 140) else accentColor }
         canvas.drawCircle(cx, cy + side * 0.285f, (side * 0.022f).coerceAtLeast(1.5f), dot)
