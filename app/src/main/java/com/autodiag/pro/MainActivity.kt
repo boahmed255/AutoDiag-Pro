@@ -2173,12 +2173,12 @@ private class CompactMetricGauge(
             }
         }
         if (secondLine.isNotEmpty()) {
+            var secondLineTruncated = false
             while (labelPaint.measureText(secondLine) > side * 0.84f && secondLine.length > 4) {
                 secondLine = secondLine.dropLast(1)
+                secondLineTruncated = true
             }
-            if (secondLine.length < words.dropWhile { !firstLine.startsWith(it) }.joinToString(" ").length) {
-                secondLine = secondLine.trimEnd() + "…"
-            }
+            if (secondLineTruncated) secondLine = secondLine.trimEnd() + "…"
             canvas.drawText(firstLine, cx, cy - side * 0.13f, labelPaint)
             canvas.drawText(secondLine, cx, cy - side * 0.015f, labelPaint)
         } else {
