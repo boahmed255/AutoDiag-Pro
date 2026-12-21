@@ -86,6 +86,51 @@ object ObdProtocol {
         return vin.takeIf { it.length == 17 }
     }
 
+    enum class ResponseKind {
+        POSITIVE, SEARCHING, NO_DATA, BUS_INIT_ERROR, UNABLE_TO_CONNECT,
+        BUFFER_FULL, STOPPED, ADAPTER_ERROR, EMPTY, UNKNOWN
+    }
+
+    /** Classifies common ELM327 adapter/ECU responses without treating them as sensor values. */
+    fun classifyResponse(response: String): ResponseKind {
+        val upper = response.uppercase().replace("\\r", " ").replace("\\n", " ")
+        if (upper.isBlank()) return ResponseKind.EMPTY
+        return when {
+            "BUFFER FULL" in upper -> ResponseKind.BUFFER_FULL
+            "UNABLE TO CONNECT" in upper -> ResponseKind.UNABLE_TO_CONNECT
+            "BUS INIT" in upper || "CAN ERROR" in upper -> ResponseKind.BUS_INIT_ERROR
+            "NO DATA" in upper -> ResponseKind.NO_DATA
+            "SEARCHING" in upper -> ResponseKind.SEARCHING
+            "STOPPED" in upper -> ResponseKind.STOPPED
+            upper.trim() == "?" || "ERROR" in upper -> ResponseKind.ADAPTER_ERROR
+            Regex("(?i)(41|42|43|47|49|4A)\\s*[0-9A-F]{2}").containsMatchIn(upper) -> ResponseKind.POSITIVE
+            else -> ResponseKind.UNKNOWN
+        }
+    }
+
+    /**
+     * Converts common Mode 01 responses to engineering values.
+     * Returns null for unsupported, incomplete, or negative responses.
+     */
+    fun decodePidValue(response: String, pid: String): Double? {
+        val normalizedPid = pid.uppercase()
+        val count = when (normalizedPid) {
+            "0C", "10", "42" -> 2
+            else -> 1
+        }
+        val raw = parseMode01(response, normalizedPid, count)?.raw ?: return null
+        return when (normalizedPid) {
+            "05", "0F" -> (raw - 40).toDouble() // coolant / intake air temperature °C
+            "0C" -> raw / 4.0 // engine speed RPM
+            "0D" -> raw.toDouble() // vehicle speed km/h
+            "10" -> raw / 100.0 // MAF g/s
+            "11", "2F" -> raw * 100.0 / 255.0 // throttle / fuel level %
+            "42" -> raw / 1000.0 // control module voltage V
+            "0A" -> raw * 3.0 // fuel pressure kPa
+            else -> null
+        }
+    }
+
     fun isElmNegativeResponse(response: String): Boolean {
         val upper = response.uppercase()
         return listOf("NO DATA", "UNABLE TO CONNECT", "CAN ERROR", "BUS INIT", "STOPPED", "?")
