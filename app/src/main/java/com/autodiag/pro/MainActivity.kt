@@ -159,7 +159,7 @@ class MainActivity : Activity() {
     private fun createScreen() {
         window.clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         // Calm premium blue-grey workspace with dark instrument faces for strong readability.
-        val navy = Color.rgb(224, 233, 238)
+        val navy = if (isLightTheme) Color.rgb(232, 239, 244) else Color.rgb(13, 20, 29)
         val card = Color.rgb(244, 248, 250)
         val primaryText = Color.rgb(27, 48, 62)
         val secondaryText = Color.rgb(79, 103, 119)
@@ -188,7 +188,7 @@ class MainActivity : Activity() {
         }
         brandHeader.addView(brandText, LinearLayout.LayoutParams(0, -2, 1f))
         brandHeader.addView(TextView(this).apply {
-            text = "● LIVE"; textSize = 10f; gravity = Gravity.CENTER
+            text = "OBD-II"; textSize = 10f; gravity = Gravity.CENTER
             setTextColor(Color.rgb(235, 126, 35))
             setPadding(dp(10), dp(7), dp(10), dp(7))
             background = rounded(Color.rgb(49, 37, 27), dp(20), Color.rgb(130, 79, 40), dp(1))
@@ -240,18 +240,18 @@ class MainActivity : Activity() {
                 gravity = Gravity.CENTER
                 isClickable = true
                 isFocusable = true
-                setPadding(dp(5), dp(12), dp(5), dp(10))
+                setPadding(dp(5), dp(7), dp(5), dp(6))
                 background = rounded(if (isLightTheme) Color.WHITE else Color.rgb(25, 33, 43), dp(16), if (isLightTheme) Color.rgb(205, 215, 226) else Color.rgb(66, 82, 99), dp(1))
                 addView(TextView(this@MainActivity).apply {
                     text = symbol; textSize = 29f; gravity = Gravity.CENTER
                     setTextColor(Color.rgb(66, 190, 218))
                     includeFontPadding = false
-                }, LinearLayout.LayoutParams(-1, dp(42)))
+                }, LinearLayout.LayoutParams(-1, dp(34)))
                 addView(TextView(this@MainActivity).apply {
                     text = label; textSize = 12f; gravity = Gravity.CENTER
                     setTextColor(if (isLightTheme) Color.rgb(24, 34, 48) else Color.rgb(225, 231, 238))
                     maxLines = 2
-                }, LinearLayout.LayoutParams(-1, dp(38)))
+                }, LinearLayout.LayoutParams(-1, dp(32)))
                 contentDescription = label
                 setOnClickListener { action() }
             }
@@ -259,7 +259,7 @@ class MainActivity : Activity() {
             val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
             items.forEachIndexed { index, item ->
                 row.addView(featureTile(item.first, item.second, item.third),
-                    LinearLayout.LayoutParams(0, dp(98), 1f).apply {
+                    LinearLayout.LayoutParams(0, dp(78), 1f).apply {
                         if (index > 0) marginStart = dp(7)
                     })
             }
@@ -276,16 +276,6 @@ class MainActivity : Activity() {
             Triple("▤", if (isArabicUi) "التقارير" else "Reports", { exportPdfReport() }),
             Triple("⌖", if (isArabicUi) "بيانات المركبة" else "Vehicle profile", { promptForVin() }),
             Triple("↻", if (isArabicUi) "إعادة ضبط الرحلة" else "Reset trip", { resetTripData() })
-        ))
-        addFeatureRow(listOf(
-            Triple("⚒", if (isArabicUi) "سجل الصيانة" else "Maintenance", { showMaintenanceLog() }),
-            Triple("◷", if (isArabicUi) "سجل الرحلات" else "Trip history", { showTripHistory() }),
-            Triple("▦", if (isArabicUi) "مختبر البيانات" else "Data lab", { showDataLabInfo() })
-        ))
-        addFeatureRow(listOf(
-            Triple("✓", if (isArabicUi) "جاهزية I/M" else "I/M readiness", { runObdFeature(if (isArabicUi) "جاهزية أنظمة الانبعاثات" else "I/M readiness", "0101") }),
-            Triple("▣", if (isArabicUi) "الإطار المجمد" else "Freeze frame", { runObdFeature(if (isArabicUi) "بيانات الإطار المجمد" else "Freeze frame data", "020200") }),
-            Triple("◉", if (isArabicUi) "اختبارات حساسات الأكسجين" else "Oxygen sensor tests", { runObdFeature(if (isArabicUi) "نتائج مراقبة حساسات الأكسجين" else "Oxygen sensor monitoring results", "0501") })
         ))
         page.addView(featureGrid)
         val overviewTitle = LinearLayout(this).apply {
@@ -318,23 +308,21 @@ class MainActivity : Activity() {
         homeTempGauge = CompactMetricGauge(this, if (isArabicUi) "حرارة المحرك" else "COOLANT", "-- °C", Color.rgb(65, 210, 165))
         homeOilGauge = CompactMetricGauge(this, if (isArabicUi) "حرارة الزيت" else "OIL TEMP", "-- °C", Color.rgb(245, 190, 85))
         homeVoltageGauge = CompactMetricGauge(this, if (isArabicUi) "البطارية" else "BATTERY", "-- V", Color.rgb(160, 145, 235))
-        // Four compact circular live instruments share one row on the home cockpit.
+        // Four compact circular instruments in a balanced two-column cockpit.
         val homeGaugeRows = listOf(
-            listOf(homeThrottleGauge!!, homeTempGauge!!, homeOilGauge!!, homeVoltageGauge!!)
+            listOf(homeThrottleGauge!!, homeTempGauge!!),
+            listOf(homeOilGauge!!, homeVoltageGauge!!)
         )
         homeGaugeRows.forEach { gauges ->
-            val row = LinearLayout(this).apply {
-                orientation = LinearLayout.HORIZONTAL
-                gravity = Gravity.CENTER
-            }
+            val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER }
             gauges.forEachIndexed { index, gauge ->
-                row.addView(gauge, LinearLayout.LayoutParams(0, dp(104), 1f).apply {
-                    if (index > 0) marginStart = dp(2)
-                    if (index < gauges.lastIndex) marginEnd = dp(2)
+                row.addView(gauge, LinearLayout.LayoutParams(0, dp(112), 1f).apply {
+                    if (index == 0) marginEnd = dp(4) else marginStart = dp(4)
                 })
             }
-            homeGaugePanel.addView(row, LinearLayout.LayoutParams(-1, dp(104)))
+            homeGaugePanel.addView(row, LinearLayout.LayoutParams(-1, dp(112)).apply { bottomMargin = dp(4) })
         }
+        page.addView(homeGaugePanel, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(10) })
         // The four summary gauges are represented in the complete live-data matrix below.
         lastUpdatedLabel = TextView(this).apply {
             text = "التحديث التلقائي: ينتظر الاتصال بجهاز OBD2"
