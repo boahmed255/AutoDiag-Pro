@@ -93,7 +93,7 @@ object ObdProtocol {
 
     /** Classifies common ELM327 adapter/ECU responses without treating them as sensor values. */
     fun classifyResponse(response: String): ResponseKind {
-        val upper = response.uppercase().replace("\\r", " ").replace("\\n", " ")
+        val upper = response.uppercase().replace("\r", " ").replace("\n", " ")
         if (upper.isBlank()) return ResponseKind.EMPTY
         return when {
             "BUFFER FULL" in upper -> ResponseKind.BUFFER_FULL
