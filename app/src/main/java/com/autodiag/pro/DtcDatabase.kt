@@ -1,0 +1,152 @@
+package com.autodiag.pro
+
+import android.content.ContentValues
+import android.content.Context
+import android.database.sqlite.SQLiteDatabase
+import android.database.sqlite.SQLiteOpenHelper
+
+/**
+ * Small offline DTC catalogue. OEM-specific definitions must be added with
+ * manufacturer/model/year metadata; generic descriptions are guidance only.
+ */
+class DtcDatabase(context: Context) : SQLiteOpenHelper(
+    context.applicationContext, "autodiag_dtc.db", null, 1
+) {
+    data class Entry(
+        val code: String,
+        val system: String,
+        val severity: Int,
+        val titleAr: String,
+        val titleEn: String,
+        val summaryAr: String,
+        val causes: String,
+        val steps: String,
+        val relatedPids: String
+    )
+
+    override fun onCreate(db: SQLiteDatabase) {
+        db.execSQL("""
+            CREATE TABLE dtc_codes (
+                code TEXT PRIMARY KEY NOT NULL,
+                system TEXT NOT NULL,
+                severity INTEGER NOT NULL DEFAULT 2,
+                title_ar TEXT NOT NULL,
+                title_en TEXT NOT NULL,
+                summary_ar TEXT NOT NULL,
+                possible_causes TEXT NOT NULL,
+                diagnostic_steps TEXT NOT NULL,
+                related_pids TEXT NOT NULL,
+                manufacturer TEXT,
+                model_year_from INTEGER,
+                model_year_to INTEGER,
+                updated_at INTEGER NOT NULL
+            )
+        """.trimIndent())
+        db.execSQL("CREATE INDEX idx_dtc_system ON dtc_codes(system)")
+        db.execSQL("CREATE INDEX idx_dtc_severity ON dtc_codes(severity)")
+        seed(db)
+    }
+
+    override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
+        // Future schema migrations must be additive to preserve scan history.
+    }
+
+    private fun seed(db: SQLiteDatabase) {
+        val entries = listOf(
+            Entry("P0301", "Powertrain", 3, "اختلال احتراق الأسطوانة الأولى",
+                "Cylinder 1 Misfire Detected", "رصدت وحدة التحكم اختلال احتراق في الأسطوانة الأولى.",
+                "شمعة إشعال أو ملف إشعال أو بخاخ أو تسريب هواء أو ضعف ضغط الأسطوانة.",
+                "افحص شمعة الإشعال والملف والبخاخ، ثم اختبر ضغط الأسطوانة عند الحاجة.",
+                "01-0C,01-05,01-11"),
+            Entry("P0420", "Powertrain", 2, "كفاءة المحول الحفاز أقل من الحد",
+                "Catalyst System Efficiency Below Threshold", "كفاءة نظام المحول الحفاز أقل من الحد الذي تتوقعه وحدة التحكم.",
+                "المحول الحفاز أو حساس أكسجين أو تسريب عادم أو اختلال احتراق.",
+                "افحص تسريب العادم وحساسات الأكسجين وبيانات الإطار المجمد قبل استبدال المحول.",
+                "01-05,01-0C,01-14,01-15"),
+            Entry("P0171", "Powertrain", 2, "خليط الوقود فقير في البنك الأول",
+                "System Too Lean Bank 1", "تصحيحات الوقود تشير إلى خليط هواء/وقود فقير.",
+                "تسريب هواء أو ضغط وقود منخفض أو MAF متسخ أو تسريب فاكيوم.",
+                "افحص مجرى السحب والتسريبات وMAF وضغط الوقود وقيم Fuel Trim.",
+                "01-06,01-07,01-10"),
+            Entry("C0035", "Chassis", 2, "خلل دائرة حساس سرعة العجلة الأمامية اليسرى",
+                "Left Front Wheel Speed Sensor Circuit", "خلل في دائرة حساس سرعة العجلة؛ يتطلب الوصول إلى وحدة ABS.",
+                "الحساس أو الأسلاك أو الموصل أو حلقة قراءة السرعة.",
+                "اقرأ وحدة ABS بأداة متوافقة، وافحص الأسلاك والموصل وإشارة الحساس.",
+                ""),
+            Entry("U0100", "Network", 3, "فقد الاتصال مع وحدة التحكم بالمحرك",
+                "Lost Communication With ECM/PCM", "فقدت وحدة إلكترونية الاتصال بوحدة التحكم بالمحرك.",
+                "انخفاض جهد البطارية أو خلل CAN أو فيوز أو تغذية/أرضي أو وحدة تحكم.",
+                "افحص البطارية والفيوزات والتغذية والأرضي وشبكة CAN قبل اتهام وحدة التحكم.",
+                "01-42")
+        )
+        entries.forEach { e ->
+            val values = ContentValues().apply {
+                put("code", e.code); put("system", e.system); put("severity", e.severity)
+                put("title_ar", e.titleAr); put("title_en", e.titleEn)
+                put("summary_ar", e.summaryAr); put("possible_causes", e.causes)
+                put("diagnostic_steps", e.steps); put("related_pids", e.relatedPids)
+                put("updated_at", System.currentTimeMillis())
+            }
+            db.insertWithOnConflict("dtc_codes", null, values, SQLiteDatabase.CONFLICT_REPLACE)
+        }
+    }
+
+    fun find(code: String): Entry? {
+        val normalized = code.trim().uppercase()
+        if (!normalized.matches(Regex("[PCBU][0-3][0-9A-F]{3}"))) return null
+        readableDatabase.query(
+            "dtc_codes", null, "code = ?", arrayOf(normalized),
+            null, null, null, "1"
+        ).use { cursor ->
+            if (!cursor.moveToFirst()) return null
+            return Entry(
+                code = cursor.getString(cursor.getColumnIndexOrThrow("code")),
+                system = cursor.getString(cursor.getColumnIndexOrThrow("system")),
+                severity = cursor.getInt(cursor.getColumnIndexOrThrow("severity")),
+                titleAr = cursor.getString(cursor.getColumnIndexOrThrow("title_ar")),
+                titleEn = cursor.getString(cursor.getColumnIndexOrThrow("title_en")),
+                summaryAr = cursor.getString(cursor.getColumnIndexOrThrow("summary_ar")),
+                causes = cursor.getString(cursor.getColumnIndexOrThrow("possible_causes")),
+                steps = cursor.getString(cursor.getColumnIndexOrThrow("diagnostic_steps")),
+                relatedPids = cursor.getString(cursor.getColumnIndexOrThrow("related_pids"))
+            )
+        }
+    }
+
+    fun describe(code: String, arabic: Boolean): String? {
+        val e = find(code) ?: return null
+        return if (arabic) {
+            "${e.titleAr}\n${e.summaryAr}\nالأسباب المحتملة: ${e.causes}\nخطوات الفحص: ${e.steps}"
+        } else {
+            "${e.titleEn}\n${e.causes}\nDiagnostic steps: ${e.steps}"
+        }
+    }
+
+    fun search(query: String, system: String? = null, severity: Int? = null): List<Entry> {
+        val term = "%${query.trim()}%"
+        val clauses = mutableListOf("(code LIKE ? OR title_ar LIKE ? OR title_en LIKE ?)")
+        val args = mutableListOf(term, term, term)
+        if (!system.isNullOrBlank()) { clauses += "system = ?"; args += system }
+        if (severity != null) { clauses += "severity = ?"; args += severity.toString() }
+        val result = mutableListOf<Entry>()
+        readableDatabase.query(
+            "dtc_codes", null, clauses.joinToString(" AND "), args.toTypedArray(),
+            null, null, "severity DESC, code ASC"
+        ).use { c ->
+            while (c.moveToNext()) {
+                result += Entry(
+                    c.getString(c.getColumnIndexOrThrow("code")),
+                    c.getString(c.getColumnIndexOrThrow("system")),
+                    c.getInt(c.getColumnIndexOrThrow("severity")),
+                    c.getString(c.getColumnIndexOrThrow("title_ar")),
+                    c.getString(c.getColumnIndexOrThrow("title_en")),
+                    c.getString(c.getColumnIndexOrThrow("summary_ar")),
+                    c.getString(c.getColumnIndexOrThrow("possible_causes")),
+                    c.getString(c.getColumnIndexOrThrow("diagnostic_steps")),
+                    c.getString(c.getColumnIndexOrThrow("related_pids"))
+                )
+            }
+        }
+        return result
+    }
+}
