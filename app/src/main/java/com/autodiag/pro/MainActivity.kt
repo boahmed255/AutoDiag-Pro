@@ -39,6 +39,7 @@ class MainActivity : Activity() {
     private var isLightTheme = true
     private var isColorTheme = true
     private val adapter by lazy { BluetoothAdapter.getDefaultAdapter() }
+    private val dtcDatabase by lazy { DtcDatabase(this) }
     private var socket: BluetoothSocket? = null
     @Volatile private var ecuResponding = false
     private var wifiSocket: Socket? = null
@@ -1473,7 +1474,8 @@ class MainActivity : Activity() {
     private fun decodeCodes(response: String, marker: String): List<String> =
         ObdProtocol.decodeDtc(response, marker)
 
-    private fun describeCode(code: String): String = DtcDecoder.describeArabic(code)
+    private fun describeCode(code: String): String =
+        dtcDatabase.describe(code, isArabicUi) ?: DtcDecoder.describeArabic(code)
 
     private fun parseVin(response: String): String? = ObdProtocol.parseVin(response)
 
