@@ -425,16 +425,16 @@ class MainActivity : Activity() {
             }
             repeat(2) { column ->
                 if (sensorIndex < displayOrder.size) {
-                    row.addView(sensorRows[displayOrder[sensorIndex]], LinearLayout.LayoutParams(0, dp(174), 1f).apply {
+                    row.addView(sensorRows[displayOrder[sensorIndex]], LinearLayout.LayoutParams(0, dp(128), 1f).apply {
                         if (column == 0) marginEnd = dp(4)
                         else marginStart = dp(4)
                     })
                     sensorIndex++
                 } else {
-                    row.addView(View(this), LinearLayout.LayoutParams(0, dp(158), 1f))
+                    row.addView(View(this), LinearLayout.LayoutParams(0, dp(128), 1f))
                 }
             }
-            sensorPanel.addView(row, LinearLayout.LayoutParams(-1, dp(176)))
+            sensorPanel.addView(row, LinearLayout.LayoutParams(-1, dp(132)))
         }
         page.addView(sensorPanel)
         // Marker separates the live-data dashboard from diagnostic actions.
