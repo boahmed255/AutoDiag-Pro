@@ -390,8 +390,8 @@ class MainActivity : Activity() {
         page.addView(alertSummary)
         sensorPanel = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            background = rounded(card, dp(18), Color.rgb(174, 194, 205), dp(1))
-            setPadding(dp(6), dp(6), dp(6), dp(6))
+            setBackgroundColor(Color.TRANSPARENT)
+            setPadding(dp(2), dp(2), dp(2), dp(2))
         }
         sensorRows = mutableListOf(
             sensorLine("حرارة المحرك", "ENGINE COOLANT", "-- °C"),
@@ -425,7 +425,7 @@ class MainActivity : Activity() {
             }
             repeat(2) { column ->
                 if (sensorIndex < displayOrder.size) {
-                    row.addView(sensorRows[displayOrder[sensorIndex]], LinearLayout.LayoutParams(0, dp(158), 1f).apply {
+                    row.addView(sensorRows[displayOrder[sensorIndex]], LinearLayout.LayoutParams(0, dp(174), 1f).apply {
                         if (column == 0) marginEnd = dp(4)
                         else marginStart = dp(4)
                     })
@@ -434,7 +434,7 @@ class MainActivity : Activity() {
                     row.addView(View(this), LinearLayout.LayoutParams(0, dp(158), 1f))
                 }
             }
-            sensorPanel.addView(row, LinearLayout.LayoutParams(-1, dp(160)))
+            sensorPanel.addView(row, LinearLayout.LayoutParams(-1, dp(176)))
         }
         page.addView(sensorPanel)
         // Marker separates the live-data dashboard from diagnostic actions.
@@ -503,28 +503,30 @@ class MainActivity : Activity() {
         val liveDataPage = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL
-            setPadding(dp(10), dp(10), dp(10), dp(8))
+            setPadding(dp(8), dp(12), dp(8), dp(8))
+            setBackgroundColor(Color.rgb(15, 34, 49))
         }
         liveDataPage.addView(TextView(this).apply {
             text = if (isArabicUi) "القراءات المباشرة" else "LIVE VEHICLE DATA"
             textSize = 20f
             gravity = Gravity.CENTER
             typeface = android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL)
-            setTextColor(primaryText)
-            setPadding(0, dp(2), 0, dp(2))
+            setTextColor(Color.rgb(245, 248, 250))
+            setPadding(0, dp(2), 0, dp(3))
         })
         liveDataPage.addView(TextView(this).apply {
             text = if (isArabicUi) "عدادات دائرية واضحة · قراءات ECU الفعلية" else "CLEAR CIRCULAR GAUGES · REAL ECU READINGS"
             textSize = 10f
             gravity = Gravity.CENTER
             letterSpacing = 0.04f
-            setTextColor(secondaryText)
-            setPadding(0, 0, 0, dp(4))
+            setTextColor(Color.rgb(174, 191, 204))
+            setPadding(0, 0, 0, dp(5))
         })
         lastUpdatedLabel?.let {
             page.removeView(it)
             it.textSize = 10f
-            it.setPadding(0, dp(2), 0, dp(5))
+            it.setTextColor(Color.rgb(174, 191, 204))
+            it.setPadding(0, dp(2), 0, dp(6))
             liveDataPage.addView(it, LinearLayout.LayoutParams(-1, -2))
         }
         page.removeView(sensorPanel)
@@ -2098,13 +2100,13 @@ private class CompactMetricGauge(
 ) : View(context) {
     private val baseAccentColor: Int = accent
     private var accentColor: Int = accent
-    private val face = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.rgb(31, 57, 75) }
-    private val outer = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; color = Color.rgb(67, 82, 99) }
-    private val track = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeCap = Paint.Cap.ROUND; color = Color.rgb(51, 65, 81) }
+    private val face = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.rgb(23, 24, 27) }
+    private val outer = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; color = Color.rgb(139, 145, 151) }
+    private val track = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeCap = Paint.Cap.ROUND; color = Color.rgb(48, 52, 58) }
     private val progress = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeCap = Paint.Cap.ROUND }
     private val tick = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.rgb(126, 145, 163); strokeCap = Paint.Cap.ROUND }
     private val labelPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = Color.rgb(218, 231, 240); textAlign = Paint.Align.CENTER
+        color = Color.rgb(246, 248, 250); textAlign = Paint.Align.CENTER
         typeface = android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL)
     }
     private val valuePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -2148,7 +2150,7 @@ private class CompactMetricGauge(
         // Premium instrument face with a fine outer bezel and a colored live arc.
         canvas.drawCircle(cx, cy, radius, outer.apply { strokeWidth = (side * 0.018f).coerceAtLeast(1f) })
         val tint = if (unavailable) baseAccentColor else accentColor
-        val baseR = 25; val baseG = 47; val baseB = 63
+        val baseR = 23; val baseG = 24; val baseB = 27
         face.color = Color.rgb((baseR * 0.88f + Color.red(tint) * 0.12f).toInt(), (baseG * 0.88f + Color.green(tint) * 0.12f).toInt(), (baseB * 0.88f + Color.blue(tint) * 0.12f).toInt())
         canvas.drawCircle(cx, cy, radius - stroke * 0.72f, face)
         track.strokeWidth = stroke
