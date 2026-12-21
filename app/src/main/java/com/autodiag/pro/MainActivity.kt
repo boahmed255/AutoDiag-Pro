@@ -159,14 +159,14 @@ class MainActivity : Activity() {
     private fun createScreen() {
         window.clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         // Calm premium blue-grey workspace with dark instrument faces for strong readability.
-        val navy = if (isLightTheme) Color.rgb(232, 239, 244) else Color.rgb(13, 20, 29)
-        val card = Color.rgb(244, 248, 250)
+        val navy = if (isLightTheme) Color.rgb(226, 234, 241) else Color.rgb(10, 17, 26)
+        val card = if (isLightTheme) Color.rgb(250, 252, 254) else Color.rgb(23, 32, 43)
         val primaryText = Color.rgb(27, 48, 62)
         val secondaryText = Color.rgb(79, 103, 119)
         val cyan = Color.rgb(20, 126, 143)
         val root = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setBackgroundColor(navy) }
         val scroll = ScrollView(this).apply { clipToPadding = true; isFillViewport = false; setPadding(0, 0, 0, dp(36)) }
-        val page = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(18), dp(20), dp(18), dp(24)) }
+        val page = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(14), dp(14), dp(14), dp(20)) }
         val brandHeader = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
@@ -316,11 +316,11 @@ class MainActivity : Activity() {
         homeGaugeRows.forEach { gauges ->
             val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER }
             gauges.forEachIndexed { index, gauge ->
-                row.addView(gauge, LinearLayout.LayoutParams(0, dp(112), 1f).apply {
+                row.addView(gauge, LinearLayout.LayoutParams(0, dp(100), 1f).apply {
                     if (index == 0) marginEnd = dp(4) else marginStart = dp(4)
                 })
             }
-            homeGaugePanel.addView(row, LinearLayout.LayoutParams(-1, dp(112)).apply { bottomMargin = dp(4) })
+            homeGaugePanel.addView(row, LinearLayout.LayoutParams(-1, dp(100)).apply { bottomMargin = dp(3) })
         }
         page.addView(homeGaugePanel, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(10) })
         // The four summary gauges are represented in the complete live-data matrix below.
@@ -413,16 +413,16 @@ class MainActivity : Activity() {
             }
             repeat(2) { column ->
                 if (sensorIndex < displayOrder.size) {
-                    row.addView(sensorRows[displayOrder[sensorIndex]], LinearLayout.LayoutParams(0, dp(128), 1f).apply {
+                    row.addView(sensorRows[displayOrder[sensorIndex]], LinearLayout.LayoutParams(0, dp(104), 1f).apply {
                         if (column == 0) marginEnd = dp(4)
                         else marginStart = dp(4)
                     })
                     sensorIndex++
                 } else {
-                    row.addView(View(this), LinearLayout.LayoutParams(0, dp(128), 1f))
+                    row.addView(View(this), LinearLayout.LayoutParams(0, dp(104), 1f))
                 }
             }
-            sensorPanel.addView(row, LinearLayout.LayoutParams(-1, dp(132)))
+            sensorPanel.addView(row, LinearLayout.LayoutParams(-1, dp(108)))
         }
         page.addView(sensorPanel)
         // Marker separates the live-data dashboard from diagnostic actions.
@@ -499,7 +499,7 @@ class MainActivity : Activity() {
             textSize = 20f
             gravity = Gravity.CENTER
             typeface = android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL)
-            setTextColor(Color.rgb(245, 248, 250))
+            setTextColor(if (isLightTheme) Color.rgb(25, 42, 58) else Color.rgb(245, 248, 250))
             setPadding(0, dp(2), 0, dp(3))
         })
         liveDataPage.addView(TextView(this).apply {
@@ -507,13 +507,13 @@ class MainActivity : Activity() {
             textSize = 10f
             gravity = Gravity.CENTER
             letterSpacing = 0.04f
-            setTextColor(Color.rgb(174, 191, 204))
+            setTextColor(if (isLightTheme) Color.rgb(80, 101, 120) else Color.rgb(174, 191, 204))
             setPadding(0, 0, 0, dp(5))
         })
         lastUpdatedLabel?.let {
             page.removeView(it)
             it.textSize = 10f
-            it.setTextColor(Color.rgb(174, 191, 204))
+            it.setTextColor(if (isLightTheme) Color.rgb(80, 101, 120) else Color.rgb(174, 191, 204))
             it.setPadding(0, dp(2), 0, dp(6))
             liveDataPage.addView(it, LinearLayout.LayoutParams(-1, -2))
         }
