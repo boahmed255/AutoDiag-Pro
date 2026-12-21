@@ -2157,18 +2157,35 @@ private class CompactMetricGauge(
             )
         }
 
-        // Larger text: the previous 22px cap made readings too small on modern phones.
-        labelPaint.textSize = (side * 0.135f).coerceIn(14f, 22f)
-        // Increase the primary reading while retaining a safe fit inside each circular dial.
-        valuePaint.textSize = (side * 0.32f).coerceIn(31f, 50f)
-        var shortLabel = label
-        while (labelPaint.measureText(shortLabel) > side * 0.82f && shortLabel.length > 5) {
-            shortLabel = shortLabel.dropLast(1)
+        // Compact two-line labels prevent Arabic/English sensor names from being
+        // clipped on the 3-column live-data matrix while keeping the dial small.
+        labelPaint.textSize = (side * 0.12f).coerceIn(10f, 14f)
+        valuePaint.textSize = (side * 0.285f).coerceIn(22f, 36f)
+        val words = label.trim().split(Regex("\\s+")).filter { it.isNotBlank() }
+        var firstLine = ""
+        var secondLine = ""
+        for (word in words) {
+            val candidate = if (firstLine.isEmpty()) word else "$firstLine $word"
+            if (firstLine.isEmpty() || labelPaint.measureText(candidate) <= side * 0.84f) {
+                firstLine = candidate
+            } else {
+                secondLine = if (secondLine.isEmpty()) word else "$secondLine $word"
+            }
         }
-        if (shortLabel.length < label.length) shortLabel = shortLabel.trimEnd() + "…"
-        canvas.drawText(shortLabel, cx, cy - side * 0.075f, labelPaint)
-        while (valuePaint.measureText(valueText) > side * 0.80f && valuePaint.textSize > 20f) valuePaint.textSize -= 0.5f
-        canvas.drawText(valueText, cx, cy + side * 0.17f, valuePaint)
+        if (secondLine.isNotEmpty()) {
+            while (labelPaint.measureText(secondLine) > side * 0.84f && secondLine.length > 4) {
+                secondLine = secondLine.dropLast(1)
+            }
+            if (secondLine.length < words.dropWhile { !firstLine.startsWith(it) }.joinToString(" ").length) {
+                secondLine = secondLine.trimEnd() + "…"
+            }
+            canvas.drawText(firstLine, cx, cy - side * 0.13f, labelPaint)
+            canvas.drawText(secondLine, cx, cy - side * 0.015f, labelPaint)
+        } else {
+            canvas.drawText(firstLine, cx, cy - side * 0.075f, labelPaint)
+        }
+        while (valuePaint.measureText(valueText) > side * 0.82f && valuePaint.textSize > 18f) valuePaint.textSize -= 0.5f
+        canvas.drawText(valueText, cx, cy + side * 0.19f, valuePaint)
         val dot = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = if (unavailable) Color.rgb(112, 124, 140) else accentColor }
         canvas.drawCircle(cx, cy + side * 0.285f, (side * 0.022f).coerceAtLeast(1.5f), dot)
     }
