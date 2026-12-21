@@ -415,35 +415,26 @@ class MainActivity : Activity() {
         // Priority-first cockpit order: RPM, coolant, road speed, then electrical/thermal essentials.
         // Keep sensorRows in its original PID index order so updateSensor() remains correctly mapped.
         val displayOrder = listOf(16, 0, 15, 5, 9, 10, 1, 2, 3, 4, 6, 7, 8, 11, 12, 13, 14)
+        // Two-column circular instrument layout follows the supplied dashboard references.
+        // Two larger dials per row keep labels and values readable on phone screens.
         var sensorIndex = 0
         while (sensorIndex < displayOrder.size) {
-            val remaining = displayOrder.size - sensorIndex
             val row = LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER
             }
-            if (remaining == 2) {
-                row.addView(View(this), LinearLayout.LayoutParams(0, dp(90), 0.5f))
-                repeat(2) {
-                    row.addView(sensorRows[displayOrder[sensorIndex]], LinearLayout.LayoutParams(0, dp(90), 1f).apply {
-                        marginStart = dp(3)
-                        marginEnd = dp(3)
+            repeat(2) { column ->
+                if (sensorIndex < displayOrder.size) {
+                    row.addView(sensorRows[displayOrder[sensorIndex]], LinearLayout.LayoutParams(0, dp(158), 1f).apply {
+                        if (column == 0) marginEnd = dp(4)
+                        else marginStart = dp(4)
                     })
                     sensorIndex++
-                }
-                row.addView(View(this), LinearLayout.LayoutParams(0, dp(90), 0.5f))
-            } else {
-                repeat(3) { column ->
-                    if (sensorIndex < displayOrder.size) {
-                        row.addView(sensorRows[displayOrder[sensorIndex]], LinearLayout.LayoutParams(0, dp(90), 1f).apply {
-                            if (column > 0) marginStart = dp(3)
-                            if (column < 2) marginEnd = dp(3)
-                        })
-                        sensorIndex++
-                    }
+                } else {
+                    row.addView(View(this), LinearLayout.LayoutParams(0, dp(158), 1f))
                 }
             }
-            sensorPanel.addView(row, LinearLayout.LayoutParams(-1, dp(92)))
+            sensorPanel.addView(row, LinearLayout.LayoutParams(-1, dp(160)))
         }
         page.addView(sensorPanel)
         // Marker separates the live-data dashboard from diagnostic actions.
@@ -523,7 +514,7 @@ class MainActivity : Activity() {
             setPadding(0, dp(2), 0, dp(2))
         })
         liveDataPage.addView(TextView(this).apply {
-            text = if (isArabicUi) "17 مؤشراً في لوحة واحدة · بيانات ECU الحقيقية" else "17 LIVE INSTRUMENTS · REAL ECU DATA"
+            text = if (isArabicUi) "عدادات دائرية واضحة · قراءات ECU الفعلية" else "CLEAR CIRCULAR GAUGES · REAL ECU READINGS"
             textSize = 10f
             gravity = Gravity.CENTER
             letterSpacing = 0.04f
