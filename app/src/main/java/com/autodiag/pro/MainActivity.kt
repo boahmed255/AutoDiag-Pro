@@ -1965,27 +1965,28 @@ class MainActivity : Activity() {
 }
 
 private class DashboardGauge(context: android.content.Context, private val unit: String, private val maximum: Float, private val accent: Int) : View(context) {
+    private val lightFace = context.getSharedPreferences("autodiag_settings", android.content.Context.MODE_PRIVATE).getBoolean("light_theme", true)
     private val ringTrack = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         color = Color.rgb(73, 82, 94); style = Paint.Style.STROKE; strokeCap = Paint.Cap.ROUND
     }
     private val ringProgress = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE; strokeCap = Paint.Cap.ROUND
     }
-    private val facePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.rgb(28, 50, 68) }
+    private val facePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = if (lightFace) Color.rgb(239, 245, 249) else Color.rgb(28, 50, 68) }
     private val tickPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         color = Color.rgb(111, 122, 135); strokeWidth = 1.6f; strokeCap = Paint.Cap.ROUND
     }
     private val labelPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = Color.rgb(75, 99, 116); textAlign = Paint.Align.CENTER
+        color = if (lightFace) Color.rgb(45, 67, 84) else Color.rgb(190, 203, 214); textAlign = Paint.Align.CENTER
         typeface = android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL)
     }
     // Larger, clean regular-weight numerals for readability without a heavy/bold appearance.
     private val valuePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = Color.rgb(244, 246, 249); textAlign = Paint.Align.CENTER
+        color = if (lightFace) Color.rgb(20, 39, 55) else Color.rgb(244, 246, 249); textAlign = Paint.Align.CENTER
         typeface = android.graphics.Typeface.create("sans-serif", android.graphics.Typeface.NORMAL)
     }
     private val scalePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = Color.rgb(180, 188, 198); textAlign = Paint.Align.CENTER
+        color = if (lightFace) Color.rgb(83, 105, 122) else Color.rgb(180, 188, 198); textAlign = Paint.Align.CENTER
         typeface = android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL)
     }
     private val unitPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -2061,7 +2062,7 @@ private class DashboardGauge(context: android.content.Context, private val unit:
 
         labelPaint.textSize = (side * 0.082f).coerceIn(11f, 15f)
         valuePaint.textSize = (side * 0.275f).coerceIn(38f, 56f)
-        valuePaint.color = if (alertState) alertColor else Color.rgb(244, 246, 249)
+        valuePaint.color = if (alertState) alertColor else if (lightFace) Color.rgb(20, 39, 55) else Color.rgb(244, 246, 249)
         unitPaint.color = activeColor
         unitPaint.textSize = (side * 0.075f).coerceIn(10f, 13f)
         canvas.drawText(if (unit.equals("km/h", true)) "SPEED" else "ENGINE RPM", cx, cy - side * 0.19f, labelPaint)
@@ -2081,19 +2082,20 @@ private class CompactMetricGauge(
     initialValue: String,
     accent: Int
 ) : View(context) {
+    private val lightFace = context.getSharedPreferences("autodiag_settings", android.content.Context.MODE_PRIVATE).getBoolean("light_theme", true)
     private val baseAccentColor: Int = accent
     private var accentColor: Int = accent
-    private val face = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.rgb(31, 57, 75) }
-    private val outer = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; color = Color.rgb(67, 82, 99) }
-    private val track = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeCap = Paint.Cap.ROUND; color = Color.rgb(51, 65, 81) }
+    private val face = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = if (lightFace) Color.rgb(239, 245, 249) else Color.rgb(31, 57, 75) }
+    private val outer = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; color = if (lightFace) Color.rgb(177, 195, 208) else Color.rgb(67, 82, 99) }
+    private val track = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeCap = Paint.Cap.ROUND; color = if (lightFace) Color.rgb(211, 224, 233) else Color.rgb(51, 65, 81) }
     private val progress = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeCap = Paint.Cap.ROUND }
-    private val tick = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.rgb(126, 145, 163); strokeCap = Paint.Cap.ROUND }
+    private val tick = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = if (lightFace) Color.rgb(104, 126, 143) else Color.rgb(126, 145, 163); strokeCap = Paint.Cap.ROUND }
     private val labelPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = Color.rgb(218, 231, 240); textAlign = Paint.Align.CENTER
+        color = if (lightFace) Color.rgb(43, 64, 80) else Color.rgb(218, 231, 240); textAlign = Paint.Align.CENTER
         typeface = android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL)
     }
     private val valuePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = Color.rgb(250, 252, 255); textAlign = Paint.Align.CENTER
+        color = if (lightFace) Color.rgb(17, 39, 56) else Color.rgb(250, 252, 255); textAlign = Paint.Align.CENTER
         typeface = android.graphics.Typeface.create("sans-serif", android.graphics.Typeface.NORMAL)
     }
     private var valueText = initialValue
@@ -2133,8 +2135,11 @@ private class CompactMetricGauge(
         // Premium instrument face with a fine outer bezel and a colored live arc.
         canvas.drawCircle(cx, cy, radius, outer.apply { strokeWidth = (side * 0.018f).coerceAtLeast(1f) })
         val tint = if (unavailable) baseAccentColor else accentColor
-        val baseR = 25; val baseG = 47; val baseB = 63
-        face.color = Color.rgb((baseR * 0.88f + Color.red(tint) * 0.12f).toInt(), (baseG * 0.88f + Color.green(tint) * 0.12f).toInt(), (baseB * 0.88f + Color.blue(tint) * 0.12f).toInt())
+        val baseR = if (lightFace) 239 else 25
+        val baseG = if (lightFace) 245 else 47
+        val baseB = if (lightFace) 249 else 63
+        val tintMix = if (lightFace) 0.055f else 0.12f
+        face.color = Color.rgb((baseR * (1f - tintMix) + Color.red(tint) * tintMix).toInt(), (baseG * (1f - tintMix) + Color.green(tint) * tintMix).toInt(), (baseB * (1f - tintMix) + Color.blue(tint) * tintMix).toInt())
         canvas.drawCircle(cx, cy, radius - stroke * 0.72f, face)
         track.strokeWidth = stroke
         progress.strokeWidth = stroke
