@@ -1317,27 +1317,49 @@ class MainActivity : Activity() {
         }.start()
     }
 
+    /**
+     * Single-flight ELM command channel. The monitor is a fair-enough serialized
+     * critical section for every caller (connect, scan and live polling), so a
+     * reply can never be consumed by a different command.
+     */
     @Synchronized
     private fun sendCommand(command: String, timeoutMs: Long = 1800L): String {
-        val out = output ?: throw Exception("Not connected")
-        val stream = input ?: throw Exception("Not connected")
-        out.write((command + "\r").toByteArray())
+        val safeCommand = command.trim().uppercase()
+        require(safeCommand.matches(Regex("(AT[A-Z0-9]+|[0-9A-F]{2,64})"))) {
+            "Invalid ELM327 command"
+        }
+        val out = output ?: throw java.io.IOException("OBD adapter output is not connected")
+        val stream = input ?: throw java.io.IOException("OBD adapter input is not connected")
+        val timeout = timeoutMs.coerceIn(500L, 20000L)
+        out.write((safeCommand + "\r").toByteArray(Charsets.US_ASCII))
         out.flush()
+
         val response = StringBuilder()
         val buffer = ByteArray(256)
-        val deadline = System.currentTimeMillis() + timeoutMs
-        while (System.currentTimeMillis() < deadline) {
+        val deadline = android.os.SystemClock.elapsedRealtime() + timeout
+        var promptReceived = false
+        while (android.os.SystemClock.elapsedRealtime() < deadline) {
             val available = stream.available()
             if (available > 0) {
                 val count = stream.read(buffer, 0, minOf(buffer.size, available))
-                if (count > 0) response.append(String(buffer, 0, count))
-                if (response.contains(">")) break
+                if (count > 0) response.append(String(buffer, 0, count, Charsets.US_ASCII))
+                if (response.indexOf(">") >= 0) {
+                    promptReceived = true
+                    break
+                }
             } else {
-                Thread.sleep(50)
+                Thread.sleep(25L)
             }
         }
+
         val text = response.toString().replace(">", "").trim()
-        if (text.isEmpty()) throw java.io.IOException("No response from OBD adapter")
+        if (!promptReceived) {
+            throw java.net.SocketTimeoutException(
+                if (text.isEmpty()) "ELM327 timeout: no response for $safeCommand"
+                else "ELM327 timeout waiting for prompt after $safeCommand: $text"
+            )
+        }
+        if (text.isEmpty()) throw java.io.IOException("Empty ELM327 response for $safeCommand")
         return text
     }
 
