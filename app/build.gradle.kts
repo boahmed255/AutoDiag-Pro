@@ -20,7 +20,7 @@ android {
         // Always increase the package version so signed releases install as updates
         // over the previously installed AutoDiag Pro build without uninstalling it.
         versionCode = maxOf(6, ciBuildNumber)
-        versionName = "1.3.1+$ciBuildNumber"
+        versionName = "1.4.0+$ciBuildNumber"
     }
 
     signingConfigs {
