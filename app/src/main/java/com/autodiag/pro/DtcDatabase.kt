@@ -24,6 +24,11 @@ class DtcDatabase(context: Context) : SQLiteOpenHelper(
         val relatedPids: String
     )
 
+    override fun onConfigure(db: SQLiteDatabase) {
+        super.onConfigure(db)
+        db.setForeignKeyConstraintsEnabled(true)
+    }
+
     override fun onCreate(db: SQLiteDatabase) {
         db.execSQL("""
             CREATE TABLE dtc_codes (
@@ -44,6 +49,30 @@ class DtcDatabase(context: Context) : SQLiteOpenHelper(
         """.trimIndent())
         db.execSQL("CREATE INDEX idx_dtc_system ON dtc_codes(system)")
         db.execSQL("CREATE INDEX idx_dtc_severity ON dtc_codes(severity)")
+        db.execSQL("""
+            CREATE TABLE scan_history (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                vehicle_vin TEXT,
+                scanned_at INTEGER NOT NULL,
+                protocol TEXT,
+                adapter_name TEXT,
+                battery_voltage REAL,
+                dtc_count INTEGER NOT NULL DEFAULT 0,
+                scan_status TEXT NOT NULL
+            )
+        """.trimIndent())
+        db.execSQL("""
+            CREATE TABLE scan_codes (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                scan_id INTEGER NOT NULL,
+                dtc_code TEXT NOT NULL,
+                ecu_address TEXT,
+                code_status TEXT NOT NULL,
+                FOREIGN KEY(scan_id) REFERENCES scan_history(id) ON DELETE CASCADE
+            )
+        """.trimIndent())
+        db.execSQL("CREATE INDEX idx_scan_codes_scan ON scan_codes(scan_id)")
+        db.execSQL("CREATE INDEX idx_scan_codes_code ON scan_codes(dtc_code)")
         seed(db)
     }
 
