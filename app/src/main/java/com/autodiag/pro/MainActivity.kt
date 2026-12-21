@@ -2098,19 +2098,25 @@ private class CompactMetricGauge(
     initialValue: String,
     accent: Int
 ) : View(context) {
-    private val baseAccentColor: Int = accent
-    private var accentColor: Int = accent
-    private val face = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.rgb(23, 24, 27) }
-    private val outer = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; color = Color.rgb(139, 145, 151) }
-    private val track = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeCap = Paint.Cap.ROUND; color = Color.rgb(48, 52, 58) }
+    private val baseAccentColor = accent
+    private var accentColor = accent
+    private val face = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val bezel = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE }
+    private val innerBezel = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; color = Color.rgb(73, 83, 94) }
+    private val track = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeCap = Paint.Cap.ROUND; color = Color.rgb(48, 55, 64) }
     private val progress = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeCap = Paint.Cap.ROUND }
-    private val tick = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.rgb(126, 145, 163); strokeCap = Paint.Cap.ROUND }
+    private val ticks = Paint(Paint.ANTI_ALIAS_FLAG).apply { strokeCap = Paint.Cap.ROUND }
     private val labelPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = Color.rgb(246, 248, 250); textAlign = Paint.Align.CENTER
+        color = Color.rgb(196, 207, 219); textAlign = Paint.Align.CENTER
         typeface = android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL)
     }
     private val valuePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = Color.rgb(250, 252, 255); textAlign = Paint.Align.CENTER
+        color = Color.WHITE; textAlign = Paint.Align.CENTER
+        typeface = android.graphics.Typeface.create("sans-serif", android.graphics.Typeface.BOLD)
+        setShadowLayer(3f, 0f, 1f, Color.argb(110, 0, 0, 0))
+    }
+    private val unitPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = Color.rgb(135, 151, 168); textAlign = Paint.Align.CENTER
         typeface = android.graphics.Typeface.create("sans-serif", android.graphics.Typeface.NORMAL)
     }
     private var valueText = initialValue
@@ -2123,87 +2129,101 @@ private class CompactMetricGauge(
         unavailable = value.contains("--") || value.equals("N/A", true)
         invalidate()
     }
+
     fun setStatus(value: String, state: String) {
         valueText = value
         unavailable = state == "unavailable" || value.contains("--") || value.equals("N/A", true)
         accentColor = when (state) {
-            "high" -> Color.rgb(255, 82, 82)
-            "low", "warning" -> Color.rgb(255, 174, 55)
+            "high" -> Color.rgb(255, 76, 88)
+            "low", "warning" -> Color.rgb(255, 177, 61)
             "normal" -> baseAccentColor
             else -> Color.rgb(112, 139, 164)
         }
-        progress.color = accentColor
         val numeric = Regex("-?\\d+(?:\\.\\d+)?").find(value)?.value?.toFloatOrNull()
-        ratio = if (numeric == null) 0f else (kotlin.math.abs(numeric) / 100f).coerceIn(0.06f, 1f)
+        ratio = if (numeric == null) 0f else (kotlin.math.abs(numeric) / 100f).coerceIn(0.08f, 1f)
         invalidate()
     }
+
     override fun onDraw(canvas: Canvas) {
         super.onDraw(canvas)
         val side = minOf(width, height).toFloat()
-        if (side < 20f) return
+        if (side < 24f) return
         val cx = width / 2f
         val cy = height / 2f
-        val radius = side * 0.445f
-        val stroke = (side * 0.075f).coerceIn(3.5f, 6f)
-        val bounds = RectF(cx - radius + stroke, cy - radius + stroke, cx + radius - stroke, cy + radius - stroke)
+        val radius = side * 0.455f
+        val ringWidth = (side * 0.075f).coerceIn(4f, 7f)
+        val arcRadius = radius - ringWidth * 0.75f
+        val arcBounds = RectF(cx - arcRadius, cy - arcRadius, cx + arcRadius, cy + arcRadius)
+        val tint = if (unavailable) Color.rgb(105, 126, 145) else accentColor
 
-        // Premium instrument face with a fine outer bezel and a colored live arc.
-        canvas.drawCircle(cx, cy, radius, outer.apply { strokeWidth = (side * 0.018f).coerceAtLeast(1f) })
-        val tint = if (unavailable) baseAccentColor else accentColor
-        val baseR = 23; val baseG = 24; val baseB = 27
-        face.color = Color.rgb((baseR * 0.88f + Color.red(tint) * 0.12f).toInt(), (baseG * 0.88f + Color.green(tint) * 0.12f).toInt(), (baseB * 0.88f + Color.blue(tint) * 0.12f).toInt())
-        canvas.drawCircle(cx, cy, radius - stroke * 0.72f, face)
-        track.strokeWidth = stroke
-        progress.strokeWidth = stroke
-        canvas.drawArc(bounds, 135f, 270f, false, track)
-        progress.color = if (unavailable) Color.rgb(105, 124, 145) else accentColor
-        if (!unavailable && ratio > 0f) canvas.drawArc(bounds, 135f, 270f * ratio, false, progress)
+        // Layered metallic bezel and deep graphite instrument face.
+        bezel.strokeWidth = (side * 0.026f).coerceAtLeast(1.4f)
+        bezel.color = Color.rgb(156, 169, 181)
+        canvas.drawCircle(cx, cy, radius, bezel)
+        face.shader = android.graphics.RadialGradient(
+            cx - radius * 0.22f, cy - radius * 0.28f, radius * 1.5f,
+            intArrayOf(Color.rgb(48, 57, 68), Color.rgb(20, 25, 32), Color.rgb(12, 16, 22)),
+            floatArrayOf(0f, 0.48f, 1f), android.graphics.Shader.TileMode.CLAMP
+        )
+        canvas.drawCircle(cx, cy, radius - ringWidth * 0.48f, face)
+        face.shader = null
+        innerBezel.strokeWidth = (side * 0.009f).coerceAtLeast(0.8f)
+        canvas.drawCircle(cx, cy, radius - ringWidth * 1.08f, innerBezel)
 
-        // Short precision ticks around the dial.
-        tick.strokeWidth = (side * 0.012f).coerceAtLeast(1f)
-        for (i in 0..12) {
-            val angle = Math.toRadians(135.0 + i * (270.0 / 12.0))
-            val r1 = radius - stroke * 1.65f
-            val r2 = radius - stroke * 1.12f
+        // Recessed scale with a luminous colored progress sweep.
+        track.strokeWidth = ringWidth
+        progress.strokeWidth = ringWidth
+        canvas.drawArc(arcBounds, 135f, 270f, false, track)
+        progress.color = tint
+        progress.shader = android.graphics.SweepGradient(
+            cx, cy,
+            intArrayOf(Color.rgb(50, 205, 225), tint, Color.rgb(100, 232, 183)),
+            floatArrayOf(0f, 0.55f, 1f)
+        ).also {
+            it.setLocalMatrix(android.graphics.Matrix().apply { postRotate(-135f, cx, cy) })
+        }
+        if (!unavailable && ratio > 0f) canvas.drawArc(arcBounds, 135f, 270f * ratio, false, progress)
+        progress.shader = null
+
+        // Fine scale marks, with stronger five-step markers.
+        for (i in 0..24) {
+            val angle = Math.toRadians(135.0 + i * 270.0 / 24.0)
+            val major = i % 4 == 0
+            val outerR = radius - ringWidth * 1.55f
+            val innerR = outerR - if (major) side * 0.045f else side * 0.022f
+            ticks.color = if (major) Color.rgb(205, 216, 226) else Color.rgb(104, 119, 134)
+            ticks.strokeWidth = if (major) 1.5f else 0.8f
             canvas.drawLine(
-                cx + kotlin.math.cos(angle).toFloat() * r1,
-                cy + kotlin.math.sin(angle).toFloat() * r1,
-                cx + kotlin.math.cos(angle).toFloat() * r2,
-                cy + kotlin.math.sin(angle).toFloat() * r2,
-                tick
+                cx + kotlin.math.cos(angle).toFloat() * innerR,
+                cy + kotlin.math.sin(angle).toFloat() * innerR,
+                cx + kotlin.math.cos(angle).toFloat() * outerR,
+                cy + kotlin.math.sin(angle).toFloat() * outerR,
+                ticks
             )
         }
 
-        // Compact two-line labels prevent Arabic/English sensor names from being
-        // clipped on the 3-column live-data matrix while keeping the dial small.
-        labelPaint.textSize = (side * 0.12f).coerceIn(10f, 14f)
-        valuePaint.textSize = (side * 0.285f).coerceIn(22f, 36f)
-        val words = label.trim().split(Regex("\\s+")).filter { it.isNotBlank() }
-        var firstLine = ""
-        var secondLine = ""
-        for (word in words) {
-            val candidate = if (firstLine.isEmpty()) word else "$firstLine $word"
-            if (firstLine.isEmpty() || labelPaint.measureText(candidate) <= side * 0.84f) {
-                firstLine = candidate
-            } else {
-                secondLine = if (secondLine.isEmpty()) word else "$secondLine $word"
-            }
+        // Clear label, prominent live value and a separate unit/status line.
+        labelPaint.textSize = (side * 0.115f).coerceIn(10f, 14f)
+        canvas.drawText(label, cx, cy - side * 0.17f, labelPaint)
+        valuePaint.textSize = (side * 0.255f).coerceIn(21f, 35f)
+        while (valuePaint.measureText(valueText) > side * 0.76f && valuePaint.textSize > 18f) valuePaint.textSize -= 0.5f
+        canvas.drawText(valueText, cx, cy + side * 0.075f, valuePaint)
+        unitPaint.textSize = (side * 0.085f).coerceIn(8f, 11f)
+        val unit = when {
+            valueText.contains("rpm", true) -> "RPM"
+            valueText.contains("km/h", true) -> "km/h"
+            valueText.contains("°c", true) -> "°C"
+            valueText.contains(" V", true) -> "VOLTS"
+            valueText.contains("%") -> "PERCENT"
+            valueText.contains("g/s", true) -> "g/s"
+            valueText.contains("kpa", true) -> "kPa"
+            else -> if (unavailable) "NO DATA" else "LIVE"
         }
-        if (secondLine.isNotEmpty()) {
-            var secondLineTruncated = false
-            while (labelPaint.measureText(secondLine) > side * 0.84f && secondLine.length > 4) {
-                secondLine = secondLine.dropLast(1)
-                secondLineTruncated = true
-            }
-            if (secondLineTruncated) secondLine = secondLine.trimEnd() + "…"
-            canvas.drawText(firstLine, cx, cy - side * 0.13f, labelPaint)
-            canvas.drawText(secondLine, cx, cy - side * 0.015f, labelPaint)
-        } else {
-            canvas.drawText(firstLine, cx, cy - side * 0.075f, labelPaint)
+        canvas.drawText(unit, cx, cy + side * 0.205f, unitPaint)
+        val statusDot = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = if (unavailable) Color.rgb(112, 124, 140) else tint
+            setShadowLayer(side * 0.035f, 0f, 0f, color)
         }
-        while (valuePaint.measureText(valueText) > side * 0.82f && valuePaint.textSize > 18f) valuePaint.textSize -= 0.5f
-        canvas.drawText(valueText, cx, cy + side * 0.19f, valuePaint)
-        val dot = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = if (unavailable) Color.rgb(112, 124, 140) else accentColor }
-        canvas.drawCircle(cx, cy + side * 0.285f, (side * 0.022f).coerceAtLeast(1.5f), dot)
+        canvas.drawCircle(cx, cy + side * 0.29f, (side * 0.022f).coerceAtLeast(1.8f), statusDot)
     }
 }
