@@ -10,7 +10,7 @@ import android.database.sqlite.SQLiteOpenHelper
  * manufacturer/model/year metadata; generic descriptions are guidance only.
  */
 class DtcDatabase(context: Context) : SQLiteOpenHelper(
-    context.applicationContext, "autodiag_dtc.db", null, 1
+    context.applicationContext, "autodiag_dtc.db", null, 2
 ) {
     data class Entry(
         val code: String,
@@ -77,7 +77,8 @@ class DtcDatabase(context: Context) : SQLiteOpenHelper(
     }
 
     override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
-        // Future schema migrations must be additive to preserve scan history.
+        // Additive catalogue migration: preserve all saved scans and user history.
+        if (oldVersion < 2) seed(db)
     }
 
     private fun seed(db: SQLiteDatabase) {
@@ -107,6 +108,72 @@ class DtcDatabase(context: Context) : SQLiteOpenHelper(
                 "انخفاض جهد البطارية أو خلل CAN أو فيوز أو تغذية/أرضي أو وحدة تحكم.",
                 "افحص البطارية والفيوزات والتغذية والأرضي وشبكة CAN قبل اتهام وحدة التحكم.",
                 "01-42")
+
+            Entry("P0101", "Powertrain", 2, "نطاق/أداء حساس كتلة الهواء غير صحيح",
+                "Mass Air Flow Sensor Range/Performance", "إشارة حساس MAF لا تتوافق مع ظروف تشغيل المحرك المتوقعة.",
+                "اتساخ الحساس أو تسريب هواء بعد الحساس أو فلتر مسدود أو خلل أسلاك.",
+                "افحص مجرى السحب والفلتر والتسريبات وموصل MAF وقارن القراءة بالحمل وRPM.",
+                "01-0C,01-0D,01-10,01-11"),
+            Entry("P0113", "Powertrain", 2, "إشارة حرارة هواء السحب مرتفعة كهربائياً",
+                "Intake Air Temperature Sensor 1 Circuit High", "تقرأ وحدة التحكم درجة حرارة هواء سحب منخفضة جداً كهربائياً.",
+                "فصل موصل الحساس أو قطع الأسلاك أو خلل الحساس.",
+                "افحص الموصل والأسلاك وقارن قراءة IAT بدرجة حرارة الجو والمحرك البارد.",
+                "01-0F"),
+            Entry("P0128", "Powertrain", 2, "حرارة سائل التبريد أقل من حرارة التنظيم",
+                "Coolant Thermostat Below Regulating Temperature", "لم يصل المحرك إلى درجة حرارة التشغيل المتوقعة ضمن الظروف المحددة.",
+                "ثرموستات عالق مفتوحاً أو حساس حرارة أو مستوى سائل تبريد غير صحيح.",
+                "تحقق من مستوى السائل والتسريبات وقراءة ECT وأداء الثرموستات.",
+                "01-05,01-0C"),
+            Entry("P0172", "Powertrain", 2, "خليط الوقود غني في البنك الأول",
+                "System Too Rich Bank 1", "تشير تصحيحات الوقود إلى زيادة الوقود أو نقص الهواء في البنك الأول.",
+                "ضغط وقود مرتفع أو بخاخ يسرّب أو MAF أو حساس أكسجين أو صمام تطهير.",
+                "راجع STFT وLTFT وMAF وضغط الوقود وتسريب البخاخات قبل تبديل القطع.",
+                "01-06,01-07,01-10,01-14"),
+            Entry("P0300", "Powertrain", 3, "اختلال احتراق عشوائي/متعدد الأسطوانات",
+                "Random/Multiple Cylinder Misfire Detected", "رصدت وحدة التحكم اختلال احتراق في أكثر من أسطوانة أو بصورة عشوائية.",
+                "شمعات أو ملفات إشعال أو وقود أو تسريب هواء أو ضعف ضغط أو توقيت.",
+                "افحص عدادات misfire والشرارة والوقود والتسريبات والضغط؛ أوقف القيادة إذا كان ضوء المحرك يومض.",
+                "01-0C,01-05,01-11"),
+            Entry("P0335", "Powertrain", 3, "خلل دائرة حساس موضع عمود المرفق",
+                "Crankshaft Position Sensor A Circuit", "لا تستقبل وحدة التحكم إشارة صحيحة من حساس عمود المرفق.",
+                "حساس أو أسلاك أو موصل أو عجلة إشارة أو مشكلة تغذية.",
+                "افحص الموصل والتغذية والأسلاك وشكل الإشارة بجهاز قياس مناسب.",
+                "01-0C"),
+            Entry("P0401", "Powertrain", 2, "تدفق إعادة تدوير غاز العادم غير كافٍ",
+                "Exhaust Gas Recirculation Flow Insufficient", "التدفق المرصود في نظام EGR أقل من المتوقع.",
+                "ممرات EGR مسدودة أو صمام عالق أو خلل تحكم/حساس.",
+                "افحص ممرات EGR والصمام والتحكم والقراءات المرتبطة قبل الاستبدال.",
+                "01-0C,01-05"),
+            Entry("P0442", "Powertrain", 1, "تسريب صغير في نظام تبخير الوقود",
+                "Evaporative Emission System Small Leak Detected", "اكتشف النظام تسريباً صغيراً في منظومة EVAP.",
+                "غطاء وقود غير محكم أو خرطوم أو صمام أو علبة فحم متضررة.",
+                "افحص غطاء الوقود والخراطيم والوصلات؛ استخدم اختبار دخان EVAP عند الحاجة.",
+                "01-0C"),
+            Entry("P0455", "Powertrain", 2, "تسريب كبير في نظام تبخير الوقود",
+                "Evaporative Emission System Leak Detected (Large Leak)", "اكتشف النظام تسريباً كبيراً أو عدم القدرة على إحكام منظومة EVAP.",
+                "غطاء وقود مفقود/غير محكم أو خرطوم منفصل أو صمام تطهير/تهوية.",
+                "افحص غطاء الوقود والخطوط والصمامات وأجر اختبار إحكام EVAP.",
+                "01-0C"),
+            Entry("P0500", "Powertrain", 2, "خلل إشارة سرعة المركبة",
+                "Vehicle Speed Sensor Malfunction", "إشارة سرعة المركبة مفقودة أو غير منطقية لوحدة التحكم.",
+                "حساس سرعة أو أسلاك أو تغذية أو مشكلة شبكة/وحدة ABS حسب تصميم السيارة.",
+                "قارن سرعة OBD بسرعة لوحة العدادات واقرأ وحدات ABS عند توفر أداة مناسبة.",
+                "01-0D"),
+            Entry("P0562", "Powertrain", 3, "جهد النظام الكهربائي منخفض",
+                "System Voltage Low", "رصدت وحدة التحكم جهداً كهربائياً أقل من النطاق المتوقع.",
+                "بطارية ضعيفة أو توصيلات/أرضي أو دينمو أو سير أو استهلاك كهربائي زائد.",
+                "اختبر جهد البطارية في السكون والتشغيل وتحت حمل وافحص الأقطاب والشحن.",
+                "01-42"),
+            Entry("P0700", "Transmission", 2, "طلبت وحدة ناقل الحركة إضاءة تحذير الأعطال",
+                "Transmission Control System Malfunction", "أبلغت وحدة المحرك بوجود عطل مسجل في نظام التحكم بناقل الحركة.",
+                "يتطلب قراءة أكواد TCM التفصيلية؛ لا يحدد هذا الرمز وحده سبب العطل.",
+                "اقرأ وحدة TCM بأداة تدعم السيارة واحفظ الأكواد والبيانات قبل المسح.",
+                "01-0C,01-0D"),
+            Entry("P2002", "Powertrain", 2, "كفاءة مرشح جسيمات الديزل أقل من الحد",
+                "Diesel Particulate Filter Efficiency Below Threshold", "أداء مرشح جسيمات الديزل أقل من الحد الذي تتوقعه وحدة التحكم.",
+                "مرشح DPF أو حساس ضغط تفاضلي أو خراطيمه أو تسريب عادم.",
+                "افحص ضغط DPF التفاضلي والحساس والخراطيم وبيانات التجديد وفق تعليمات المصنع.",
+                "01-0C,01-0D,01-5C")
         )
         entries.forEach { e ->
             val values = ContentValues().apply {
