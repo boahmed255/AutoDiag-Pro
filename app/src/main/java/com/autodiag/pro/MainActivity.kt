@@ -181,7 +181,7 @@ class MainActivity : Activity() {
                 setTextColor(if (isLightTheme) Color.rgb(24, 34, 48) else Color.rgb(242, 245, 249)); letterSpacing = 0.06f
             })
             addView(TextView(this@MainActivity).apply {
-                text = if (isArabicUi) "تشخيص المركبات الذكي  ·  v1.3.1" else "SMART VEHICLE DIAGNOSTICS  ·  v1.3.1"
+                text = if (isArabicUi) "تشخيص المركبات الذكي  ·  v1.4.0" else "SMART VEHICLE DIAGNOSTICS  ·  v1.4.0"
                 textSize = 9f; letterSpacing = 0.08f
                 setTextColor(if (isLightTheme) Color.rgb(76, 91, 108) else Color.rgb(151, 163, 178))
             })
