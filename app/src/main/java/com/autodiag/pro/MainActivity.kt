@@ -400,29 +400,27 @@ class MainActivity : Activity() {
             sensorLine("سرعة المركبة", "VEHICLE SPEED", "-- km/h"),
             sensorLine("دوران المحرك", "ENGINE RPM", "-- rpm")
         )
-        // Priority-first cockpit order: RPM, coolant, road speed, then electrical/thermal essentials.
-        // Keep sensorRows in its original PID index order so updateSensor() remains correctly mapped.
+        // Compact three-column live instrument matrix: smaller circular dials,
+        // reducing vertical scrolling while keeping every sensor in the same PID mapping.
         val displayOrder = listOf(16, 0, 15, 5, 9, 10, 1, 2, 3, 4, 6, 7, 8, 11, 12, 13, 14)
-        // Compact two-column instrument matrix: fit more gauges above the fixed navigation.
-        // Values remain legible while each dial uses a consistent 96dp square viewport.
         var sensorIndex = 0
         while (sensorIndex < displayOrder.size) {
             val row = LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER
             }
-            repeat(2) { column ->
+            repeat(3) { column ->
                 if (sensorIndex < displayOrder.size) {
-                    row.addView(sensorRows[displayOrder[sensorIndex]], LinearLayout.LayoutParams(0, dp(108), 1f).apply {
-                        if (column == 0) marginEnd = dp(4)
-                        else marginStart = dp(4)
+                    row.addView(sensorRows[displayOrder[sensorIndex]], LinearLayout.LayoutParams(0, dp(82), 1f).apply {
+                        if (column > 0) marginStart = dp(2)
+                        if (column < 2) marginEnd = dp(2)
                     })
                     sensorIndex++
                 } else {
-                    row.addView(View(this), LinearLayout.LayoutParams(0, dp(108), 1f))
+                    row.addView(View(this), LinearLayout.LayoutParams(0, dp(82), 1f))
                 }
             }
-            sensorPanel.addView(row, LinearLayout.LayoutParams(-1, dp(112)))
+            sensorPanel.addView(row, LinearLayout.LayoutParams(-1, dp(86)))
         }
         page.addView(sensorPanel)
         // Marker separates the live-data dashboard from diagnostic actions.
