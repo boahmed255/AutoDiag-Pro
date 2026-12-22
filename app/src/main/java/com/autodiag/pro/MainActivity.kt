@@ -413,16 +413,16 @@ class MainActivity : Activity() {
             }
             repeat(2) { column ->
                 if (sensorIndex < displayOrder.size) {
-                    row.addView(sensorRows[displayOrder[sensorIndex]], LinearLayout.LayoutParams(0, dp(104), 1f).apply {
+                    row.addView(sensorRows[displayOrder[sensorIndex]], LinearLayout.LayoutParams(0, dp(124), 1f).apply {
                         if (column == 0) marginEnd = dp(4)
                         else marginStart = dp(4)
                     })
                     sensorIndex++
                 } else {
-                    row.addView(View(this), LinearLayout.LayoutParams(0, dp(104), 1f))
+                    row.addView(View(this), LinearLayout.LayoutParams(0, dp(124), 1f))
                 }
             }
-            sensorPanel.addView(row, LinearLayout.LayoutParams(-1, dp(108)))
+            sensorPanel.addView(row, LinearLayout.LayoutParams(-1, dp(128)))
         }
         page.addView(sensorPanel)
         // Marker separates the live-data dashboard from diagnostic actions.
@@ -519,6 +519,21 @@ class MainActivity : Activity() {
         }
         page.removeView(sensorPanel)
         liveDataPage.addView(sensorPanel, LinearLayout.LayoutParams(-1, -2))
+        addButton(liveDataPage, if (isArabicUi) "قطع الاتصال بجهاز OBD2" else "DISCONNECT OBD2", Color.rgb(190, 74, 62)) {
+            closeConnections()
+            status.text = if (isArabicUi) "● غير متصل" else "● DISCONNECTED"
+            Toast.makeText(this, if (isArabicUi) "تم قطع اتصال OBD2" else "OBD2 disconnected", Toast.LENGTH_SHORT).show()
+        }
+        addButton(liveDataPage, if (isArabicUi) "خروج من التطبيق" else "EXIT APP", Color.rgb(110, 55, 55)) {
+            AlertDialog.Builder(this)
+                .setTitle(if (isArabicUi) "الخروج من AutoDiag Pro" else "Exit AutoDiag Pro")
+                .setMessage(if (isArabicUi) "سيتم إيقاف التحديث وقطع اتصال جهاز OBD2. هل تريد الخروج؟" else "Live updates will stop and the OBD2 connection will close. Exit now?")
+                .setNegativeButton(if (isArabicUi) "إلغاء" else "Cancel", null)
+                .setPositiveButton(if (isArabicUi) "خروج" else "Exit") { _, _ ->
+                    closeConnections()
+                    finish()
+                }.show()
+        }
         val liveDataScroll = ScrollView(this).apply {
             isFillViewport = true
             clipToPadding = true
@@ -2191,12 +2206,12 @@ private class CompactMetricGauge(
         }
 
         // Clear label, prominent live value and a separate unit/status line.
-        labelPaint.textSize = (side * 0.115f).coerceIn(10f, 14f)
+        labelPaint.textSize = (side * 0.145f).coerceIn(13f, 19f)
         canvas.drawText(label, cx, cy - side * 0.17f, labelPaint)
-        valuePaint.textSize = (side * 0.255f).coerceIn(21f, 35f)
-        while (valuePaint.measureText(valueText) > side * 0.76f && valuePaint.textSize > 18f) valuePaint.textSize -= 0.5f
+        valuePaint.textSize = (side * 0.305f).coerceIn(27f, 43f)
+        while (valuePaint.measureText(valueText) > side * 0.80f && valuePaint.textSize > 22f) valuePaint.textSize -= 0.5f
         canvas.drawText(valueText, cx, cy + side * 0.075f, valuePaint)
-        unitPaint.textSize = (side * 0.085f).coerceIn(8f, 11f)
+        unitPaint.textSize = (side * 0.105f).coerceIn(10f, 14f)
         val unit = when {
             valueText.contains("rpm", true) -> "RPM"
             valueText.contains("km/h", true) -> "km/h"
