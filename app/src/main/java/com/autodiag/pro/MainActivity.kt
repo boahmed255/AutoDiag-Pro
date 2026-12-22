@@ -2217,11 +2217,16 @@ private class CompactMetricGauge(
             )
         }
 
-        // Clear label, prominent live value and a separate unit/status line.
-        labelPaint.textSize = (side * 0.135f).coerceIn(13f, 18f)
+        // Keep Arabic labels and long status messages inside the dial face.
+        labelPaint.textSize = (side * 0.115f).coerceIn(11f, 15f)
+        while (labelPaint.measureText(label) > side * 0.78f && labelPaint.textSize > 9f) {
+            labelPaint.textSize -= 0.5f
+        }
         canvas.drawText(label, cx, cy - side * 0.17f, labelPaint)
-        valuePaint.textSize = (side * 0.30f).coerceIn(27f, 38f)
-        while (valuePaint.measureText(valueText) > side * 0.82f && valuePaint.textSize > 22f) valuePaint.textSize -= 0.5f
+        valuePaint.textSize = (side * 0.30f).coerceIn(25f, 38f)
+        while (valuePaint.measureText(valueText) > side * 0.82f && valuePaint.textSize > 13f) {
+            valuePaint.textSize -= 0.5f
+        }
         canvas.drawText(valueText, cx, cy + side * 0.075f, valuePaint)
         unitPaint.textSize = (side * 0.105f).coerceIn(10f, 13f)
         val unit = when {
