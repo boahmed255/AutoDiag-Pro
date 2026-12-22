@@ -248,7 +248,7 @@ class MainActivity : Activity() {
                     includeFontPadding = false
                 }, LinearLayout.LayoutParams(-1, dp(34)))
                 addView(TextView(this@MainActivity).apply {
-                    text = label; textSize = 12f; gravity = Gravity.CENTER
+                    text = label; textSize = 14f; gravity = Gravity.CENTER
                     setTextColor(if (isLightTheme) Color.rgb(24, 34, 48) else Color.rgb(225, 231, 238))
                     maxLines = 2
                 }, LinearLayout.LayoutParams(-1, dp(32)))
@@ -504,7 +504,7 @@ class MainActivity : Activity() {
         })
         liveDataPage.addView(TextView(this).apply {
             text = if (isArabicUi) "عدادات دائرية واضحة · قراءات ECU الفعلية" else "CLEAR CIRCULAR GAUGES · REAL ECU READINGS"
-            textSize = 10f
+            textSize = 12f
             gravity = Gravity.CENTER
             letterSpacing = 0.04f
             setTextColor(if (isLightTheme) Color.rgb(80, 101, 120) else Color.rgb(174, 191, 204))
@@ -1133,7 +1133,7 @@ class MainActivity : Activity() {
             }, LinearLayout.LayoutParams(dp(34), -1))
             addView(TextView(this@MainActivity).apply {
                 text = label
-                textSize = 13f
+                textSize = 15f
                 typeface = android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL)
                 gravity = if (isArabicUi) Gravity.CENTER_VERTICAL or Gravity.RIGHT else Gravity.CENTER_VERTICAL or Gravity.LEFT
                 setTextColor(foreground)
@@ -1975,6 +1975,19 @@ class MainActivity : Activity() {
         return localizedLabel(message)
     }
 
+    @Deprecated("Deprecated in Android API; retained for devices using the legacy back callback")
+    override fun onBackPressed() {
+        AlertDialog.Builder(this)
+            .setTitle(if (isArabicUi) "الخروج من AutoDiag Pro" else "Exit AutoDiag Pro")
+            .setMessage(if (isArabicUi) "سيتم إيقاف التحديثات وقطع اتصال محول OBD2 قبل الخروج. هل تريد المتابعة؟" else "Live updates will stop and the OBD2 adapter will disconnect before exit. Continue?")
+            .setNegativeButton(if (isArabicUi) "البقاء" else "Stay", null)
+            .setPositiveButton(if (isArabicUi) "خروج" else "Exit") { _, _ ->
+                closeConnections()
+                finish()
+            }
+            .show()
+    }
+
     override fun onDestroy() {
         stopAutoRefresh()
         closeConnections()
@@ -2206,12 +2219,12 @@ private class CompactMetricGauge(
         }
 
         // Clear label, prominent live value and a separate unit/status line.
-        labelPaint.textSize = (side * 0.145f).coerceIn(13f, 19f)
+        labelPaint.textSize = (side * 0.165f).coerceIn(15f, 22f)
         canvas.drawText(label, cx, cy - side * 0.17f, labelPaint)
-        valuePaint.textSize = (side * 0.305f).coerceIn(27f, 43f)
-        while (valuePaint.measureText(valueText) > side * 0.80f && valuePaint.textSize > 22f) valuePaint.textSize -= 0.5f
+        valuePaint.textSize = (side * 0.345f).coerceIn(31f, 48f)
+        while (valuePaint.measureText(valueText) > side * 0.82f && valuePaint.textSize > 25f) valuePaint.textSize -= 0.5f
         canvas.drawText(valueText, cx, cy + side * 0.075f, valuePaint)
-        unitPaint.textSize = (side * 0.105f).coerceIn(10f, 14f)
+        unitPaint.textSize = (side * 0.12f).coerceIn(12f, 16f)
         val unit = when {
             valueText.contains("rpm", true) -> "RPM"
             valueText.contains("km/h", true) -> "km/h"
