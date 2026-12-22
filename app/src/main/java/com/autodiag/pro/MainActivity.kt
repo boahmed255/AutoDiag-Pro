@@ -108,7 +108,7 @@ class MainActivity : Activity() {
         super.onCreate(savedInstanceState)
         val settings = getSharedPreferences("autodiag_settings", MODE_PRIVATE)
         isArabicUi = settings.getString("language", "ar") != "en"
-        isLightTheme = settings.getBoolean("light_theme", true)
+        isLightTheme = settings.getBoolean("light_theme", false)
         isColorTheme = settings.getBoolean("color_dashboard", true)
         createScreen()
         requestBluetoothPermissionIfNeeded()
@@ -411,16 +411,16 @@ class MainActivity : Activity() {
             }
             repeat(3) { column ->
                 if (sensorIndex < displayOrder.size) {
-                    row.addView(sensorRows[displayOrder[sensorIndex]], LinearLayout.LayoutParams(0, dp(82), 1f).apply {
+                    row.addView(sensorRows[displayOrder[sensorIndex]], LinearLayout.LayoutParams(0, dp(104), 1f).apply {
                         if (column > 0) marginStart = dp(2)
                         if (column < 2) marginEnd = dp(2)
                     })
                     sensorIndex++
                 } else {
-                    row.addView(View(this), LinearLayout.LayoutParams(0, dp(82), 1f))
+                    row.addView(View(this), LinearLayout.LayoutParams(0, dp(104), 1f))
                 }
             }
-            sensorPanel.addView(row, LinearLayout.LayoutParams(-1, dp(86)))
+            sensorPanel.addView(row, LinearLayout.LayoutParams(-1, dp(108)))
         }
         page.addView(sensorPanel)
         // Marker separates the live-data dashboard from diagnostic actions.
