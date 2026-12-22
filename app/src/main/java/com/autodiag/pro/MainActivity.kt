@@ -392,7 +392,7 @@ class MainActivity : Activity() {
             sensorLine("تصحيح الوقود الطويل", "LONG FUEL TRIM", "-- %"),
             sensorLine("حساس الأكسجين", "O2 SENSOR", "-- V"),
             sensorLine("حرارة زيت المحرك", "ENGINE OIL TEMPERATURE · PID 5C", "-- °C"),
-            sensorLine("فحص الدينمو والشحن", "ALTERNATOR CHARGING VOLTAGE", "شغّل المحرك للفحص"),
+             sensorLine("جهد الشحن (الدينمو)", "ALTERNATOR / CHARGING VOLTAGE", "يتطلب تشغيل المحرك"),
             sensorLine("استهلاك الوقود اللحظي", "ESTIMATED INSTANT FUEL · L/100 KM", "--"),
             sensorLine("متوسط استهلاك الرحلة", "TRIP FUEL AVERAGE · L/100 KM", "--"),
             sensorLine("نسبة الوقود في الخزان", "FUEL TANK LEVEL · PID 2F", "-- %"),
@@ -403,8 +403,8 @@ class MainActivity : Activity() {
         // Priority-first cockpit order: RPM, coolant, road speed, then electrical/thermal essentials.
         // Keep sensorRows in its original PID index order so updateSensor() remains correctly mapped.
         val displayOrder = listOf(16, 0, 15, 5, 9, 10, 1, 2, 3, 4, 6, 7, 8, 11, 12, 13, 14)
-        // Two-column circular instrument layout follows the supplied dashboard references.
-        // Two larger dials per row keep labels and values readable on phone screens.
+        // Compact two-column instrument matrix: fit more gauges above the fixed navigation.
+        // Values remain legible while each dial uses a consistent 96dp square viewport.
         var sensorIndex = 0
         while (sensorIndex < displayOrder.size) {
             val row = LinearLayout(this).apply {
@@ -413,16 +413,16 @@ class MainActivity : Activity() {
             }
             repeat(2) { column ->
                 if (sensorIndex < displayOrder.size) {
-                    row.addView(sensorRows[displayOrder[sensorIndex]], LinearLayout.LayoutParams(0, dp(124), 1f).apply {
+                    row.addView(sensorRows[displayOrder[sensorIndex]], LinearLayout.LayoutParams(0, dp(96), 1f).apply {
                         if (column == 0) marginEnd = dp(4)
                         else marginStart = dp(4)
                     })
                     sensorIndex++
                 } else {
-                    row.addView(View(this), LinearLayout.LayoutParams(0, dp(124), 1f))
+                    row.addView(View(this), LinearLayout.LayoutParams(0, dp(96), 1f))
                 }
             }
-            sensorPanel.addView(row, LinearLayout.LayoutParams(-1, dp(128)))
+            sensorPanel.addView(row, LinearLayout.LayoutParams(-1, dp(100)))
         }
         page.addView(sensorPanel)
         // Marker separates the live-data dashboard from diagnostic actions.
@@ -491,8 +491,9 @@ class MainActivity : Activity() {
         val liveDataPage = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL
-            setPadding(dp(8), dp(12), dp(8), dp(8))
-            setBackgroundColor(Color.rgb(15, 34, 49))
+            // Extra bottom clearance keeps the last row above the fixed bottom navigation.
+            setPadding(dp(8), dp(12), dp(8), dp(104))
+            setBackgroundColor(if (isLightTheme) Color.rgb(226, 234, 241) else Color.rgb(10, 17, 26))
         }
         liveDataPage.addView(TextView(this).apply {
             text = if (isArabicUi) "القراءات المباشرة" else "LIVE VEHICLE DATA"
