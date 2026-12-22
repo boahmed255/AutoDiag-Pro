@@ -413,16 +413,16 @@ class MainActivity : Activity() {
             }
             repeat(2) { column ->
                 if (sensorIndex < displayOrder.size) {
-                    row.addView(sensorRows[displayOrder[sensorIndex]], LinearLayout.LayoutParams(0, dp(96), 1f).apply {
+                    row.addView(sensorRows[displayOrder[sensorIndex]], LinearLayout.LayoutParams(0, dp(108), 1f).apply {
                         if (column == 0) marginEnd = dp(4)
                         else marginStart = dp(4)
                     })
                     sensorIndex++
                 } else {
-                    row.addView(View(this), LinearLayout.LayoutParams(0, dp(96), 1f))
+                    row.addView(View(this), LinearLayout.LayoutParams(0, dp(108), 1f))
                 }
             }
-            sensorPanel.addView(row, LinearLayout.LayoutParams(-1, dp(100)))
+            sensorPanel.addView(row, LinearLayout.LayoutParams(-1, dp(112)))
         }
         page.addView(sensorPanel)
         // Marker separates the live-data dashboard from diagnostic actions.
@@ -2220,12 +2220,12 @@ private class CompactMetricGauge(
         }
 
         // Clear label, prominent live value and a separate unit/status line.
-        labelPaint.textSize = (side * 0.165f).coerceIn(15f, 22f)
+        labelPaint.textSize = (side * 0.135f).coerceIn(13f, 18f)
         canvas.drawText(label, cx, cy - side * 0.17f, labelPaint)
-        valuePaint.textSize = (side * 0.345f).coerceIn(31f, 48f)
-        while (valuePaint.measureText(valueText) > side * 0.82f && valuePaint.textSize > 25f) valuePaint.textSize -= 0.5f
+        valuePaint.textSize = (side * 0.30f).coerceIn(27f, 38f)
+        while (valuePaint.measureText(valueText) > side * 0.82f && valuePaint.textSize > 22f) valuePaint.textSize -= 0.5f
         canvas.drawText(valueText, cx, cy + side * 0.075f, valuePaint)
-        unitPaint.textSize = (side * 0.12f).coerceIn(12f, 16f)
+        unitPaint.textSize = (side * 0.105f).coerceIn(10f, 13f)
         val unit = when {
             valueText.contains("rpm", true) -> "RPM"
             valueText.contains("km/h", true) -> "km/h"
