@@ -266,7 +266,7 @@ class MainActivity : Activity() {
             featureGrid.addView(row)
         }
         addFeatureRow(listOf(
-            Triple("◉", if (isArabicUi) "لوحة القيادة" else "Dashboard", { createDrivingScreen() }),
+            Triple("◉", if (isArabicUi) "لوحة القيادة الجديدة" else "Smart Cockpit", { startActivity(Intent(this, CockpitActivity::class.java)) }),
             Triple("⌕", if (isArabicUi) "فحص المركبة" else "Vehicle scan", { scanAllDiagnostics() }),
             Triple("▥", if (isArabicUi) "البيانات الحية" else "Live data", { readLiveData() })
         ))
