@@ -7,6 +7,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.Job
 
 enum class DriveMode { Check, Telemetry, Tech }
 data class DtcAlert(val code: String, val title: String, val detail: String, val critical: Boolean)
@@ -22,6 +23,7 @@ class CockpitViewModel : ViewModel() {
     private val _state = MutableStateFlow(CockpitUiState())
     val state: StateFlow<CockpitUiState> = _state.asStateFlow()
 
+    private var demoJob: Job? = null
     init { startDemo() }
 
     fun toggleRisk() {
@@ -34,7 +36,8 @@ class CockpitViewModel : ViewModel() {
     fun connectDemo() { _state.value = _state.value.copy(connected = !_state.value.connected) }
 
     private fun startDemo() {
-        viewModelScope.launch {
+        demoJob?.cancel()
+        demoJob = viewModelScope.launch {
             stream.samples(_state.value.riskMode).collect { sample ->
                 val risk = _state.value.riskMode
                 _state.value = _state.value.copy(
