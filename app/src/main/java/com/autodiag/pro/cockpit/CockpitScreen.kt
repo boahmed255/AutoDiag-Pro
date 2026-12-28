@@ -158,7 +158,6 @@ private fun VehicleBlueprintCanvas(s: CockpitUiState, onSelect: (String?) -> Uni
         Box(Modifier.fillMaxWidth().weight(1f).padding(4.dp)) {
             Canvas(Modifier.fillMaxSize()) {
                 val w=size.width; val h=size.height
-                val body = androidx.compose.ui.geometry.RoundRect( androidx.compose.ui.geometry.RoundRect(androidx.compose.ui.geometry.Rect(w*.20f,h*.12f,w*.80f,h*.88f), androidx.compose.ui.geometry.CornerRadius(w*.20f)))
                 drawRoundRect(T.Border, androidx.compose.ui.geometry.Offset(w*.22f,h*.08f), androidx.compose.ui.geometry.Size(w*.56f,h*.84f), androidx.compose.ui.geometry.CornerRadius(w*.22f), style=Stroke(2.dp.toPx()))
                 drawRoundRect(T.Border, androidx.compose.ui.geometry.Offset(w*.30f,h*.20f), androidx.compose.ui.geometry.Size(w*.40f,h*.22f), androidx.compose.ui.geometry.CornerRadius(14.dp.toPx()), style=Stroke(1.5.dp.toPx()))
                 drawRoundRect(T.Border, androidx.compose.ui.geometry.Offset(w*.30f,h*.58f), androidx.compose.ui.geometry.Size(w*.40f,h*.18f), androidx.compose.ui.geometry.CornerRadius(12.dp.toPx()), style=Stroke(1.5.dp.toPx()))
